@@ -180,8 +180,8 @@
                 </div>
                 <div class="bg-slate-800/80 p-2 rounded-lg border border-slate-700/70">
                     <div class="text-rose-400 font-bold mb-1">🎯 4방향 사격 (ABXY)</div>
-                    <div class="text-slate-300 font-mono">위:<b class="text-green-400">Y(I)</b> 아래:<b class="text-yellow-400">B(J)</b></div>
-                    <div class="text-slate-300 font-mono">좌:<b class="text-blue-400">X(H)</b> 우:<b class="text-red-400">A(G)</b></div>
+                    <div class="text-slate-300 font-mono">위:<b class="text-blue-400">X(H)</b> 아래:<b class="text-yellow-400">B(J)</b></div>
+                    <div class="text-slate-300 font-mono">좌:<b class="text-green-400">Y(I)</b> 우:<b class="text-red-400">A(G)</b></div>
                 </div>
                 <div class="bg-slate-800/80 p-2 rounded-lg border border-slate-700/70">
                     <div class="text-amber-400 font-bold mb-1">⚡ 숄더 특수액션</div>
@@ -308,12 +308,12 @@
 
         <!-- 우측: ABXY 4버튼 (I, J, H, G) + 숄더 버튼 (R, R2) -->
         <div class="flex items-center gap-3">
-            <!-- ABXY 다이아몬드 배열 (위:Y/I, 아래:B/J, 좌:X/H, 우:A/G) -->
+            <!-- ABXY 다이아몬드 배열 — 8BitDo는 닌텐도 배치 (위:X/H, 아래:B/J, 좌:Y/I, 우:A/G) -->
             <div class="grid grid-cols-3 gap-1 w-24 h-16 items-center justify-items-center bg-slate-950/70 p-1 rounded-xl border border-slate-800">
                 <div></div>
-                <div id="vis-y" data-key="i" class="pad-btn w-7 h-5 rounded-full bg-emerald-600 border border-emerald-300 flex items-center justify-center text-[9px] font-black text-white cursor-pointer" title="위쪽 사격 (Y:I)">Y:I</div>
+                <div id="vis-x" data-key="h" class="pad-btn w-7 h-5 rounded-full bg-blue-600 border border-blue-300 flex items-center justify-center text-[9px] font-black text-white cursor-pointer" title="위쪽 사격 / 재시작 (X:H)">X:H</div>
                 <div></div>
-                <div id="vis-x" data-key="h" class="pad-btn w-7 h-5 rounded-full bg-blue-600 border border-blue-300 flex items-center justify-center text-[9px] font-black text-white cursor-pointer" title="왼쪽 사격 (X:H)">X:H</div>
+                <div id="vis-y" data-key="i" class="pad-btn w-7 h-5 rounded-full bg-emerald-600 border border-emerald-300 flex items-center justify-center text-[9px] font-black text-white cursor-pointer" title="왼쪽 사격 (Y:I)">Y:I</div>
                 <div class="text-[8px] text-slate-500 font-bold">SHOT</div>
                 <div id="vis-a" data-key="g" class="pad-btn w-7 h-5 rounded-full bg-rose-600 border border-rose-300 flex items-center justify-center text-[9px] font-black text-white cursor-pointer" title="오른쪽 사격 / 확인 (A:G)">A:G</div>
                 <div></div>
@@ -342,8 +342,8 @@
          * - 위쪽: c | 아래쪽: d | 왼쪽: e | 오른쪽: f
          * - A: g (우측 사격 / UI 확인)
          * - B: j (하단 사격 / UI 취소)
-         * - X: h (좌측 사격 / 재시작)
-         * - Y: i (상단 사격)
+         * - X: h (상단 사격 / 재시작)   ※ 8BitDo는 닌텐도 배치: X가 위, Y가 왼쪽
+         * - Y: i (좌측 사격)
          * - L: k (이전 무기 전환) | L2: l (긴급 대시 회피)
          * - R: m (다음 무기 전환) | R2: r (광역 EMP 폭탄)
          * - -: n (음소거 토글) | +: o (게임 시작/확인) | 메뉴: s (일시정지/메뉴)
@@ -471,8 +471,8 @@
             RIGHT: ['f', 'arrowright'],
             SHOOT_RIGHT: ['g'],          // A (우측 사격)
             SHOOT_DOWN: ['j'],           // B (하단 사격)
-            SHOOT_LEFT: ['h'],           // X (좌측 사격)
-            SHOOT_UP: ['i'],             // Y (상단 사격)
+            SHOOT_LEFT: ['i'],           // Y (왼쪽 버튼 → 좌측 사격)
+            SHOOT_UP: ['h'],             // X (위쪽 버튼 → 상단 사격)
             WEAPON_PREV: ['k', 'q'],     // L
             DASH: ['l', 'shift'],        // L2
             WEAPON_NEXT: ['m', 'w'],     // R
@@ -1178,7 +1178,7 @@
             player.x = Math.max(player.radius + 8, Math.min(width - player.radius - 8, player.x));
             player.y = Math.max(player.radius + 8, Math.min(height - player.radius - 8, player.y));
 
-            // 8BitDo 80EL 우측 ABXY 4버튼 기반 8방향 즉시 사격 (Y:I=위, B:J=아래, X:H=좌, A:G=우)
+            // 8BitDo 80EL 우측 ABXY 4버튼 기반 8방향 즉시 사격 (X:H=위, B:J=아래, Y:I=좌, A:G=우 — 닌텐도 배치)
             let sx = 0, sy = 0;
             if (isActionPressed('SHOOT_UP')) sy -= 1;
             if (isActionPressed('SHOOT_DOWN')) sy += 1;

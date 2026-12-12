@@ -335,6 +335,12 @@
                 <i class="fa-solid fa-robot fa-bounce text-base"></i>
               </span>
             </div>
+            <button type="button" id="hintBtn" title="힌트 (1단계 -2점, 2단계 추가 -3점)"
+              class="px-3.5 py-3.5 rounded-2xl bg-amber-400 hover:bg-amber-500 disabled:bg-slate-300 disabled:text-slate-500 text-amber-950 font-bold text-sm shadow-md shadow-amber-100 transition active:scale-95 shrink-0 flex items-center gap-1.5">
+              <i class="fa-solid fa-lightbulb"></i>
+              <span>힌트</span>
+              <span id="hintLeftBadge" class="px-1.5 rounded-md bg-white/60 text-[11px]">3</span>
+            </button>
             <button type="submit" id="submitWordBtn"
               class="px-6 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-400 text-white font-game text-lg tracking-wide shadow-md shadow-indigo-200 transition active:scale-95 shrink-0 flex items-center gap-2">
               <span>입력</span>
@@ -344,6 +350,13 @@
           <div class="flex items-center justify-between mt-2 px-1 text-[11px] text-slate-500">
             <span><i class="fa-solid fa-check text-emerald-500 mr-1"></i>글자 수 = 획득 점수(2글자 2점·3글자 3점) · 두음법칙 적용</span>
             <span><i class="fa-solid fa-ban text-rose-400 mr-1"></i>1글자·중복·미등록어 불가</span>
+          </div>
+          <div id="hintPanel" class="hidden mt-2 px-3.5 py-2.5 rounded-2xl bg-amber-50 border border-amber-200 text-sm text-amber-900">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold"><i class="fa-solid fa-lightbulb text-amber-500 mr-1"></i><span id="hintTitle">힌트</span></span>
+              <span id="hintPenaltyText" class="text-[11px] font-bold text-rose-600"></span>
+            </div>
+            <p id="hintBody" class="mt-1 text-xs leading-relaxed"></p>
           </div>
         </form>
       </div>
@@ -391,11 +404,15 @@
         </li>
         <li class="flex items-start gap-2.5">
           <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
-          <span><strong>2글자 이상 명사 &amp; 두음법칙:</strong> <code>AllNouns.js</code> 및 내장 사전에 등록된 2글자 이상 순한글 명사만 가능하며, 두음법칙 변환 글자(녀→여, 료→요, 리→이, 라→나 등)도 허용됩니다.</span>
+          <span><strong>2글자 이상 명사 &amp; 두음법칙:</strong> 표준국어대사전에 오른 2글자 이상 순한글 명사만 가능하며(방언·북한어·옛말 제외), 두음법칙 변환 글자(녀→여, 료→요, 리→이, 라→나 등)도 허용됩니다.</span>
         </li>
         <li class="flex items-start gap-2.5">
           <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">4</span>
           <span><strong>승패 조건:</strong> 제한 시간 초과, 기권, 또는 더 이상 이을 수 있는 단어가 없는 경우 승패가 결정됩니다.</span>
+        </li>
+        <li class="flex items-start gap-2.5">
+          <span class="w-5 h-5 rounded-full bg-amber-500 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">5</span>
+          <span><strong>힌트 (한 판에 3번):</strong> 1단계는 이을 수 있는 단어의 뜻과 첫 글자를 보여 주고 <strong>-2점</strong>, 같은 차례에 한 번 더 누르면 단어 전체를 보여 주고 <strong>-3점</strong>이 추가됩니다. 2단계로 공개된 단어를 그대로 내면 그 단어의 점수는 <strong>0점</strong>입니다.</span>
         </li>
       </ul>
       <button id="confirmRulesBtn" type="button" class="mt-6 w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition">
@@ -1472,9 +1489,14 @@
               added++;
             }
             if (!NOUN_DICT[w]) {
-              NOUN_DICT[w] = "AllNouns.js 국어사전 명사";
+              NOUN_DICT[w] = "표준국어대사전 명사";
             }
           }
+        }
+        // 표준국어대사전 목록이 있으면 내장 사전 중 거기에 없는 단어는 쓰지 않는다.
+        const standardSet = new Set(externalArray);
+        for (const w of Array.from(NOUN_SET)) {
+          if (!standardSet.has(w)) NOUN_SET.delete(w);
         }
         allNounsLoaded = true;
         rebuildNounIndex();
@@ -1495,7 +1517,7 @@
       const totalCount = NOUN_SET.size;
       if (allNounsLoaded) {
         badgeEl.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200";
-        textEl.textContent = `AllNouns.js 자동 연동 · ${totalCount.toLocaleString()}단어`;
+        textEl.textContent = `표준국어대사전 · ${totalCount.toLocaleString()}단어`;
       } else {
         badgeEl.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200";
         textEl.textContent = `내장 기본 사전 · ${totalCount.toLocaleString()}단어 (AllNouns.js 미감지)`;
@@ -1694,8 +1716,14 @@
       usedWords: new Set(),
       history: [],
       isChecking: false,
-      isGameOver: false
+      isGameOver: false,
+      // 이번 차례의 힌트 사용 상태 (차례가 바뀌면 초기화)
+      turnHint: { level: 0, word: null, penalty: 0 }
     };
+
+    const HINTS_PER_GAME = 3;     // 플레이어당 한 판에 쓸 수 있는 힌트 수
+    const HINT_COST_LEVEL1 = 2;   // 1단계: 뜻 + 첫 글자
+    const HINT_COST_LEVEL2 = 3;   // 2단계: 단어 전체 (추가 감점)
 
     const els = {
       setupScreen: document.getElementById('setupScreen'),
@@ -1747,6 +1775,12 @@
       wordInput: document.getElementById('wordInput'),
       submitWordBtn: document.getElementById('submitWordBtn'),
       inputLoadingSpinner: document.getElementById('inputLoadingSpinner'),
+      hintBtn: document.getElementById('hintBtn'),
+      hintLeftBadge: document.getElementById('hintLeftBadge'),
+      hintPanel: document.getElementById('hintPanel'),
+      hintTitle: document.getElementById('hintTitle'),
+      hintBody: document.getElementById('hintBody'),
+      hintPenaltyText: document.getElementById('hintPenaltyText'),
 
       wordHistoryCount: document.getElementById('wordHistoryCount'),
       wordHistoryList: document.getElementById('wordHistoryList'),
@@ -1998,6 +2032,9 @@
         const scoreBadgeHtml = typeof item.points === 'number' && item.points > 0
           ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-700">+${item.points}점</span>`
           : '';
+        const hintBadgeHtml = item.hintPenalty > 0
+          ? `<span class="px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 text-[10px] font-bold text-rose-600"><i class="fa-solid fa-lightbulb mr-0.5"></i>힌트 -${item.hintPenalty}점</span>`
+          : '';
 
         const card = document.createElement('div');
         card.className = `p-3.5 rounded-2xl border transition ${isLatest ? 'bg-indigo-50/60 border-indigo-200 shadow-sm animate-pop-in' : 'bg-slate-50/80 border-slate-100'}`;
@@ -2008,6 +2045,7 @@
               <span class="font-game text-lg text-slate-900">${escapeHtml(item.word)}</span>
               <span class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-slate-500">${item.word.length}글자 명사</span>
               ${scoreBadgeHtml}
+              ${hintBadgeHtml}
             </div>
             <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold ${theme ? theme.chip : 'bg-slate-200 text-slate-700'}">
               ${escapeHtml(item.playerName)}
@@ -2070,6 +2108,7 @@
         els.submitWordBtn.disabled = false;
         els.inputLoadingSpinner.classList.add('hidden');
         renderPlayersArena();
+        updateHintUI();
         els.wordInput.focus();
         return;
       }
@@ -2079,6 +2118,7 @@
       els.submitWordBtn.disabled = true;
       els.inputLoadingSpinner.classList.remove('hidden');
       renderPlayersArena();
+      updateHintUI();
 
       const allowed = gameState.currentWord ? getAllowedNextChars(gameState.currentWord.slice(-1)) : [];
       const delayMs = getRandomComputerDelayMs();
@@ -2118,8 +2158,10 @@
         id: idx,
         name: input.value.trim() || cfg.defaults[idx],
         isAI: Boolean(cfg.isAI[idx]),
-        score: 0
+        score: 0,
+        hintsLeft: HINTS_PER_GAME
       }));
+      resetTurnHint();
 
       gameState.timeLimit = parseInt(els.timeLimitSelect.value, 10);
       gameState.currentPlayerIndex = 0;
@@ -2161,7 +2203,9 @@
 
     function advanceTurn(acceptedWord, definition) {
       const currentPlayer = gameState.players[gameState.currentPlayerIndex];
-      const earnedPoints = calculateWordScore(acceptedWord);
+      const hint = gameState.turnHint;
+      const usedRevealedWord = hint.level >= 2 && hint.word === acceptedWord;
+      const earnedPoints = usedRevealedWord ? 0 : calculateWordScore(acceptedWord);
       currentPlayer.score += earnedPoints;
 
       gameState.currentWord = acceptedWord;
@@ -2171,8 +2215,10 @@
         definition: definition,
         playerName: currentPlayer.name,
         playerIdx: gameState.currentPlayerIndex,
-        points: earnedPoints
+        points: earnedPoints,
+        hintPenalty: hint.penalty
       });
+      resetTurnHint();
 
       gameState.currentPlayerIndex = (gameState.currentPlayerIndex + 1) % gameState.playerCount;
       gameState.turnCount += 1;
@@ -2262,12 +2308,110 @@
       }
     });
 
+    /**
+     * 힌트: 1단계(뜻 + 첫 글자, -2점) → 2단계(단어 전체, 추가 -3점)
+     */
+    function resetTurnHint() {
+      gameState.turnHint = { level: 0, word: null, penalty: 0 };
+      if (els.hintPanel) els.hintPanel.classList.add('hidden');
+      updateHintUI();
+    }
+
+    function hasRealDefinition(word) {
+      const def = NOUN_DICT[word];
+      return Boolean(def) && def !== "표준국어대사전 명사";
+    }
+
+    function pickHintWord() {
+      const allowed = gameState.currentWord ? getAllowedNextChars(gameState.currentWord.slice(-1)) : [];
+      const candidates = getCandidatesByFirstChars(allowed, gameState.usedWords);
+      if (candidates.length === 0) return { word: null, count: 0 };
+      // 뜻풀이가 있는 쉬운 단어 → 2~3글자 → 나머지 순으로 고른다.
+      const tiers = [
+        candidates.filter(w => hasRealDefinition(w)),
+        candidates.filter(w => w.length <= 3),
+        candidates
+      ];
+      const pool = tiers.find(t => t.length > 0);
+      return { word: pool[Math.floor(Math.random() * pool.length)], count: candidates.length };
+    }
+
+    function updateHintUI() {
+      if (!els.hintBtn) return;
+      const player = gameState.players[gameState.currentPlayerIndex];
+      const level = gameState.turnHint.level;
+      const isHumanTurn = Boolean(player) && !player.isAI && !gameState.isGameOver && !gameState.isChecking;
+      const canUse = isHumanTurn && (level === 1 || (level === 0 && player.hintsLeft > 0));
+      els.hintBtn.disabled = !canUse;
+      els.hintLeftBadge.textContent = player ? player.hintsLeft : HINTS_PER_GAME;
+      els.hintBtn.querySelector('span').textContent = level === 1 ? '정답 보기' : '힌트';
+      els.hintBtn.title = level === 1
+        ? `단어 전체 보기 (추가 -${HINT_COST_LEVEL2}점)`
+        : `힌트: 뜻과 첫 글자 (-${HINT_COST_LEVEL1}점)`;
+    }
+
+    function showHintPanel(title, body, penalty) {
+      els.hintTitle.textContent = title;
+      els.hintBody.textContent = body;
+      els.hintPenaltyText.textContent = penalty > 0 ? `이번 차례 -${penalty}점` : '감점 없음';
+      els.hintPanel.classList.remove('hidden');
+    }
+
+    function useHint() {
+      if (gameState.isGameOver || gameState.isChecking) return;
+      const player = gameState.players[gameState.currentPlayerIndex];
+      if (!player || player.isAI) return;
+      const hint = gameState.turnHint;
+
+      if (hint.level === 0) {
+        if (player.hintsLeft <= 0) {
+          soundFX.playError();
+          setFeedback('error', '힌트를 모두 사용했습니다.', `한 판에 ${HINTS_PER_GAME}번까지 쓸 수 있습니다.`);
+          return;
+        }
+        const { word, count } = pickHintWord();
+        if (!word) {
+          showHintPanel('힌트', '사전에 이을 수 있는 단어가 없습니다. 기권해도 괜찮아요.', 0);
+          return;
+        }
+        player.hintsLeft -= 1;
+        player.score -= HINT_COST_LEVEL1;
+        gameState.turnHint = { level: 1, word, penalty: HINT_COST_LEVEL1 };
+        const masked = word.charAt(0) + '○'.repeat(word.length - 1);
+        const meaning = hasRealDefinition(word) ? `뜻: ${NOUN_DICT[word]} ` : '';
+        showHintPanel(
+          '힌트 1단계',
+          `${meaning}→ ${masked} (${word.length}글자) · 이을 수 있는 단어 ${count.toLocaleString()}개`,
+          HINT_COST_LEVEL1
+        );
+      } else if (hint.level === 1) {
+        player.score -= HINT_COST_LEVEL2;
+        hint.level = 2;
+        hint.penalty += HINT_COST_LEVEL2;
+        showHintPanel(
+          '힌트 2단계',
+          `정답 예시: ${hint.word} — 이 단어를 그대로 내면 점수는 0점입니다.`,
+          hint.penalty
+        );
+      } else {
+        return;
+      }
+
+      soundFX.playTick();
+      renderPlayersArena();
+      updateHintUI();
+      els.wordInput.focus();
+    }
+
+    els.hintBtn.addEventListener('click', useHint);
+
     function handleOutOfWords(loser) {
       if (gameState.isGameOver) return;
       gameState.isGameOver = true;
       clearInterval(gameState.timerInterval);
       clearTimeout(gameState.aiTimeout);
       renderPlayersArena();
+      updateHintUI();
       soundFX.playWin();
 
       const winner = gameState.players.find(p => p.id !== loser.id) || gameState.players[0];
@@ -2284,6 +2428,7 @@
       clearInterval(gameState.timerInterval);
       clearTimeout(gameState.aiTimeout);
       renderPlayersArena();
+      updateHintUI();
       soundFX.playWin();
 
       const loser = gameState.players[gameState.currentPlayerIndex];
