@@ -33,8 +33,36 @@ exclude_dir_match_with = [
         "../../404.html"
         ]
 
+# .md 외에 .html 파일도 sitemap에 넣을 디렉토리 (Jekyll 레이아웃 없이 그대로 배포되는 페이지)
+html_include_dirs = [
+        "../../games"
+        ]
+
+ROOT_PREFIX = "../../"
+
+def path_to_url_path(path):
+    """'../../foo/bar.md' 같은 로컬 경로를 Jekyll이 만드는 실제 URL 경로로 바꾼다.
+       foo/index.md -> /foo/ , foo/bar.md -> /foo/bar.html , foo/index.html -> /foo/"""
+    rel = path[len(ROOT_PREFIX):] if path.startswith(ROOT_PREFIX) else path.lstrip("./")
+    if rel.endswith(".md"):
+        rel = rel[:-3] + ".html"
+    if rel == "index.html":
+        rel = ""
+    elif rel.endswith("/index.html"):
+        rel = rel[:-len("index.html")]
+    return "/" + rel
+
+def is_html_include_dir(dir):
+    for keyword in html_include_dirs:
+        if dir == keyword or dir.startswith(keyword + "/"):
+            return True
+    return False
+
 def is_exclude_path(path):
     """ 제외할 경로인지 확인 """
+    # Jekyll은 '_'로 시작하는 파일은 배포하지 않는다 (예: _index.md)
+    if os.path.basename(path).startswith("_") and not os.path.isdir(path):
+        return True
     for keyword in exclude_dir_starts_with:
         if path.startswith(keyword):
             return True
@@ -124,9 +152,12 @@ def iterate_directory(dir, fp_xml, fp_txt):
             permalink = front_matter.get("permalink")
             lastmod = get_lastmod(path, front_matter)
             if permalink == None:
-                write_url(HOMEPAGE_URL + path[2:], fp_xml, fp_txt, lastmod)
+                write_url(HOMEPAGE_URL + path_to_url_path(path), fp_xml, fp_txt, lastmod)
             else:
                 write_url(HOMEPAGE_URL + permalink, fp_xml, fp_txt, lastmod)
+        elif file.endswith(".html") and is_html_include_dir(dir):
+            lastmod = get_lastmod(path)
+            write_url(HOMEPAGE_URL + path_to_url_path(path), fp_xml, fp_txt, lastmod)
 
 def main():
     # File Open
