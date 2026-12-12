@@ -67,12 +67,12 @@
 
     <!-- 상단 HUD (플레이 중 표시) -->
     <div id="hud" class="hidden absolute top-0 left-0 w-full p-4 md:p-6 flex flex-col gap-3 pointer-events-none z-10">
-        <div class="flex items-center justify-between w-full max-w-5xl mx-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2 w-full max-w-5xl mx-auto">
             <!-- 좌측: 스테이지 및 시도 횟수 -->
-            <div class="flex items-center gap-3 pointer-events-auto">
+            <div class="flex flex-wrap items-center gap-2 md:gap-3 pointer-events-auto">
                 <button id="btn-pause" class="btn-cyber bg-slate-900/80 border border-cyan-500/50 text-cyan-300 px-3.5 py-2 rounded-xl font-bold text-sm flex items-center gap-1.5 shadow-lg">
                     <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
-                    <span>일시정지</span>
+                    <span class="hidden sm:inline">일시정지</span>
                 </button>
                 <div class="bg-slate-900/70 border border-white/10 px-3.5 py-1.5 rounded-xl backdrop-blur-md">
                     <span id="hud-stage-name" class="text-xs md:text-sm font-cyber font-bold text-cyan-400">STAGE 1</span>
@@ -104,18 +104,18 @@
     </div>
 
     <!-- 하단 연습 모드 컨트롤 바 (연습 모드 활성화 시에만 표시) -->
-    <div id="practice-controls" class="hidden absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-3 z-10 pointer-events-auto">
-        <button id="btn-cp-add" class="btn-cyber bg-emerald-600/90 hover:bg-emerald-500 border border-emerald-300 text-white px-4 py-2.5 rounded-xl font-bold text-sm shadow-lg flex items-center gap-1.5">
+    <div id="practice-controls" class="hidden absolute bottom-2 md:bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 md:gap-3 whitespace-nowrap z-10 pointer-events-auto">
+        <button id="btn-cp-add" class="btn-cyber bg-emerald-600/90 hover:bg-emerald-500 border border-emerald-300 text-white px-3 py-1.5 md:px-4 md:py-2.5 rounded-xl font-bold text-xs md:text-sm shadow-lg flex items-center gap-1.5">
             <span>◆ 체크포인트 생성 (Z)</span>
         </button>
-        <button id="btn-cp-del" class="btn-cyber bg-rose-600/90 hover:bg-rose-500 border border-rose-300 text-white px-4 py-2.5 rounded-xl font-bold text-sm shadow-lg flex items-center gap-1.5">
+        <button id="btn-cp-del" class="btn-cyber bg-rose-600/90 hover:bg-rose-500 border border-rose-300 text-white px-3 py-1.5 md:px-4 md:py-2.5 rounded-xl font-bold text-xs md:text-sm shadow-lg flex items-center gap-1.5">
             <span>✕ 마지막 삭제 (X)</span>
         </button>
     </div>
 
     <!-- 메인 메뉴 오버레이 -->
-    <div id="menu-overlay" class="absolute inset-0 flex flex-col items-center justify-center p-4 z-20 bg-slate-950/60 backdrop-blur-sm">
-        <div class="w-full max-w-3xl flex flex-col items-center">
+    <div id="menu-overlay" class="absolute inset-0 flex flex-col items-center p-4 z-20 bg-slate-950/60 backdrop-blur-sm overflow-y-auto">
+        <div class="w-full max-w-3xl flex flex-col items-center my-auto">
             <!-- 타이틀 로고 -->
             <div class="text-center mb-6">
                 <div class="inline-block px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/30 text-cyan-300 text-xs font-cyber tracking-widest mb-2">
@@ -127,7 +127,7 @@
             </div>
 
             <!-- 스테이지 선택 카드 그리드 -->
-            <div id="stage-cards" class="grid grid-cols-1 md:grid-cols-3 gap-4 w-full mb-6">
+            <div id="stage-cards" class="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4 w-full mb-6">
                 <!-- JS로 동적 생성 -->
             </div>
 
@@ -193,8 +193,8 @@
     </div>
 
     <!-- 일시정지 / 충돌 / 클리어 결과 모달 -->
-    <div id="result-modal" class="hidden absolute inset-0 flex items-center justify-center p-4 z-30 bg-slate-950/75 backdrop-blur-md">
-        <div class="w-full max-w-md bg-slate-900/95 border border-cyan-400/40 rounded-3xl p-6 md:p-8 text-center neon-box">
+    <div id="result-modal" class="hidden absolute inset-0 flex flex-col items-center p-4 z-30 bg-slate-950/75 backdrop-blur-md overflow-y-auto">
+        <div class="w-full max-w-md my-auto bg-slate-900/95 border border-cyan-400/40 rounded-3xl p-6 md:p-8 text-center neon-box">
             <div id="modal-badge" class="inline-block px-3 py-1 rounded-full text-xs font-cyber font-bold mb-2 bg-cyan-500/20 text-cyan-300">
                 PAUSED
             </div>
@@ -823,10 +823,21 @@
             canvas.width = viewWidth;
             canvas.height = viewHeight;
 
-            // 모바일/데스크톱 화면 높이에 맞춰 비례 스케일 조정
-            gameScale = Math.max(0.65, Math.min(1.25, viewHeight / 720));
-            groundScreenY = viewHeight * 0.78;
+            // 바닥 위치: 화면 하단 약 15% (최소 50px, 최대 160px)
+            groundScreenY = viewHeight - Math.max(50, Math.min(160, viewHeight * 0.15));
+
+            // 상단 HUD에 가리지 않도록, 레벨의 가장 높은 지점(약 470 논리 px)이
+            // HUD 아래 남은 공간에 들어가도록 스케일을 제한
+            let hudBottom = 110;
+            if (hudEl && !hudEl.classList.contains('hidden')) {
+                hudBottom = hudEl.getBoundingClientRect().bottom;
+            }
+            const available = groundScreenY - hudBottom - 8;
+            const MAX_WORLD_HEIGHT = 470;
+            // 세로 화면에서도 앞쪽 장애물이 보이도록 가로 폭 기준(약 800 논리 px)도 함께 제한
+            gameScale = Math.max(0.35, Math.min(1.25, viewHeight / 720, available / MAX_WORLD_HEIGHT, viewWidth / 800));
         }
+        const hudEl = document.getElementById('hud');
         window.addEventListener('resize', resizeCanvas);
         resizeCanvas();
 
@@ -1813,7 +1824,6 @@
          * ============================================================================
          */
         const menuOverlay = document.getElementById('menu-overlay');
-        const hudEl = document.getElementById('hud');
         const practiceControlsEl = document.getElementById('practice-controls');
         const resultModal = document.getElementById('result-modal');
 
@@ -1912,6 +1922,7 @@
                 practiceControlsEl.classList.add('hidden');
             }
 
+            resizeCanvas(); // HUD가 보이는 상태에서 높이를 다시 측정
             loadStage(currentStageIdx, true);
         }
 
