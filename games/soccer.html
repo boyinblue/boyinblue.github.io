@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>짜릿한 승부차기 게임!</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+    <style>
+        /* 아이들이 좋아할 만한 둥글고 귀여운 폰트 적용 */
+        body {
+            font-family: 'Jua', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            background: linear-gradient(135deg, #1e3a8a 0%, #0f172a 100%);
+        }
+
+        /* 캔버스 반응형 및 테두리 스타일 */
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 1rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.3);
+        }
+
+        /* 게임 버튼 입체 효과 */
+        .game-btn {
+            transition: all 0.1s ease;
+            box-shadow: 0 6px 0 #1e40af;
+        }
+        .game-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #1e40af;
+        }
+
+        .restart-btn {
+            transition: all 0.1s ease;
+            box-shadow: 0 6px 0 #b45309;
+        }
+        .restart-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #b45309;
+        }
+
+        /* 결과 배너 팝업 애니메이션 */
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            70% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-3 sm:p-6 text-white">
+
+    <!-- 상단 헤더 및 스코어보드 -->
+    <header class="w-full max-w-3xl flex flex-col sm:flex-row items-center justify-between bg-slate-800/90 backdrop-blur-md border-2 border-slate-700 rounded-2xl p-4 mb-4 shadow-lg gap-3">
+        <div class="flex items-center gap-3">
+            <span class="text-3xl sm:text-4xl">⚽</span>
+            <div>
+                <h1 class="text-2xl sm:text-3xl text-yellow-400 tracking-wide">슈퍼 승부차기</h1>
+                <p class="text-xs sm:text-sm text-slate-300">골키퍼를 속이고 5번의 기회 동안 골을 넣으세요!</p>
+            </div>
+        </div>
+
+        <!-- 5번의 슛 기록 표시기 (O / X 아이콘) -->
+        <div class="flex flex-col items-center sm:items-end gap-1">
+            <div class="text-sm text-slate-300">현재 점수: <span id="scoreDisplay" class="text-xl text-green-400 font-bold">0</span> / 5</div>
+            <div id="roundIndicators" class="flex gap-2">
+                <!-- 자바스크립트로 5개의 원형 인디케이터 생성 -->
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 게임 캔버스 컨테이너 -->
+    <main class="relative w-full max-w-3xl aspect-[4/3] sm:aspect-[16/10] bg-green-700 rounded-2xl overflow-hidden border-4 border-white/20">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- 사운드 온/오프 토글 버튼 -->
+        <button id="soundToggleBtn" class="absolute top-3 right-3 bg-black/50 hover:bg-black/70 text-white px-3 py-1.5 rounded-full text-sm flex items-center gap-1.5 transition backdrop-blur-sm border border-white/20 cursor-pointer" title="소리 켜기/끄기">
+            <span id="soundIcon">🔊</span>
+            <span id="soundText" class="hidden sm:inline">소리 켜짐</span>
+        </button>
+
+        <!-- 화면 중앙 상태 피드백 (GOAL! / SAVED!) -->
+        <div id="feedbackOverlay" class="hidden absolute inset-0 pointer-events-none flex flex-col items-center justify-center z-10">
+            <div id="feedbackText" class="text-5xl sm:text-7xl font-bold tracking-wider drop-shadow-[0_6px_6px_rgba(0,0,0,0.8)] animate-pop">
+                GOAL!
+            </div>
+            <div id="feedbackSubText" class="text-xl sm:text-2xl mt-2 bg-black/60 px-4 py-1 rounded-full text-white animate-pop">
+                멋진 슛입니다!
+            </div>
+        </div>
+
+        <!-- 5번 완료 후 최종 결과 모달 -->
+        <div id="gameOverModal" class="hidden absolute inset-0 bg-slate-900/85 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-20">
+            <div class="bg-slate-800 border-4 border-yellow-400 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl animate-pop">
+                <div id="trophyIcon" class="text-6xl mb-3">🏆</div>
+                <h2 class="text-3xl sm:text-4xl text-yellow-400 mb-2">경기 종료!</h2>
+                <p id="finalComment" class="text-lg sm:text-xl text-slate-200 mb-4">최고의 스트라이커네요!</p>
+                
+                <div class="bg-slate-900/80 rounded-2xl p-4 mb-6 border border-slate-700">
+                    <span class="text-slate-400 text-sm block mb-1">최종 성적</span>
+                    <span id="finalScoreText" class="text-4xl sm:text-5xl text-green-400">5골 성공!</span>
+                </div>
+
+                <button id="restartBtn" class="restart-btn w-full bg-amber-500 hover:bg-amber-400 text-slate-950 text-2xl py-3.5 px-6 rounded-2xl cursor-pointer flex items-center justify-center gap-2">
+                    <span>🔄</span> 다시 하기
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- 하단 컨트롤 안내 및 보조 버튼 (캔버스 외부 배치) -->
+    <footer class="w-full max-w-3xl mt-4 flex flex-col items-center gap-3">
+        <div id="instructionBanner" class="bg-slate-800/80 border border-slate-700 px-5 py-2 rounded-full text-sm sm:text-base text-cyan-300 text-center">
+            ⌨️ 키보드 <span class="bg-slate-700 text-white px-2 py-0.5 rounded mx-1">← 왼쪽</span> 또는 <span class="bg-slate-700 text-white px-2 py-0.5 rounded mx-1">오른쪽 →</span> 방향키를 누르세요!
+        </div>
+
+        <!-- 마우스 클릭 및 모바일 터치용 보조 슛 버튼 -->
+        <div class="grid grid-cols-2 gap-4 w-full max-w-md">
+            <button id="btnShootLeft" class="game-btn bg-blue-600 hover:bg-blue-500 text-white text-xl sm:text-2xl py-3.5 px-6 rounded-2xl flex items-center justify-center gap-2 cursor-pointer">
+                <span>⬅️</span> 왼쪽으로 슛!
+            </button>
+            <button id="btnShootRight" class="game-btn bg-blue-600 hover:bg-blue-500 text-white text-xl sm:text-2xl py-3.5 px-6 rounded-2xl flex items-center justify-center gap-2 cursor-pointer">
+                오른쪽으로 슛! <span>➡️</span>
+            </button>
+        </div>
+    </footer>
+
+    <script>
+        /**
+         * Web Audio API를 이용한 효과음 생성기
+         * 외부 오디오 파일 없이 브라우저 내장 신디사이저로 킥, 환호, 선방 효과음을 만듭니다.
+         */
+        class SoundEffects {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggle() {
+                this.enabled = !this.enabled;
+                return this.enabled;
+            }
+
+            // 공을 차는 소리 (묵직한 타격음)
+            playKick() {
+                if (!this.enabled) return;
+                this.init();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(160, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(40, this.ctx.currentTime + 0.15);
+
+                gain.gain.setValueAtTime(0.8, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.15);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.15);
+            }
+
+            // 골 성공 효과음 (밝은 팡파르 화음)
+            playGoal() {
+                if (!this.enabled) return;
+                this.init();
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // 도, 미, 솔, 높은 도
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime + idx * 0.08);
+
+                    gain.gain.setValueAtTime(0.3, this.ctx.currentTime + idx * 0.08);
+                    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + idx * 0.08 + 0.4);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(this.ctx.currentTime + idx * 0.08);
+                    osc.stop(this.ctx.currentTime + idx * 0.08 + 0.4);
+                });
+            }
+
+            // 골키퍼 선방 효과음 (아쉬운 하강음)
+            playSave() {
+                if (!this.enabled) return;
+                this.init();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(280, this.ctx.currentTime);
+                osc.frequency.linearRampToValueAtTime(140, this.ctx.currentTime + 0.35);
+
+                gain.gain.setValueAtTime(0.25, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.35);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.35);
+            }
+        }
+
+        // 전역 게임 상태 및 요소 참조
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const sounds = new SoundEffects();
+
+        const MAX_ROUNDS = 5;
+        let currentRound = 0;
+        let score = 0;
+        let roundResults = []; // 'goal' | 'saved'
+        let gameState = 'READY'; // 'READY' | 'SHOOTING' | 'RESULT' | 'GAMEOVER'
+
+        // 애니메이션 진행 변수
+        let animProgress = 0; // 0 ~ 1
+        let playerDirection = null; // 'left' | 'right'
+        let keeperDirection = null; // 'left' | 'right' (또는 'center' 포함 가능)
+        let particles = []; // 골 폭죽 파티클
+
+        // UI DOM 요소
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const roundIndicators = document.getElementById('roundIndicators');
+        const feedbackOverlay = document.getElementById('feedbackOverlay');
+        const feedbackText = document.getElementById('feedbackText');
+        const feedbackSubText = document.getElementById('feedbackSubText');
+        const gameOverModal = document.getElementById('gameOverModal');
+        const finalScoreText = document.getElementById('finalScoreText');
+        const finalComment = document.getElementById('finalComment');
+        const trophyIcon = document.getElementById('trophyIcon');
+        const restartBtn = document.getElementById('restartBtn');
+        const btnShootLeft = document.getElementById('btnShootLeft');
+        const btnShootRight = document.getElementById('btnShootRight');
+        const soundToggleBtn = document.getElementById('soundToggleBtn');
+        const soundIcon = document.getElementById('soundIcon');
+        const soundText = document.getElementById('soundText');
+
+        /**
+         * 캔버스 크기 반응형 조정
+         */
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            // 고해상도 디스플레이(Retina) 지원
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+        }
+
+        /**
+         * 상단 5개 라운드 표시기 UI 업데이트
+         */
+        function updateScoreboardUI() {
+            scoreDisplay.textContent = score;
+            roundIndicators.innerHTML = '';
+
+            for (let i = 0; i < MAX_ROUNDS; i++) {
+                const badge = document.createElement('div');
+                badge.className = 'w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-sm sm:text-base font-bold border-2 transition-all ';
+
+                if (roundResults[i] === 'goal') {
+                    badge.className += 'bg-green-500 border-green-300 text-white shadow-md scale-105';
+                    badge.textContent = 'O';
+                } else if (roundResults[i] === 'saved') {
+                    badge.className += 'bg-red-500 border-red-300 text-white shadow-md';
+                    badge.textContent = 'X';
+                } else if (i === currentRound && gameState !== 'GAMEOVER') {
+                    badge.className += 'bg-slate-700 border-yellow-400 text-yellow-400 animate-pulse';
+                    badge.textContent = i + 1;
+                } else {
+                    badge.className += 'bg-slate-800 border-slate-600 text-slate-500';
+                    badge.textContent = i + 1;
+                }
+                roundIndicators.appendChild(badge);
+            }
+        }
+
+        /**
+         * 게임 초기화 (새 세트 시작)
+         */
+        function resetGame() {
+            currentRound = 0;
+            score = 0;
+            roundResults = [];
+            gameState = 'READY';
+            animProgress = 0;
+            playerDirection = null;
+            keeperDirection = null;
+            particles = [];
+
+            feedbackOverlay.classList.add('hidden');
+            gameOverModal.classList.add('hidden');
+            setButtonsEnabled(true);
+            updateScoreboardUI();
+        }
+
+        /**
+         * 버튼 활성/비활성 처리
+         */
+        function setButtonsEnabled(enabled) {
+            btnShootLeft.disabled = !enabled;
+            btnShootRight.disabled = !enabled;
+            if (enabled) {
+                btnShootLeft.classList.remove('opacity-50', 'cursor-not-allowed');
+                btnShootRight.classList.remove('opacity-50', 'cursor-not-allowed');
+            } else {
+                btnShootLeft.classList.add('opacity-50', 'cursor-not-allowed');
+                btnShootRight.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        /**
+         * 슛 실행 함수
+         * @param {string} direction - 'left' 또는 'right'
+         */
+        function shoot(direction) {
+            if (gameState !== 'READY') return;
+
+            gameState = 'SHOOTING';
+            animProgress = 0;
+            playerDirection = direction;
+
+            // 골키퍼 랜덤 방향 결정 (50% 확률로 왼쪽 또는 오른쪽)
+            keeperDirection = Math.random() < 0.5 ? 'left' : 'right';
+
+            setButtonsEnabled(false);
+            sounds.playKick();
+        }
+
+        /**
+         * 골 성공 시 폭죽 파티클 생성
+         */
+        function spawnConfetti(x, y) {
+            const colors = ['#facc15', '#4ade80', '#38bdf8', '#f472b6', '#ffffff'];
+            for (let i = 0; i < 45; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 2 + Math.random() * 6;
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 2,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    size: 4 + Math.random() * 5,
+                    life: 1.0
+                });
+            }
+        }
+
+        /**
+         * 슛 애니메이션 완료 후 판정 처리
+         */
+        function evaluateShot() {
+            gameState = 'RESULT';
+            const isGoal = playerDirection !== keeperDirection;
+
+            if (isGoal) {
+                score++;
+                roundResults.push('goal');
+                sounds.playGoal();
+
+                feedbackText.textContent = 'GOAL! ⚽';
+                feedbackText.className = 'text-5xl sm:text-7xl font-bold tracking-wider text-yellow-300 drop-shadow-[0_6px_6px_rgba(0,0,0,0.85)] animate-pop';
+                feedbackSubText.textContent = '골키퍼를 완벽하게 속였습니다!';
+
+                // 골망 위치 근처에서 폭죽 효과
+                const rect = canvas.parentElement.getBoundingClientRect();
+                const goalX = playerDirection === 'left' ? rect.width * 0.34 : rect.width * 0.66;
+                spawnConfetti(goalX, rect.height * 0.32);
+            } else {
+                roundResults.push('saved');
+                sounds.playSave();
+
+                feedbackText.textContent = 'SAVED! 🧤';
+                feedbackText.className = 'text-5xl sm:text-7xl font-bold tracking-wider text-red-400 drop-shadow-[0_6px_6px_rgba(0,0,0,0.85)] animate-pop';
+                feedbackSubText.textContent = '아쉽네요! 골키퍼가 방향을 읽었습니다!';
+            }
+
+            currentRound++;
+            updateScoreboardUI();
+            feedbackOverlay.classList.remove('hidden');
+
+            // 1.6초 후 다음 라운드 준비 또는 게임 종료 모달 표시
+            setTimeout(() => {
+                feedbackOverlay.classList.add('hidden');
+
+                if (currentRound >= MAX_ROUNDS) {
+                    showGameOver();
+                } else {
+                    gameState = 'READY';
+                    animProgress = 0;
+                    playerDirection = null;
+                    keeperDirection = null;
+                    setButtonsEnabled(true);
+                    updateScoreboardUI();
+                }
+            }, 1600);
+        }
+
+        /**
+         * 5번 완료 시 최종 결과 모달 표시
+         */
+        function showGameOver() {
+            gameState = 'GAMEOVER';
+            updateScoreboardUI();
+
+            finalScoreText.textContent = `${score}골 성공!`;
+
+            if (score === 5) {
+                trophyIcon.textContent = '👑';
+                finalComment.textContent = '퍼펙트! 세계 최고의 축구 왕입니다!';
+            } else if (score >= 3) {
+                trophyIcon.textContent = '🏆';
+                finalComment.textContent = '훌륭한 실력이에요! 승리했습니다!';
+            } else if (score >= 1) {
+                trophyIcon.textContent = '⚽';
+                finalComment.textContent = '좋은 승부였어요! 다시 도전해 볼까요?';
+            } else {
+                trophyIcon.textContent = '🧤';
+                finalComment.textContent = '오늘은 골키퍼가 너무 잘 막았네요!';
+            }
+
+            gameOverModal.classList.remove('hidden');
+        }
+
+        /**
+         * 축구장 배경, 관중석, 골대 그리기
+         */
+        function drawStadiumAndGoal(w, h) {
+            // 1. 상단 관중석 및 경기장 배경
+            const skyHeight = h * 0.25;
+            const crowdGrad = ctx.createLinearGradient(0, 0, 0, skyHeight);
+            crowdGrad.addColorStop(0, '#0f172a');
+            crowdGrad.addColorStop(1, '#1e293b');
+            ctx.fillStyle = crowdGrad;
+            ctx.fillRect(0, 0, w, skyHeight);
+
+            // 관중석 응원 불빛 점묘 표현
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+            for (let row = 0; row < 4; row++) {
+                for (let col = 0; col < w; col += 18) {
+                    ctx.beginPath();
+                    ctx.arc(col + (row % 2) * 9, 15 + row * 14, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            // 광고판 (골대 뒤 배경)
+            const boardY = skyHeight - 16;
+            ctx.fillStyle = '#1d4ed8';
+            ctx.fillRect(0, boardY, w, 16);
+            ctx.fillStyle = '#fbbf24';
+            ctx.font = 'bold 10px Jua, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('★ SUPER PENALTY CUP ★   ⚽ GOAL! GOAL! GOAL! ⚽   ★ SUPER PENALTY CUP ★', w / 2, boardY + 12);
+
+            // 2. 잔디밭 (원근감 있는 줄무늬 잔디)
+            const grassTop = skyHeight;
+            const grassHeight = h - grassTop;
+            const stripeCount = 8;
+            const stripeH = grassHeight / stripeCount;
+
+            for (let i = 0; i < stripeCount; i++) {
+                ctx.fillStyle = i % 2 === 0 ? '#16a34a' : '#15803d';
+                ctx.fillRect(0, grassTop + i * stripeH, w, stripeH + 1);
+            }
+
+            // 3. 페널티 박스 흰색 라인
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.lineWidth = 3;
+
+            // 골라인
+            const goalLineY = grassTop + h * 0.14;
+            ctx.beginPath();
+            ctx.moveTo(0, goalLineY);
+            ctx.lineTo(w, goalLineY);
+            ctx.stroke();
+
+            // 페널티 에어리어 사다리꼴 라인
+            ctx.beginPath();
+            ctx.moveTo(w * 0.18, goalLineY);
+            ctx.lineTo(w * 0.06, h * 0.78);
+            ctx.lineTo(w * 0.94, h * 0.78);
+            ctx.lineTo(w * 0.82, goalLineY);
+            ctx.stroke();
+
+            // 골 에어리어 (작은 박스)
+            ctx.beginPath();
+            ctx.moveTo(w * 0.28, goalLineY);
+            ctx.lineTo(w * 0.24, goalLineY + h * 0.16);
+            ctx.lineTo(w * 0.76, goalLineY + h * 0.16);
+            ctx.lineTo(w * 0.72, goalLineY);
+            ctx.stroke();
+
+            // 페널티 스팟 (공 놓는 지점)
+            const spotX = w * 0.5;
+            const spotY = h * 0.83;
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.ellipse(spotX, spotY, 8, 4, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 4. 골대 및 그물 그리기
+            const goalLeft = w * 0.25;
+            const goalRight = w * 0.75;
+            const goalWidth = goalRight - goalLeft;
+            const goalTop = grassTop - h * 0.08;
+            const goalBottom = goalLineY;
+            const goalHeight = goalBottom - goalTop;
+
+            // 그물 반투명 배경
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+            ctx.fillRect(goalLeft, goalTop, goalWidth, goalHeight);
+
+            // 그물 격자 무늬
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+            ctx.lineWidth = 1;
+            const netStep = 14;
+            for (let x = goalLeft; x <= goalRight; x += netStep) {
+                ctx.beginPath();
+                ctx.moveTo(x, goalTop);
+                ctx.lineTo(x, goalBottom);
+                ctx.stroke();
+            }
+            for (let y = goalTop; y <= goalBottom; y += netStep) {
+                ctx.beginPath();
+                ctx.moveTo(goalLeft, y);
+                ctx.lineTo(goalRight, y);
+                ctx.stroke();
+            }
+
+            // 골대 기둥 그림자
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.3)';
+            ctx.lineWidth = 10;
+            ctx.beginPath();
+            ctx.moveTo(goalLeft + 4, goalBottom);
+            ctx.lineTo(goalLeft + 4, goalTop + 4);
+            ctx.lineTo(goalRight + 4, goalTop + 4);
+            ctx.lineTo(goalRight + 4, goalBottom);
+            ctx.stroke();
+
+            // 하얀색 골포스트 & 크로스바
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 8;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(goalLeft, goalBottom);
+            ctx.lineTo(goalLeft, goalTop);
+            ctx.lineTo(goalRight, goalTop);
+            ctx.lineTo(goalRight, goalBottom);
+            ctx.stroke();
+
+            return { goalLeft, goalRight, goalTop, goalBottom, spotX, spotY };
+        }
+
+        /**
+         * 귀여운 골키퍼 캐릭터 그리기 (대기 및 다이빙 애니메이션)
+         */
+        function drawGoalkeeper(w, h, goalInfo) {
+            const centerX = w * 0.5;
+            const baseY = goalInfo.goalBottom - 4;
+
+            // Easing 함수 (부드러운 다이빙 감속)
+            const easeOut = 1 - Math.pow(1 - animProgress, 3);
+
+            let offsetX = 0;
+            let offsetY = 0;
+            let angle = 0;
+
+            if (gameState === 'READY') {
+                // 대기 상태: 좌우로 살짝씩 준비 스텝 밟기
+                const time = Date.now() / 220;
+                offsetX = Math.sin(time) * 8;
+                offsetY = -Math.abs(Math.cos(time)) * 4;
+            } else if (gameState === 'SHOOTING' || gameState === 'RESULT') {
+                const diveDistance = (goalInfo.goalRight - goalInfo.goalLeft) * 0.34;
+                if (keeperDirection === 'left') {
+                    offsetX = -diveDistance * easeOut;
+                    offsetY = -14 * Math.sin(animProgress * Math.PI); // 점프 포물선
+                    angle = -0.85 * easeOut; // 왼쪽으로 몸을 날림
+                } else if (keeperDirection === 'right') {
+                    offsetX = diveDistance * easeOut;
+                    offsetY = -14 * Math.sin(animProgress * Math.PI);
+                    angle = 0.85 * easeOut; // 오른쪽으로 몸을 날림
+                }
+            }
+
+            ctx.save();
+            ctx.translate(centerX + offsetX, baseY + offsetY);
+
+            // 발밑 그림자
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+            ctx.beginPath();
+            ctx.ellipse(0, -offsetY, 26, 7, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 몸통 회전 중심을 발목/허리 부근으로 설정
+            ctx.translate(0, -28);
+            ctx.rotate(angle);
+
+            // 1. 다리 (검정 반바지 & 양말)
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(-12, 8, 10, 14);
+            ctx.fillRect(2, 8, 10, 14);
+
+            // 2. 유니폼 상의 (눈에 띄는 형광 주황색)
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath();
+            ctx.roundRect(-16, -18, 32, 28, 6);
+            ctx.fill();
+            ctx.strokeStyle = '#c2410c';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 등번호 '1'
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 14px Jua, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('1', 0, 1);
+
+            // 3. 양팔 및 골키퍼 장갑 (다이빙 시 쭉 뻗음)
+            const armExtend = (gameState === 'SHOOTING' || gameState === 'RESULT') ? 10 * easeOut : 0;
+
+            // 왼팔
+            ctx.strokeStyle = '#f97316';
+            ctx.lineWidth = 7;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-15, -12);
+            ctx.lineTo(-28 - armExtend, -22 - armExtend);
+            ctx.stroke();
+
+            // 오른팔
+            ctx.beginPath();
+            ctx.moveTo(15, -12);
+            ctx.lineTo(28 + armExtend, -22 - armExtend);
+            ctx.stroke();
+
+            // 노란색 골키퍼 장갑 (큼직하게 표현)
+            ctx.fillStyle = '#facc15';
+            ctx.strokeStyle = '#854d0e';
+            ctx.lineWidth = 2;
+
+            // 왼손 장갑
+            ctx.beginPath();
+            ctx.arc(-30 - armExtend, -24 - armExtend, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // 오른손 장갑
+            ctx.beginPath();
+            ctx.arc(30 + armExtend, -24 - armExtend, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // 4. 머리 및 얼굴
+            ctx.fillStyle = '#fed7aa'; // 피부색
+            ctx.beginPath();
+            ctx.arc(0, -30, 13, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 머리카락
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath();
+            ctx.arc(0, -33, 13, Math.PI, Math.PI * 2);
+            ctx.fill();
+
+            // 눈 (집중하는 표정)
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(-4.5, -29, 2, 0, Math.PI * 2);
+            ctx.arc(4.5, -29, 2, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        /**
+         * 축구공 그리기 (원근감 축소 + 회전 + 궤적)
+         */
+        function drawSoccerBall(w, h, goalInfo) {
+            const startX = goalInfo.spotX;
+            const startY = goalInfo.spotY - 12;
+
+            let targetX = startX;
+            let targetY = startY;
+
+            if (playerDirection === 'left') {
+                targetX = goalInfo.goalLeft + (goalInfo.goalRight - goalInfo.goalLeft) * 0.16;
+                targetY = goalInfo.goalBottom - (goalInfo.goalBottom - goalInfo.goalTop) * 0.35;
+            } else if (playerDirection === 'right') {
+                targetX = goalInfo.goalRight - (goalInfo.goalRight - goalInfo.goalLeft) * 0.16;
+                targetY = goalInfo.goalBottom - (goalInfo.goalBottom - goalInfo.goalTop) * 0.35;
+            }
+
+            let ballX = startX;
+            let ballY = startY;
+            let scale = 1.0;
+            let rotation = 0;
+
+            if (gameState === 'SHOOTING' || gameState === 'RESULT') {
+                // 선방 당했을 때는 공이 골키퍼 장갑 맞고 살짝 튕겨 나오는 연출
+                const isSaved = playerDirection === keeperDirection;
+
+                if (isSaved && animProgress > 0.8) {
+                    const bounceT = (animProgress - 0.8) / 0.2;
+                    const bounceDir = playerDirection === 'left' ? -1 : 1;
+                    ballX = targetX + bounceDir * 25 * bounceT;
+                    ballY = targetY + 20 * bounceT;
+                    scale = 0.56;
+                    rotation = animProgress * 15;
+                } else {
+                    const t = isSaved ? Math.min(animProgress / 0.8, 1) : animProgress;
+                    // 포물선 궤적 (중간에 살짝 위로 뜸)
+                    const arcHeight = 45 * Math.sin(t * Math.PI);
+                    ballX = startX + (targetX - startX) * t;
+                    ballY = startY + (targetY - startY) * t - arcHeight;
+                    // 멀어질수록 공 크기 축소
+                    scale = 1.0 - 0.45 * t;
+                    rotation = t * 12;
+                }
+            }
+
+            const radius = 19 * scale;
+
+            // 공 그림자 (땅바닥 기준)
+            const shadowY = startY + (targetY - startY) * animProgress + radius * 0.8;
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+            ctx.beginPath();
+            ctx.ellipse(ballX, shadowY, radius * 0.9, radius * 0.4, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 축구공 본체
+            ctx.save();
+            ctx.translate(ballX, ballY);
+            ctx.rotate(rotation);
+
+            // 흰색 바탕
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(0, 0, radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // 검은색 오각형 패턴
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath();
+            const pentR = radius * 0.42;
+            for (let i = 0; i < 5; i++) {
+                const a = (i * 2 * Math.PI) / 5 - Math.PI / 2;
+                const px = Math.cos(a) * pentR;
+                const py = Math.sin(a) * pentR;
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fill();
+
+            // 테두리 쪽 작은 오각형 조각들
+            for (let i = 0; i < 5; i++) {
+                const a = (i * 2 * Math.PI) / 5 - Math.PI / 2;
+                const px = Math.cos(a) * (radius * 0.85);
+                const py = Math.sin(a) * (radius * 0.85);
+                ctx.beginPath();
+                ctx.arc(px, py, radius * 0.22, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.restore();
+
+            // 대기 상태일 때 공 양옆에 방향 가이드 화살표 깜빡임 표시
+            if (gameState === 'READY') {
+                const pulse = 0.6 + 0.4 * Math.sin(Date.now() / 200);
+                ctx.save();
+                ctx.fillStyle = `rgba(250, 204, 21, ${pulse})`;
+                ctx.font = 'bold 22px Jua, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('◀', ballX - 48, ballY + 7);
+                ctx.fillText('▶', ballX + 48, ballY + 7);
+                ctx.restore();
+            }
+        }
+
+        /**
+         * 폭죽 파티클 업데이트 및 그리기
+         */
+        function updateAndDrawParticles() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.18; // 중력
+                p.life -= 0.02;
+
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+
+                ctx.save();
+                ctx.globalAlpha = p.life;
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x, p.y, p.size, p.size);
+                ctx.restore();
+            }
+        }
+
+        /**
+         * 메인 애니메이션 루프
+         */
+        let lastTime = 0;
+        function gameLoop(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const dt = (timestamp - lastTime) / 1000;
+            lastTime = timestamp;
+
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const w = rect.width;
+            const h = rect.height;
+
+            // 화면 지우기
+            ctx.clearRect(0, 0, w, h);
+
+            // 1. 경기장 & 골대 그리기
+            const goalInfo = drawStadiumAndGoal(w, h);
+
+            // 2. 슛 진행 상태 업데이트 (약 0.55초 동안 날아감)
+            if (gameState === 'SHOOTING') {
+                animProgress += dt * 1.8;
+                if (animProgress >= 1) {
+                    animProgress = 1;
+                    evaluateShot();
+                }
+            }
+
+            // 3. 골키퍼 그리기
+            drawGoalkeeper(w, h, goalInfo);
+
+            // 4. 축구공 그리기
+            drawSoccerBall(w, h, goalInfo);
+
+            // 5. 폭죽 파티클 그리기
+            updateAndDrawParticles();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // 이벤트 리스너 등록: 키보드 좌우 방향키
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                shoot('left');
+            } else if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                shoot('right');
+            }
+        });
+
+        // 이벤트 리스너 등록: 화면 하단 버튼 클릭
+        btnShootLeft.addEventListener('click', () => shoot('left'));
+        btnShootRight.addEventListener('click', () => shoot('right'));
+        restartBtn.addEventListener('click', resetGame);
+
+        // 사운드 토글 버튼
+        soundToggleBtn.addEventListener('click', () => {
+            const isOn = sounds.toggle();
+            soundIcon.textContent = isOn ? '🔊' : '🔇';
+            soundText.textContent = isOn ? '소리 켜짐' : '소리 꺼짐';
+        });
+
+        // 창 크기 변경 대응
+        window.addEventListener('resize', resizeCanvas);
+
+        // 초기 실행
+        window.onload = () => {
+            resizeCanvas();
+            resetGame();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>

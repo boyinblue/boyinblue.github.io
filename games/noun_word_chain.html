@@ -1,0 +1,2359 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>국어사전 명사 끝말잇기</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <!-- AllNouns.js 자동 로드 (동일 경로에 있을 경우 즉시 전역 nouns 배열을 불러옴) -->
+  <script src="./AllNouns.js" onerror="window.__allNounsLoadFailed = true;"></script>
+  <style>
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background: radial-gradient(circle at top left, #f0f4f8, #d9e2ec);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .font-game {
+      font-family: 'Jua', sans-serif;
+    }
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(241, 245, 249, 0.8);
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: shake 0.4s ease-in-out;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.88); opacity: 0; }
+      70% { transform: scale(1.02); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop-in {
+      animation: popIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.55); }
+      70% { box-shadow: 0 0 0 11px rgba(79, 70, 229, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); }
+    }
+    .active-turn-ring {
+      animation: pulseRing 2s infinite;
+    }
+    @keyframes aiPulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.45), 0 10px 25px -5px rgba(15, 23, 42, 0.35); }
+      50% { box-shadow: 0 0 0 10px rgba(34, 211, 238, 0), 0 10px 25px -5px rgba(15, 23, 42, 0.45); }
+    }
+    .ai-thinking-glow {
+      animation: aiPulseGlow 1.5s infinite;
+    }
+    @keyframes scanBar {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(260%); }
+    }
+    .ai-scan-bar {
+      animation: scanBar 1.2s ease-in-out infinite;
+    }
+    .clockwise-arrow {
+      animation: spinSlow 24s linear infinite;
+    }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased flex flex-col items-center justify-center p-3 sm:p-6">
+
+  <!-- 상단 헤더 -->
+  <header class="w-full max-w-5xl flex items-center justify-between mb-4 px-2">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 sm:w-12 sm:h-12 bg-indigo-600 text-white rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-200">
+        <i class="fa-solid fa-book-open text-lg sm:text-xl"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="font-game text-2xl sm:text-3xl text-slate-900 tracking-wide">국어사전 명사 끝말잇기</h1>
+          <span id="dictStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-200/80 text-slate-600">
+            <i class="fa-solid fa-database text-[10px]"></i>
+            <span id="dictStatusText">사전 불러오는 중...</span>
+          </span>
+        </div>
+        <p id="headerSubtitle" class="text-xs sm:text-sm text-slate-500 font-medium">AllNouns.js 자동 연동 · 글자 수 비례 점수(2글자 2점, 3글자 3점...) · 랜덤 AI 응답</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <button id="soundToggleBtn" type="button" class="p-2.5 rounded-xl bg-white/80 hover:bg-white text-slate-600 shadow-sm border border-slate-200/80 transition active:scale-95" title="효과음 켜기/끄기">
+        <i id="soundIcon" class="fa-solid fa-volume-high text-base"></i>
+      </button>
+      <button id="rulesModalBtn" type="button" class="px-3 py-2 rounded-xl bg-white/80 hover:bg-white text-slate-700 text-xs sm:text-sm font-semibold shadow-sm border border-slate-200/80 transition flex items-center gap-1.5 active:scale-95">
+        <i class="fa-solid fa-circle-question text-indigo-600"></i>
+        <span>규칙</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 메인 컨테이너 -->
+  <main class="w-full max-w-5xl">
+
+    <!-- 1. 심플 게임 셋업 화면 -->
+    <section id="setupScreen" class="bg-white/95 backdrop-blur-md rounded-3xl shadow-xl border border-white p-6 sm:p-8 max-w-lg mx-auto animate-pop-in">
+      <div class="text-center mb-6">
+        <h2 class="font-game text-2xl sm:text-3xl text-slate-800">게임 시작 설정</h2>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">모드를 고르고 바로 시작하세요. (글자 수만큼 점수를 획득합니다)</p>
+      </div>
+
+      <!-- 모드 선택 (컴퓨터 1:1 / 2인 / 3인) -->
+      <div class="mb-5">
+        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">대전 모드</label>
+        <div class="grid grid-cols-3 gap-2.5">
+          <button type="button" data-mode="ai1v1" class="mode-btn active flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-2xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-bold text-sm transition">
+            <i class="fa-solid fa-robot text-base"></i>
+            <span>1:1 컴퓨터</span>
+          </button>
+          <button type="button" data-mode="p2" class="mode-btn flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-bold text-sm transition">
+            <i class="fa-solid fa-user-group text-base"></i>
+            <span>2명 대결</span>
+          </button>
+          <button type="button" data-mode="p3" class="mode-btn flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-bold text-sm transition">
+            <i class="fa-solid fa-users text-base"></i>
+            <span>3명 대결</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 참가자 이름 (간결한 인라인 입력) -->
+      <div class="mb-5">
+        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">참가자</label>
+        <div id="playerInputsContainer" class="space-y-2.5"></div>
+      </div>
+
+      <!-- 제한 시간 (한 줄 컴팩트 선택) -->
+      <div class="mb-7 flex items-center justify-between gap-3 bg-slate-50 px-4 py-3 rounded-2xl border border-slate-200/80">
+        <span class="text-sm font-bold text-slate-700"><i class="fa-regular fa-clock text-indigo-600 mr-1.5"></i>턴 제한 시간</span>
+        <select id="timeLimitSelect" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-800 font-bold text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option value="0">무제한</option>
+          <option value="20">20초</option>
+          <option value="30" selected>30초</option>
+          <option value="45">45초</option>
+        </select>
+      </div>
+
+      <button id="startGameBtn" type="button" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white font-game text-xl tracking-wide shadow-lg shadow-indigo-200 transition transform active:scale-[0.98] flex items-center justify-center gap-2">
+        <i class="fa-solid fa-play text-base"></i>
+        <span>게임 시작</span>
+      </button>
+    </section>
+
+    <!-- 2. 게임 진행 화면 -->
+    <section id="gameScreen" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- 왼쪽: 보드 & 입력 영역 -->
+      <div class="lg:col-span-7 bg-white/95 backdrop-blur-md rounded-3xl shadow-xl border border-white p-5 sm:p-6 flex flex-col justify-between">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 bg-indigo-100 text-indigo-700 rounded-lg text-xs font-bold">
+              제 <span id="turnCountDisplay">1</span> 턴
+            </span>
+            <span id="modeBadge" class="text-xs text-slate-500 font-medium flex items-center gap-1">
+              <i class="fa-solid fa-rotate-right text-indigo-500"></i> 1:1 컴퓨터 대전
+            </span>
+          </div>
+          <div class="flex items-center gap-2">
+            <div id="timerBadge" class="px-3 py-1 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm flex items-center gap-1.5">
+              <i class="fa-regular fa-clock text-indigo-600"></i>
+              <span id="timerText">30초</span>
+            </div>
+            <button id="forfeitBtn" type="button" class="px-3 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition">
+              기권
+            </button>
+            <button id="restartBtn" type="button" class="px-3 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition">
+              설정으로
+            </button>
+          </div>
+        </div>
+
+        <!-- [A] 1:1 컴퓨터 마주보기 대전 UI -->
+        <div id="faceToFaceArena" class="hidden my-1 select-none space-y-2.5">
+          <!-- 상단: 컴퓨터 상대 (정면에서 플레이어를 마주보는 콘솔 카드) -->
+          <div id="aiOpponentCard" class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white p-4 border border-slate-700/80 shadow-lg transition-all duration-300">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3.5 min-w-0">
+                <div id="aiAvatarBox" class="relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-cyan-500/15 border border-cyan-400/40 flex items-center justify-center text-cyan-300 shrink-0">
+                  <i id="aiAvatarIcon" class="fa-solid fa-robot text-xl sm:text-2xl"></i>
+                  <span id="aiOnlineDot" class="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-emerald-400 ring-2 ring-slate-900"></span>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span id="aiOpponentName" class="font-game text-lg sm:text-xl text-white truncate">컴퓨터</span>
+                    <span id="aiTurnPill" class="hidden px-2 py-0.5 rounded-full bg-cyan-400/20 border border-cyan-400/40 text-cyan-200 text-[10px] font-mono-tech font-bold">
+                      THINKING
+                    </span>
+                  </div>
+                  <p id="aiStatusLine" class="text-xs text-slate-300 truncate mt-0.5">
+                    대기 중 · 플레이어 차례를 지켜보는 중
+                  </p>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-[10px] font-mono-tech uppercase tracking-wider text-slate-400">SCORE</div>
+                <div id="aiScoreBadge" class="font-game text-lg sm:text-xl text-cyan-300">0점</div>
+              </div>
+            </div>
+
+            <!-- AI 사고 스캔 바 (컴퓨터 차례일 때만 활성) -->
+            <div id="aiThinkingBarWrap" class="hidden mt-3">
+              <div class="flex items-center justify-between text-[11px] font-mono-tech text-cyan-300/90 mb-1">
+                <span id="aiThinkingLabel">사전 후보 검색 및 두음법칙 매칭 중...</span>
+                <span id="aiCandidateCount">SCANNING</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-slate-700/80 overflow-hidden">
+                <div class="w-2/5 h-full rounded-full bg-gradient-to-r from-cyan-400 via-sky-300 to-indigo-400 ai-scan-bar"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 중앙: 마주보는 대결 코어 (현재 제시어 & 다음 글자) -->
+          <div class="relative flex items-center justify-center py-1">
+            <div class="w-full flex items-center gap-2 sm:gap-3">
+              <div class="flex-1 h-px bg-gradient-to-r from-transparent via-slate-300 to-indigo-300"></div>
+              <span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-[11px] font-mono-tech font-bold text-slate-500">
+                <i class="fa-solid fa-arrows-up-down text-indigo-500 mr-1"></i>FACE-TO-FACE
+              </span>
+              <div class="flex-1 h-px bg-gradient-to-l from-transparent via-slate-300 to-indigo-300"></div>
+            </div>
+          </div>
+
+          <div class="bg-gradient-to-br from-slate-800 to-slate-900 text-white px-5 py-3.5 rounded-2xl shadow-xl text-center border border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="text-left">
+              <div class="text-[11px] text-slate-400 font-medium" id="f2fWordOwner">제시어</div>
+              <div id="f2fCurrentWord" class="font-game text-2xl sm:text-3xl tracking-wider text-amber-300">사과</div>
+            </div>
+            <div class="flex flex-col items-center sm:items-end">
+              <span class="text-[11px] text-indigo-200/80 font-medium mb-1">이어갈 시작 글자</span>
+              <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white/10 border border-white/10 text-xs font-semibold text-white">
+                <span id="f2fRequiredChars" class="text-amber-300 font-bold text-sm">'과'</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 하단: 내 플레이어 카드 (컴퓨터를 마주보는 자리) -->
+          <div id="humanPlayerCard" class="rounded-2xl border-2 border-indigo-600 bg-indigo-50/75 p-3.5 sm:p-4 shadow-md transition-all duration-300 active-turn-ring">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-2xl bg-indigo-600 text-white font-bold flex items-center justify-center shrink-0 shadow-sm">
+                  <i class="fa-solid fa-user text-base"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span id="humanPlayerName" class="font-bold text-sm sm:text-base text-slate-900 truncate">나</span>
+                    <span id="humanTurnPill" class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold animate-pulse">
+                      내 차례
+                    </span>
+                  </div>
+                  <p id="humanStatusLine" class="text-xs text-indigo-900/75 mt-0.5">
+                    긴 단어를 입력할수록 더 많은 점수를 얻습니다!
+                  </p>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-600/80">내 점수</div>
+                <div id="humanScoreBadge" class="font-game text-lg sm:text-xl text-indigo-700">0점</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- [B] 2~3인 원형 턴제 아레나 -->
+        <div id="circularArena" class="relative w-full h-64 sm:h-72 my-2 flex items-center justify-center select-none">
+          <div class="absolute w-48 h-48 sm:w-56 sm:h-56 rounded-full border-2 border-dashed border-indigo-200/80 flex items-center justify-center">
+            <svg class="w-full h-full clockwise-arrow text-indigo-300/60" viewBox="0 0 100 100">
+              <path d="M 50 6 A 44 44 0 0 1 94 50" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              <polygon points="94,53 90,46 98,46" fill="currentColor" />
+              <path d="M 50 94 A 44 44 0 0 1 6 50" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              <polygon points="6,47 2,54 10,54" fill="currentColor" />
+            </svg>
+          </div>
+
+          <div class="z-10 bg-gradient-to-br from-slate-800 to-slate-900 text-white px-5 py-4 rounded-2xl shadow-xl text-center min-w-[175px] sm:min-w-[205px] border border-slate-700">
+            <div class="text-[11px] text-slate-400 font-medium mb-0.5" id="currentWordOwner">제시어</div>
+            <div id="currentWordDisplay" class="font-game text-2xl sm:text-3xl tracking-wider text-amber-300 mb-1.5">
+              사과
+            </div>
+            <div id="nextSyllableHint" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 text-xs font-semibold text-indigo-200">
+              <span>다음 글자:</span>
+              <span id="requiredCharsBadge" class="text-white font-bold text-sm underline decoration-amber-400 decoration-2 underline-offset-2">'과'</span>
+            </div>
+          </div>
+
+          <div id="playersArena" class="absolute inset-0 pointer-events-none"></div>
+        </div>
+
+        <!-- 피드백 배너 -->
+        <div id="feedbackBanner" class="min-h-[52px] my-3 px-4 py-2.5 rounded-2xl bg-indigo-50/80 border border-indigo-100 flex items-center gap-3 transition-all">
+          <div id="feedbackIcon" class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-comment-dots text-sm"></i>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p id="feedbackTitle" class="text-xs sm:text-sm font-bold text-slate-800 truncate">차례 대기 중</p>
+            <p id="feedbackDesc" class="text-xs text-slate-600 truncate">2글자 이상 명사를 입력하세요. (글자 수만큼 점수 획득)</p>
+          </div>
+        </div>
+
+        <!-- 단어 입력 폼 -->
+        <form id="wordInputForm" class="mt-1">
+          <div class="flex gap-2">
+            <div class="relative flex-1">
+              <input type="text" id="wordInput" autocomplete="off" maxlength="15"
+                placeholder="명사 단어를 입력하세요..."
+                class="w-full pl-4 pr-10 py-3.5 rounded-2xl border-2 border-slate-200 focus:border-indigo-600 focus:outline-none text-base sm:text-lg font-bold text-slate-800 bg-slate-50/50 focus:bg-white transition shadow-inner" />
+              <span id="inputLoadingSpinner" class="hidden absolute right-3.5 top-1/2 -translate-y-1/2 text-indigo-600">
+                <i class="fa-solid fa-robot fa-bounce text-base"></i>
+              </span>
+            </div>
+            <button type="submit" id="submitWordBtn"
+              class="px-6 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-400 text-white font-game text-lg tracking-wide shadow-md shadow-indigo-200 transition active:scale-95 shrink-0 flex items-center gap-2">
+              <span>입력</span>
+              <i class="fa-solid fa-paper-plane text-sm"></i>
+            </button>
+          </div>
+          <div class="flex items-center justify-between mt-2 px-1 text-[11px] text-slate-500">
+            <span><i class="fa-solid fa-check text-emerald-500 mr-1"></i>글자 수 = 획득 점수(2글자 2점·3글자 3점) · 두음법칙 적용</span>
+            <span><i class="fa-solid fa-ban text-rose-400 mr-1"></i>1글자·중복·미등록어 불가</span>
+          </div>
+        </form>
+      </div>
+
+      <!-- 오른쪽: 단어 체인 기록 -->
+      <div class="lg:col-span-5 bg-white/95 backdrop-blur-md rounded-3xl shadow-xl border border-white p-5 sm:p-6 flex flex-col h-[500px] lg:h-[580px]">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-scroll text-indigo-600"></i>
+            <h3 class="font-bold text-slate-800 text-base">단어 기록</h3>
+          </div>
+          <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">
+            총 <span id="wordHistoryCount">0</span>단어
+          </span>
+        </div>
+
+        <div id="wordHistoryList" class="flex-1 overflow-y-auto space-y-2.5 pr-1"></div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- 규칙 안내 모달 -->
+  <div id="rulesModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl animate-pop-in">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center">
+            <i class="fa-solid fa-book"></i>
+          </div>
+          <h3 class="font-game text-2xl text-slate-800">끝말잇기 규칙</h3>
+        </div>
+        <button id="closeRulesModalBtn" type="button" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <ul class="space-y-3 text-sm text-slate-600 leading-relaxed">
+        <li class="flex items-start gap-2.5">
+          <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">1</span>
+          <span><strong>1:1 컴퓨터 / 다인 대결:</strong> 컴퓨터와 1:1 마주보기 대결을 하거나 2~3명이 시계 방향으로 차례대로 단어를 잇습니다. 컴퓨터 응답 시간은 매 턴 무작위로 달라집니다.</span>
+        </li>
+        <li class="flex items-start gap-2.5">
+          <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">2</span>
+          <span><strong>글자 수 비례 점수:</strong> 단어의 글자 수만큼 점수를 획득합니다. (예: 두 글자 <strong>+2점</strong>, 세 글자 <strong>+3점</strong>, 네 글자 <strong>+4점</strong>)</span>
+        </li>
+        <li class="flex items-start gap-2.5">
+          <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
+          <span><strong>2글자 이상 명사 &amp; 두음법칙:</strong> <code>AllNouns.js</code> 및 내장 사전에 등록된 2글자 이상 순한글 명사만 가능하며, 두음법칙 변환 글자(녀→여, 료→요, 리→이, 라→나 등)도 허용됩니다.</span>
+        </li>
+        <li class="flex items-start gap-2.5">
+          <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">4</span>
+          <span><strong>승패 조건:</strong> 제한 시간 초과, 기권, 또는 더 이상 이을 수 있는 단어가 없는 경우 승패가 결정됩니다.</span>
+        </li>
+      </ul>
+      <button id="confirmRulesBtn" type="button" class="mt-6 w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition">
+        확인
+      </button>
+    </div>
+  </div>
+
+  <!-- 게임 결과 모달 -->
+  <div id="resultModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-7 text-center shadow-2xl animate-pop-in">
+      <div class="w-16 h-16 rounded-2xl bg-amber-100 text-amber-500 flex items-center justify-center mx-auto mb-4 text-3xl shadow-inner">
+        <i class="fa-solid fa-trophy"></i>
+      </div>
+      <span class="inline-block px-3 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-bold mb-2">GAME OVER</span>
+      <h3 id="resultTitle" class="font-game text-3xl text-slate-900 mb-2">게임 종료!</h3>
+      <p id="resultMessage" class="text-sm text-slate-600 mb-6">결과 메시지</p>
+
+      <div class="bg-slate-50 rounded-2xl p-4 mb-6 border border-slate-100 flex justify-around text-center">
+        <div>
+          <div class="text-xs text-slate-400 font-medium">이어진 단어</div>
+          <div id="resultTotalWords" class="font-game text-2xl text-indigo-600">0개</div>
+        </div>
+        <div class="w-px bg-slate-200"></div>
+        <div>
+          <div class="text-xs text-slate-400 font-medium">마지막 단어</div>
+          <div id="resultLastWord" class="font-game text-2xl text-slate-800">-</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <button id="playAgainSameBtn" type="button" class="py-3.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition shadow-md shadow-indigo-200">
+          다시하기
+        </button>
+        <button id="backToSetupBtn" type="button" class="py-3.5 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+          설정 변경
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * 1. 기본 내장 명사 사전 & AllNouns.js 자동 통합
+     */
+    const NOUN_DICT = {
+      "가게": "물건을 진열해 놓고 파는 집.",
+      "가격": "물건이 지니고 있는 가치를 돈으로 나타낸 것.",
+      "가구": "집 안에서 사용하는 침대, 책상, 장롱 따위의 세간.",
+      "가까이": "거리나 시간이 얼마 떨어지지 않은 곳.",
+      "가난": "살림이 넉넉하지 못하여 지내기가 어려움.",
+      "가방": "물건을 넣어 들거나 메고 다닐 수 있게 만든 용구.",
+      "가수": "노래 부르는 것을 직업으로 하는 사람.",
+      "가슴": "목과 배 사이의 앞부분.",
+      "가시": "나무나 풀의 줄기, 잎 따위에 돋친 뾰족하고 단단한 부분.",
+      "가위": "두 개의 날을 교차시켜 종이나 천 따위를 자르는 도구.",
+      "가을": "네 계절의 하나로 여름과 겨울 사이의 계절.",
+      "가정": "한 가족이 함께 생활하는 집단.",
+      "가족": "부부를 중심으로 한 친족 관계의 사람들.",
+      "가지": "나무의 원줄기에서 뻗어 나온 작은 줄기.",
+      "가치": "사물이 지니고 있는 쓸모나 중요성.",
+      "각도": "두 직선이나 평면이 만나서 이루는 벌어진 정도.",
+      "간식": "끼니 외에 먹는 간단한 음식.",
+      "간장": "콩으로 메주를 쑤어 소금물에 담가 우려낸 짠 액체.",
+      "간호사": "의사의 진료를 돕고 환자를 돌보는 전문 의료인.",
+      "갈등": "개인이나 집단 사이에 목표나 이해관계가 달라 서로 적대시하거나 충돌하는 상태.",
+      "갈매기": "바닷가나 강가에 살며 주로 물고기를 잡아먹는 새.",
+      "갈비": "가슴통을 이루는 좌우 열두 쌍의 활 모양 뼈.",
+      "갈증": "목이 말라 물을 마시고 싶은 느낌.",
+      "감각": "눈, 코, 귀, 혀, 피부를 통하여 외부의 자극을 받아들이는 일.",
+      "감기": "호흡기 계통에 바이러스가 침투하여 걸리는 병.",
+      "감동": "크게 느끼어 마음이 움직임.",
+      "감사": "고마움을 나타내는 인사나 마음.",
+      "감자": "땅속줄기가 굵어져 덩이를 이루는 한해살이풀.",
+      "감정": "어떤 현상이나 일에 대하여 일어나는 마음이나 느끼는 기분.",
+      "강물": "강을 이루며 흐르는 물.",
+      "강산": "강과 산을 아울러 이르는 말.",
+      "강아지": "개의 새끼.",
+      "강의": "학술이나 일정한 주제의 내용을 설명하여 가르침.",
+      "강철": "탄소를 적당량 함유하여 단단하고 탄성이 있는 철.",
+      "개구리": "뒷다리가 길어 잘 뛰며 물과 뭍에서 사는 양서류 동물.",
+      "개미": "허리가 가늘고 무리를 지어 땅속에 굴을 파고 사는 곤충.",
+      "개선": "잘못된 것이나 부족한 것을 고쳐 더 좋게 만듦.",
+      "개인": "전체를 이루는 하나하나의 사람.",
+      "객관": "개인의 주관이나 편견을 떠나 사물을 있는 그대로 보는 태도.",
+      "거울": "물체의 모양을 비추어 보는 물건.",
+      "거인": "키가 매우 크고 몸집이 거대한 사람.",
+      "거절": "상대편의 부탁이나 제안을 받아들이지 아니함.",
+      "거짓": "사실이 아닌 것을 사실인 것처럼 꾸민 것.",
+      "거품": "액체 속에 기체가 들어가 둥글게 부풀어 오른 방울.",
+      "걱정": "안심이 되지 않아 속을 태움.",
+      "건강": "정신적으로나 육체적으로 아무 탈이 없고 튼튼함.",
+      "건물": "사람이 살거나 일을 하거나 물건을 넣어 두기 위하여 지은 집.",
+      "건설": "건물이나 시설 따위를 새로 만들어 세움.",
+      "건축": "집이나 성, 다리 따위의 구조물을 설계하여 짓는 일.",
+      "걷기": "두 발을 번갈아 옮겨 놓으며 앞으로 나아가는 운동.",
+      "걸음": "발을 떼어 놓는 동작이나 그 횟수.",
+      "검토": "사실이나 내용을 꼼꼼히 따져 조사함.",
+      "게임": "규칙을 정해 놓고 승부를 겨루는 놀이.",
+      "겨울": "네 계절의 하나로 가을과 봄 사이의 추운 계절.",
+      "결과": "어떤 원인으로 말미암아 이루어진 결말.",
+      "결론": "말이나 글에서 마지막으로 맺는 판단.",
+      "결정": "행동이나 태도를 분명하게 정함.",
+      "결혼": "남녀가 정식으로 부부 관계를 맺음.",
+      "경기": "일정한 규칙 아래 기량이나 승부를 겨루는 일.",
+      "경로": "지나가는 길이나 과정.",
+      "경비": "어떤 일을 하는 데 드는 비용.",
+      "경영": "기업이나 사업을 관리하고 운영하는 일.",
+      "경쟁": "같은 목적에 대하여 이기거나 앞서려고 서로 겨룸.",
+      "경제": "재화를 생산하고 분배하며 소비하는 활동.",
+      "경찰": "사회의 안녕과 질서를 유지하는 국가 기관 또는 공무원.",
+      "경치": "산이나 들, 강, 바다 따위의 자연의 모습.",
+      "경험": "자신이 실제로 해 보거나 겪어 봄.",
+      "계곡": "산과 산 사이의 움푹 패어 물이 흐르는 곳.",
+      "계단": "오르내릴 수 있도록 층층으로 만든 발판.",
+      "계란": "닭이 낳은 알.",
+      "계산": "수를 헤아리거나 셈을 함.",
+      "계약": "당사자 사이에 일정한 법률적 효과를 발생시킬 목적으로 맺는 약속.",
+      "계절": "기후의 변화에 따라 한 해를 봄, 여름, 가을, 겨울로 나눈 철.",
+      "계획": "앞으로 할 일의 절차나 방법을 미리 정함.",
+      "고구마": "땅속뿌리가 굵고 단맛이 나는 여러해살이풀.",
+      "고기": "동물의 살 또는 물고기를 통틀어 이르는 말.",
+      "고래": "바다에 사는 몸집이 매우 큰 포유류 동물.",
+      "고민": "마음속으로 괴로워하고 애를 태움.",
+      "고양이": "쥐를 잘 잡고 집에서 기르는 식육목의 포유동물.",
+      "고향": "자기가 태어나서 자란 곳.",
+      "곡식": "쌀, 보리, 콩, 조 따위처럼 사람이 식량으로 가꾸는 농작물.",
+      "곤충": "몸이 머리, 가슴, 배의 세 부분으로 나뉘고 다리가 여섯 개인 동물.",
+      "공간": "아무것도 없는 빈 곳이나 일정한 넓이와 부피를 차지하는 자리.",
+      "공기": "지구를 둘러싸고 있는 무색투명한 기체.",
+      "공동": "여럿이 함께 하거나 함께 소유함.",
+      "공부": "학문이나 기술을 배우고 익힘.",
+      "공사": "건물이나 토목 시설 따위를 짓거나 고치는 일.",
+      "공식": "계산의 법칙이나 기준을 문자와 기호로 나타낸 식.",
+      "공연": "음악, 무용, 연극 따위를 관객 앞에서 실제로 보여 줌.",
+      "공원": "여러 사람이 산책하거나 쉴 수 있도록 꾸며 놓은 정원이나 터.",
+      "공장": "원료나 재료를 가공하여 물건을 만들어 내는 시설.",
+      "공책": "글씨를 쓰거나 그림을 그릴 수 있도록 백지를 묶어 만든 책.",
+      "공통": "여럿 사이에 서로 같거나 관계가 있음.",
+      "공항": "비행기가 뜨고 내릴 수 있도록 설비를 갖춘 곳.",
+      "과거": "지나간 때.",
+      "과목": "학습이나 시험을 위하여 나눈 학문의 분야.",
+      "과자": "밀가루나 쌀가루에 설탕, 우유 따위를 섞어 굽거나 튀긴 음식.",
+      "과정": "일이 되어 가는 경로이나 순서.",
+      "과제": "해결해야 할 문제나 맡겨진 숙제.",
+      "과학": "자연 현상과 사물의 이치를 체계적으로 연구하는 학문.",
+      "관객": "연극, 영화, 운동 경기 따위를 구경하는 사람.",
+      "관계": "둘 이상의 사람이나 사물이 서로 관련을 맺음.",
+      "관광": "다른 지방이나 나라에 가서 풍경, 풍습, 문물 따위를 구경함.",
+      "관심": "어떤 것에 마음이 끌려 주의를 기울임.",
+      "관찰": "사물이나 현상을 자세히 살펴봄.",
+      "광고": "상품이나 서비스, 행사 따위를 세상에 널리 알리는 일.",
+      "광장": "여러 사람이 모일 수 있도록 넓게 트인 빈터.",
+      "교과서": "학교에서 학생들을 가르치는 데 쓰는 주된 책.",
+      "교사": "학생을 가르치는 사람.",
+      "교실": "학교에서 수업을 하는 방.",
+      "교육": "지식과 기술을 가르치며 인격을 길러 줌.",
+      "교통": "사람이나 물건이 오고 가는 일.",
+      "교환": "서로 바꾸어 가짐.",
+      "교회": "기독교 신자들이 모여 예배를 보는 곳.",
+      "구름": "공기 중의 수증기가 응결하여 하늘에 떠 있는 물방울이나 얼음 알갱이의 모임.",
+      "구분": "일정한 기준에 따라 전체를 몇 개로 갈라 나눔.",
+      "구조": "부분들이 모여 전체를 이루는 짜임새.",
+      "국가": "일정한 영토와 국민을 가지고 주권을 행사하는 사회 집단.",
+      "국기": "한 나라를 상징하기 위하여 제정한 깃발.",
+      "국내": "자기 나라의 안.",
+      "국물": "국이나 찌개 따위의 액체 부분.",
+      "국민": "국가를 구성하는 사람.",
+      "국수": "밀가루나 메밀가루 따위를 반죽하여 가늘게 뽑아 익힌 음식.",
+      "국어": "한 나라의 고유한 언어.",
+      "국화": "가을에 노란색이나 흰색 등의 꽃이 피는 여러해살이풀.",
+      "군대": "국가를 방위하기 위하여 조직된 무장 집단.",
+      "군인": "군대에 소속되어 복무하는 사람.",
+      "굴뚝": "아궁이나 난로에서 나는 연기가 밖으로 빠져나가도록 만든 통.",
+      "규칙": "여러 사람이 다 같이 지키기로 정한 법칙.",
+      "균형": "어느 한쪽으로 기울거나 치우치지 않고 고른 상태.",
+      "그늘": "빛이 가리어 어두운 곳.",
+      "그릇": "음식이나 물건을 담는 기구.",
+      "그림": "선이나 색채로 사물의 모양이나 생각을 평면에 나타낸 것.",
+      "그림자": "빛이 물체에 가리어 그 뒤에 생기는 어두운 모양.",
+      "근거": "어떤 일이나 주장의 바탕이 되는 이유.",
+      "근육": "동물의 몸을 움직이게 하는 살의 조직.",
+      "글씨": "글자를 쓴 모양이나 글자 자체.",
+      "글자": "말을 적는 데 사용하는 일정한 체계의 부호.",
+      "금메달": "경기에서 1등을 한 사람에게 주는 금으로 만든 메달.",
+      "금액": "돈의 액수.",
+      "금요일": "일주일 중 목요일과 토요일 사이의 요일.",
+      "긍정": "그러하다고 인정하거나 옳다고 생각함.",
+      "기간": "어느 시점에서 다른 시점까지의 시간의 길이.",
+      "기계": "동력을 받아 일정한 움직임을 하며 일을 하는 장치.",
+      "기관": "일정한 목적을 위하여 설치한 조직이나 기구.",
+      "기념": "뜻깊은 일이나 훌륭한 인물을 오래도록 잊지 않고 마음에 간직함.",
+      "기능": "어떤 사물이나 기관이 하는 구실이나 작용.",
+      "기대": "어떤 일이 이루어지기를 바라고 기다림.",
+      "기둥": "건물의 지붕이나 위층을 받치기 위하여 세우는 부재.",
+      "기름": "물에 녹지 않고 불에 잘 타며 미끈미끈한 액체 물질.",
+      "기린": "목과 다리가 매우 길고 몸에 그물무늬가 있는 포유동물.",
+      "기본": "사물이나 현상의 바탕이 되는 근본.",
+      "기분": "대상에 따라 마음에 절로 생기는 쾌감이나 불쾌감 등의 감정.",
+      "기사": "신문이나 잡지 등에 실리는 글 또는 차를 운전하는 사람.",
+      "기술": "과학 이론을 실제로 적용하여 사물을 인간 생활에 유용하도록 가공하는 수단.",
+      "기억": "이전의 인상이나 경험을 의식 속에 간직하거나 도로 생각해 냄.",
+      "기업": "이윤을 얻을 목적으로 재화나 서비스를 생산하고 판매하는 조직체.",
+      "기자": "신문, 방송, 잡지 등에 실을 기사를 취재하여 쓰거나 편집하는 사람.",
+      "기준": "사물을 평가하거나 판단하는 데 근거가 되는 표준.",
+      "기차": "철로 위를 달리는 열차.",
+      "기초": "사물이나 일의 근본이 되는 토대.",
+      "기침": "호흡기의 자극으로 공기를 갑자기 세차게 내뿜는 현상.",
+      "기타": "줄을 튕겨 소리를 내는 현악기 또는 그 밖의 다른 것.",
+      "기회": "어떤 일을 하기에 가장 적절한 시기.",
+      "기후": "일정한 지역에서 여러 해에 걸쳐 나타나는 기온, 비, 바람 따위의 평균 상태.",
+      "긴장": "마음을 놓지 못하고 정신을 바짝 차림.",
+      "길거리": "사람이나 차가 다니는 길.",
+      "김밥": "김 위에 밥을 펴고 여러 가지 반찬을 넣어 말아 썬 음식.",
+      "김치": "배추나 무 따위를 소금에 절여 고춧가루, 마늘, 파 등의 양념에 버무려 발효시킨 음식.",
+      "깊이": "위에서 밑바닥까지의 거리나 정도.",
+      "나그네": "자기 고장을 떠나 다른 곳에 잠시 머무르거나 떠도는 사람.",
+      "나라": "일정한 영토와 주권을 가진 사람들의 사회 조직체.",
+      "나무": "줄기와 가지가 목질로 된 여러해살이 식물.",
+      "나비": "넓고 아름다운 날개를 가진 곤충.",
+      "나이": "사람이나 동식물이 세상에 태어나서 살아온 햇수.",
+      "나침반": "자석의 성질을 이용하여 동서남북의 방위를 가리키는 기구.",
+      "낙엽": "가을이 되어 나무에서 떨어지는 나뭇잎.",
+      "낙타": "사막에 살며 등에 한 개 또는 두 개의 혹이 있는 포유동물.",
+      "낚시": "낚싯바늘에 미끼를 꿰어 물고기를 잡는 일.",
+      "난로": "방 안을 따뜻하게 덥히기 위하여 불을 피우거나 전기를 쓰는 기구.",
+      "날개": "새나 곤충, 비행기 따위가 공중을 날 수 있게 하는 기관이나 장치.",
+      "날씨": "그날그날의 기온, 비, 구름, 바람 따위의 대기 상태.",
+      "날짜": "달력에 정해진 날이나 그 수.",
+      "남극": "지구의 가장 남쪽 끝 부분과 그 주변 지역.",
+      "남매": "오빠와 누이동생, 또는 남동생과 누나를 아울러 이르는 말.",
+      "남산": "마을이나 도읍의 남쪽에 있는 산.",
+      "남성": "남자의 성질 또는 남자.",
+      "남편": "혼인하여 여자의 짝이 된 남자.",
+      "낭만": "현실에 매이지 않고 감상적이고 이상적으로 사물을 대하는 태도.",
+      "낮잠": "낮 동안에 자는 잠.",
+      "내과": "약물 치료 등을 주로 하는 의학의 한 분야.",
+      "내용": "사물이나 말, 글 따위의 속에 담긴 알맹이.",
+      "냄비": "음식을 끓이거나 볶는 데 쓰는 둥글고 깊숙한 그릇.",
+      "냄새": "코로 맡을 수 있는 온갖 기운.",
+      "냉면": "메밀가루나 감자 녹말로 만든 국수를 찬 육수나 양념장에 말아 먹는 음식.",
+      "냉장고": "음식물이나 약품 따위를 차갑게 보관하는 전기 기구.",
+      "너구리": "개과에 속하며 눈 주위에 검은 무늬가 있는 포유동물.",
+      "넓이": "일정한 평면이나 공간이 차지하는 크기.",
+      "노래": "곡조를 붙여 부르는 말이나 음악.",
+      "노력": "목적을 이루기 위하여 몸과 마음을 다하여 애씀.",
+      "노인": "나이가 많아 늙은 사람.",
+      "노트": "글씨를 쓰거나 기록을 남기기 위하여 만든 공책.",
+      "녹차": "발효시키지 않은 찻잎을 우려낸 차.",
+      "논리": "말이나 글에서 사고나 추리를 이치에 맞게 이끌어 가는 과정이나 원리.",
+      "논문": "어떤 주제에 대하여 연구한 결과를 체계적으로 적은 글.",
+      "놀이": "여러 사람이 모여 즐겁게 노는 일.",
+      "농구": "다섯 명씩 두 팀이 공을 던져 상대편 바구니에 넣어 승부를 겨루는 구기 경기.",
+      "농부": "농사를 짓는 일을 직업으로 하는 사람.",
+      "농사": "땅을 갈아 씨를 뿌리고 가꾸어 농작물을 거두어들이는 일.",
+      "농촌": "주민의 대부분이 농사를 지으며 살아가는 시골 마을.",
+      "높이": "아래에서 위까지의 길이.",
+      "눈물": "슬프거나 기쁘거나 눈에 자극을 받았을 때 눈에서 나오는 맑은 액체.",
+      "눈사람": "눈을 뭉쳐서 사람 모양으로 만든 것.",
+      "눈썹": "눈 바로 위의 두두룩한 곳에 가로로 난 털.",
+      "뉴스": "세상에 새로 일어난 사건이나 소식을 전하는 보도.",
+      "느낌": "감각이나 마음속으로 받아들이는 기분이나 인상.",
+      "능력": "일을 감당해 낼 수 있는 힘.",
+      "다리": "사람이나 동물의 몸통 아래에 붙어 서거나 걷게 하는 기관, 또는 물을 건너도록 만든 시설물.",
+      "다방": "차나 음료 따위를 파는 가게.",
+      "단어": "뜻을 가지고 홀로 쓰일 수 있는 말의 가장 작은 단위.",
+      "단점": "모자라거나 잘못된 점.",
+      "단추": "옷의 앞섶이나 소매 따위를 여미기 위하여 다는 작은 물건.",
+      "달걀": "닭이 낳은 알.",
+      "달력": "일 년의 달과 날, 요일, 절기 따위를 순서대로 적어 놓은 표나 책.",
+      "달리기": "발을 빠르게 움직여 나아가는 운동.",
+      "달빛": "달에서 비치는 빛.",
+      "닭고기": "식용으로 쓰는 닭의 고기.",
+      "담요": "털실이나 면실 따위로 두껍게 짠 이불.",
+      "답변": "물음이나 요구에 대하여 대답함.",
+      "답장": "받은 편지나 연락에 대하여 회답으로 보내는 글.",
+      "당근": "뿌리가 붉은빛을 띠고 단맛이 나는 채소.",
+      "대답": "부르는 말이나 물음에 대하여 응하여 말함.",
+      "대도시": "인구가 매우 많고 규모가 큰 도시.",
+      "대통령": "공화국에서 국가를 대표하고 행정부를 총괄하는 최고 통치자.",
+      "대표": "전체를 대신하여 나섬 또는 그런 사람.",
+      "대학": "고등학교를 졸업한 사람에게 전문 학술을 가르치는 고등 교육 기관.",
+      "대학생": "대학에 다니는 학생.",
+      "대한민국": "한반도에 있는 우리의 나라.",
+      "대화": "마주 대하여 이야기를 주고받음.",
+      "대회": "많은 사람이 모여 여는 큰 규모의 모임이나 경기.",
+      "더위": "여름철의 뜨거운 기운.",
+      "도구": "일을 할 때 쓰는 기구나 연장.",
+      "도로": "사람이나 차가 다닐 수 있도록 만든 큰 길.",
+      "도서관": "많은 책을 모아 두고 사람들이 읽거나 빌려 볼 수 있게 한 시설.",
+      "도시": "인구가 많이 모여 살며 정치, 경제, 문화의 중심이 되는 곳.",
+      "도움": "남의 일이 잘되도록 거들어 줌.",
+      "도자기": "흙으로 빚어 높은 온도에서 구워 만든 그릇.",
+      "도착": "목적한 곳에 다다름.",
+      "독서": "책을 읽음.",
+      "독수리": "부리와 발톱이 날카롭고 날개가 매우 큰 맹금류 새.",
+      "돈가스": "돼지고기에 빵가루를 묻혀 기름에 튀긴 음식.",
+      "돌고래": "몸길이가 비교적 작고 주둥이가 뾰족한 고래류의 포유동물.",
+      "돌멩이": "작고 둥글둥글한 돌.",
+      "동그라미": "둥글게 그린 원.",
+      "동네": "자기 집 근처의 마을이나 구역.",
+      "동료": "같은 직장이나 분야에서 함께 일하는 사람.",
+      "동물": "움직이고 감각을 가지며 다른 생물을 먹이로 삼아 살아가는 생물.",
+      "동물원": "여러 가지 동물을 모아 기르면서 사람들에게 구경시키는 곳.",
+      "동생": "자기보다 나이가 적은 아우.",
+      "동안": "어느 때에서 다른 때까지의 시간적 길이.",
+      "동화": "어린이를 위하여 동심을 바탕으로 지은 이야기.",
+      "두부": "콩을 갈아 끓인 콩물에 간수를 넣어 굳힌 음식.",
+      "둥지": "새나 짐승이 알을 낳거나 새끼를 기르기 위하여 깃드는 보금자리.",
+      "드라마": "연극이나 텔레비전, 라디오 등에서 방송하는 극 작품.",
+      "등산": "운동이나 즐거움을 위하여 산에 오름.",
+      "디자인": "실용적이고 아름다운 물건이나 공간을 설계하고 꾸미는 일.",
+      "라디오": "전파를 받아 음성이나 음악을 들려주는 수신 장치.",
+      "라면": "밀가루로 만든 국수를 기름에 튀겨 말린 인스턴트 식품.",
+      "라일락": "봄에 연보라색이나 흰색의 향기로운 꽃이 피는 나무.",
+      "레몬": "신맛이 매우 강하고 껍질이 노란색인 감귤류 열매.",
+      "로봇": "인간과 비슷한 모습을 하거나 자동으로 작업을 수행하는 기계 장치.",
+      "리본": "장식이나 머리를 묶는 데 쓰는 가늘고 긴 띠.",
+      "마늘": "매운맛과 독특한 향기가 강해 양념으로 널리 쓰이는 채소.",
+      "마당": "집의 울타리 안에 있는 평평한 빈터.",
+      "마라톤": "42.195킬로미터의 거리를 달리는 장거리 육상 경기.",
+      "마을": "여러 집이 한곳에 모여 사는 곳.",
+      "마음": "사람이 본래부터 지닌 성격이나 생각, 감정이 일어나는 자리.",
+      "마이크": "소리를 전기 신호로 바꾸어 크게 울리게 하는 장치.",
+      "마지막": "시간이나 순서에서 맨 끝.",
+      "만남": "서로 마주 대하여 봄.",
+      "만두": "밀가루 반죽을 얇게 밀어 고기나 채소 따위의 소를 넣고 빚어 찐 음식.",
+      "만화": "사물이나 이야기를 과장하거나 익살스럽게 그린 그림.",
+      "말씀": "남의 말을 높여 이르거나 자기의 말을 낮추어 이르는 말.",
+      "망원경": "멀리 있는 물체를 크게 확대하여 볼 수 있게 만든 광학 기구.",
+      "매력": "사람의 마음을 사로잡아 끄는 힘.",
+      "매미": "여름철 나무에 붙어 큰 소리로 우는 곤충.",
+      "맥주": "보리를 싹틔워 만든 엿기름에 홉을 넣고 발효시켜 만든 술.",
+      "머리": "사람이나 동물의 목 위의 부분.",
+      "머리카락": "사람의 머리털.",
+      "먹구름": "비를 머금어 빛깔이 거무스름한 구름.",
+      "먼지": "공기 중에 떠다니거나 물건 위에 쌓이는 아주 작은 티끌.",
+      "메모": "다른 사람에게 말을 전하거나 잊지 않기 위하여 짧게 적는 글.",
+      "메아리": "산이나 절벽 따위에 부딪혀 되돌아오는 소리.",
+      "면접": "사람의 인품이나 능력을 알아보기 위하여 직접 만나서 이야기를 나눔.",
+      "명절": "해마다 일정하게 지키어 즐기거나 기념하는 뜻깊은 날.",
+      "모기": "사람이나 동물의 피를 빨아먹고 가려움을 일으키는 작은 곤충.",
+      "모래": "바위나 돌이 부서져 이루어진 아주 잔 알갱이.",
+      "모습": "겉으로 드러난 사물이나 사람의 모양.",
+      "모양": "겉으로 나타나는 생김새나 꼴.",
+      "모임": "여럿이 한자리에 모이는 일.",
+      "모자": "머리에 쓰는 물건.",
+      "모험": "위험을 무릅쓰고 어떤 일을 해봄.",
+      "목걸이": "멋을 내기 위하여 목에 거는 장신구.",
+      "목록": "책이나 물품 따위의 이름이나 제목을 일정한 순서로 적은 것.",
+      "목소리": "목구멍에서 나오는 소리.",
+      "목숨": "사람이나 동물이 살아 있는 힘.",
+      "목요일": "일주일 중 수요일과 금요일 사이의 요일.",
+      "목적": "실현하려고 하는 일이나 나아가는 방향.",
+      "목표": "도달하려고 하는 지점이나 수준.",
+      "몸무게": "몸의 무게.",
+      "무게": "사물이 지니고 있는 무거운 정도.",
+      "무궁화": "여름부터 가을까지 피는 우리나라의 나라꽃.",
+      "무대": "연극이나 음악, 무용 따위를 공연하기 위하여 마련한 단.",
+      "무덤": "죽은 사람이나 동물을 땅에 묻고 흙을 둥글게 쌓아 올린 곳.",
+      "무지개": "비가 갠 뒤 하늘에 일곱 가지 빛깔로 나타나는 반원형의 띠.",
+      "문구점": "연필, 공책, 지우개 따위의 학용품이나 사무용품을 파는 가게.",
+      "문자": "언어를 적기 위하여 만든 기호.",
+      "문장": "생각이나 감정을 말과 글로 표현할 때 완결된 내용을 나타내는 최소의 단위.",
+      "문제": "해답을 요구하는 물음이나 해결해야 할 어려운 일.",
+      "문화": "인류가 사회를 이루면서 만들어 낸 정신적, 물질적 산물.",
+      "물감": "그림을 그리거나 물건을 물들이는 데 쓰는 색소 재료.",
+      "물건": "일정한 형태를 가지고 있는 모든 물질적 대상.",
+      "물고기": "물속에 살며 아가미로 숨을 쉬고 지느러미로 헤엄치는 척추동물.",
+      "물방울": "방울처럼 둥글게 맺힌 물.",
+      "물음": "알고자 하여 묻는 말.",
+      "물체": "공간을 차지하고 무게를 가진 구체적인 사물.",
+      "미소": "소리를 내지 않고 빙긋이 웃는 웃음.",
+      "미술": "그림, 조각, 건축 따위처럼 공간과 시각을 통하여 아름다움을 표현하는 예술.",
+      "미술관": "미술 작품을 수집하고 보존하여 전시하는 시설.",
+      "미역": "바닷속 바위에 붙어 자라며 국을 끓여 먹는 갈조류 해조.",
+      "민족": "일정한 지역에서 오랜 세월 동안 공동생활을 하면서 언어와 문화를 공유해 온 집단.",
+      "믿음": "어떤 사실이나 사람을 믿는 마음.",
+      "바구니": "대나무나 플라스틱 따위로 엮어 물건을 담는 그릇.",
+      "바늘": "바느질을 하거나 꿰매는 데 쓰는 가늘고 뾰족한 쇠붙이.",
+      "바다": "지구 표면에서 육지를 제외한 짜고 넓은 물의 세계.",
+      "바닷가": "바다와 육지가 맞닿은 곳.",
+      "바람": "기압의 변화로 공기가 움직이는 현상.",
+      "바위": "매우 크고 단단한 돌덩이.",
+      "박물관": "역사적, 예술적, 학술적 자료를 수집하여 보존하고 전시하는 시설.",
+      "박수": "기쁨이나 찬성의 뜻으로 두 손뼉을 마주 침.",
+      "반달": "보름달의 절반 모양으로 보이는 달.",
+      "반대": "서로 맞서거나 어긋남.",
+      "반딧불이": "밤에 꽁무니에서 빛을 내며 날아다니는 곤충.",
+      "반복": "같은 일을 되풀이함.",
+      "반지": "손가락에 끼는 둥근 장신구.",
+      "반찬": "밥에 곁들여 먹는 음식.",
+      "발걸음": "걸음을 걷는 동작이나 발자국.",
+      "발달": "신체나 정서, 지식, 기술 따위가 성장하거나 발전함.",
+      "발명": "아직까지 없던 물건이나 방법을 새로 생각하여 만들어 냄.",
+      "발자국": "발로 밟은 자리에 남은 자국.",
+      "발전": "더 나은 상태나 높은 단계로 나아감.",
+      "발표": "어떤 사실이나 결과, 작품 따위를 여러 사람 앞에 드러내어 알림.",
+      "밤하늘": "밤의 하늘.",
+      "밥상": "밥과 반찬을 차려 놓는 상.",
+      "방문": "어떤 사람이나 장소를 찾아감.",
+      "방법": "어떤 일을 해 나가기 위한 수단이나 방식.",
+      "방송": "라디오나 텔레비전 등을 통하여 뉴스나 프로그램을 내보냄.",
+      "방학": "학교에서 학기나 학년이 끝난 뒤 일정 기간 동안 수업을 쉬는 일.",
+      "방향": "어느 방면을 향한 쪽.",
+      "배경": "사물이나 현상의 뒤쪽에 있는 경치나 상황.",
+      "배달": "우편물이나 물건, 음식 따위를 가져다 줌.",
+      "배드민턴": "라켓으로 깃털 달린 셔틀콕을 쳐서 네트 너머로 주고받는 경기.",
+      "배추": "김치를 담그는 데 주로 쓰는 잎이 넓고 큰 채소.",
+      "백과사전": "모든 분야의 지식을 항목별로 모아 알기 쉽게 풀이한 사전.",
+      "백조": "온몸이 희고 목이 길며 호수나 강에 사는 큰 물새.",
+      "백화점": "여러 가지 상품을 종류별로 진열하여 파는 큰 상점.",
+      "버섯": "균류에 속하며 땅이나 썩은 나무에서 자라는 생물.",
+      "버스": "일정한 노선을 따라 많은 승객을 태우고 다니는 대형 자동차.",
+      "버터": "우유에서 분리한 지방을 굳혀 만든 유제품.",
+      "번개": "구름과 구름, 또는 구름과 땅 사이에서 일어나는 강한 전기 불꽃.",
+      "번호": "순서나 구별을 나타내기 위하여 매긴 수.",
+      "벌레": "곤충을 비롯한 작고 기어 다니거나 날아다니는 동물을 통틀어 이르는 말.",
+      "법률": "국회에서 제정하여 국가가 강제력을 가지고 시행하는 규범.",
+      "법원": "재판을 하는 국가 기관.",
+      "법칙": "모든 사물과 현상 사이에 성립하는 일정한 불변의 원리.",
+      "베개": "누울 때 머리를 괴는 물건.",
+      "벽시계": "벽에 걸어 놓고 보는 시계.",
+      "변호사": "소송 당사자나 피고인을 대신하여 법률적 변론과 상담을 하는 전문가.",
+      "변화": "사물의 성질이나 모양, 상태 따위가 바뀌어 달라짐.",
+      "별똥별": "우주 공간의 작은 물체가 지구 대기권으로 들어와 빛을 내며 떨어지는 현상.",
+      "별빛": "별에서 비치는 빛.",
+      "별자리": "하늘의 별들을 선으로 이어 여러 가지 사물이나 동물의 모양으로 이름 붙인 것.",
+      "병원": "병을 진찰하고 치료하는 시설.",
+      "보물": "매우 귀중하고 값진 물건.",
+      "보석": "빛깔과 광택이 아름답고 희귀하여 장신구로 쓰이는 광물.",
+      "보습": "쟁기의 끝에 끼워 땅을 일구는 쇠붙이.",
+      "보통": "특별하지 아니하고 흔히 볼 수 있는 상태.",
+      "보험": "재해나 사고에 대비하여 미리 돈을 내고 사고가 났을 때 보상을 받는 제도.",
+      "복도": "건물 안에서 여러 방을 이어 주는 통로.",
+      "복숭아": "여름에 익으며 달고 향기가 좋은 둥근 과일.",
+      "복습": "배운 내용을 다시 익힘.",
+      "본질": "사물이 본래부터 가지고 있는 고유한 성질.",
+      "볼펜": "끝에 달린 작은 쇠구슬이 구르면서 잉크가 나오는 필기구.",
+      "봄바람": "봄철에 부는 따뜻한 바람.",
+      "봄비": "봄철에 내리는 비.",
+      "봉사": "국가나 사회 또는 남을 위하여 자신을 돌보지 아니하고 힘을 바쳐 애씀.",
+      "봉투": "편지나 물건 따위를 넣기 위하여 종이나 비닐로 만든 주머니.",
+      "부모": "아버지와 어머니를 아울러 이르는 말.",
+      "부분": "전체를 이루는 작은 조각이나 영역.",
+      "부엌": "음식을 만들고 설거지를 하는 곳.",
+      "부자": "재물이 많아 살림이 넉넉한 사람.",
+      "부장": "부서의 책임을 맡은 직위 또는 그 사람.",
+      "부족": "필요한 양이나 기준에 모자람.",
+      "부지런": "게으름을 피우지 않고 꾸준히 일하는 태도.",
+      "북극": "지구의 가장 북쪽 끝 부분과 그 주변 지역.",
+      "분위기": "주위를 둘러싼 공기나 어떤 자리에서 느껴지는 기분.",
+      "불꽃": "불이 탈 때 일어나는 붉고 뜨거운 빛.",
+      "불빛": "불에서 나오는 빛.",
+      "비교": "둘 이상의 사물을 견주어 서로 다른 점과 같은 점을 살펴봄.",
+      "비누": "때를 씻어 내는 데 쓰는 세정제.",
+      "비밀": "남에게 알리지 않고 숨기는 일.",
+      "비빔밥": "흰밥에 여러 가지 나물과 고기, 고추장 따위를 넣고 비벼 먹는 음식.",
+      "비타민": "생물의 정상적인 발육과 생리 작용에 꼭 필요한 유기 화합물.",
+      "비행기": "날개와 엔진을 갖추어 공중을 날아다니는 교통수단.",
+      "빌딩": "여러 층으로 높게 지은 현대식 건물.",
+      "빗방울": "하늘에서 떨어지는 물방울.",
+      "빗자루": "먼지나 쓰레기를 쓸어 내는 청소 도구.",
+      "빛깔": "물체가 빛을 받아 나타내는 색채.",
+      "사과": "사과나무의 열매 또는 자기의 잘못을 인정하고 용서를 빎.",
+      "사다리": "높은 곳에 오르내릴 때 쓰는 기구.",
+      "사람": "생각을 하고 언어를 사용하며 도구를 만들어 쓰는 동물.",
+      "사랑": "어떤 사람이나 존재를 몹시 아끼고 귀중히 여기는 마음.",
+      "사막": "비가 거의 내리지 않아 식물이 자라기 어렵고 모래나 바위로 덮인 땅.",
+      "사무실": "사무를 처리하는 방.",
+      "사물": "이 세상에 존재하는 모든 물건과 현상.",
+      "사슴": "몸이 날씬하고 수컷의 머리에 가지 진 뿔이 있는 초식 포유동물.",
+      "사실": "실제로 있었던 일이나 현재에 있는 일.",
+      "사업": "어떤 일을 일정한 목적과 계획을 가지고 짜임새 있게 지속적으로 경영함.",
+      "사용": "일정한 목적이나 기능에 맞게 씀.",
+      "사자": "갈기가 있고 무리를 지어 사냥하는 맹수.",
+      "사전": "낱말을 모아 일정한 순서로 배열하고 그 발음, 뜻, 어원, 용법 따위를 풀이한 책.",
+      "사진": "사물의 모습을 카메라로 찍어 필름이나 디지털 파일로 나타낸 것.",
+      "사진기": "사진을 찍는 기계.",
+      "사촌": "부모의 형제자매의 자녀.",
+      "사탕": "설탕이나 엿 따위를 녹여 굳혀서 만든 단 음식.",
+      "사회": "같은 무리끼리 모여 이루는 집단.",
+      "산길": "산속에 나 있는 길.",
+      "산책": "휴식을 취하거나 건강을 위하여 천천히 걷는 일.",
+      "살구": "초여름에 노랗게 익는 달콤한 열매.",
+      "삼각형": "세 개의 선분으로 둘러싸인 평면 도형.",
+      "삼촌": "아버지의 남자 형제.",
+      "상상": "실제로 경험하지 않은 현상이나 사물에 대하여 마음속으로 그려 봄.",
+      "상자": "물건을 담기 위하여 나무나 종이, 플라스틱 따위로 네모나게 만든 그릇.",
+      "상처": "몸이 다쳐서 부상한 자리 또는 마음에 입은 아픔.",
+      "상추": "잎을 쌈으로 싸 먹거나 겉절이로 먹는 채소.",
+      "상품": "사고팔기 위하여 만든 물품.",
+      "새벽": "해가 돋을 무렵의 이른 아침.",
+      "새싹": "식물의 씨나 줄기에서 새로 돋아나는 싹.",
+      "색깔": "빛의 파장에 따라 눈으로 구별되는 빛깔.",
+      "색연필": "색깔이 있는 심을 넣어 만든 연필.",
+      "생각": "사물을 헤아리고 판단하는 작용.",
+      "생명": "사람이나 동식물이 살아서 숨 쉬고 활동하게 하는 힘.",
+      "생물": "생명을 가지고 스스로 생활 현상을 유지하여 나가는 물체.",
+      "생산": "인간이 생활하는 데 필요한 각종 물건을 만들어 냄.",
+      "생선": "음식으로 먹는 날물고기.",
+      "생일": "세상에 태어난 날.",
+      "생활": "사람이나 동물이 일정한 환경에서 활동하며 살아가는 일.",
+      "서랍": "책상이나 장롱 따위에 넣었다 뺐다 할 수 있게 만든 상자.",
+      "서점": "책을 파는 가게.",
+      "석양": "저녁 무렵에 지는 해의 빛.",
+      "선물": "남에게 호의나 정성을 나타내기 위하여 주는 물건.",
+      "선배": "같은 분야나 학교에서 자기보다 먼저 경험하거나 졸업한 사람.",
+      "선생님": "학생을 가르치는 사람에 대한 높임말.",
+      "선수": "운동 경기나 시합에 나가는 사람.",
+      "선풍기": "날개를 전기로 돌려 바람을 일으키는 기구.",
+      "설거지": "음식을 먹은 뒤 그릇을 씻어 정리하는 일.",
+      "설날": "음력 정월 초하룻날로 한 해가 시작되는 명절.",
+      "설명": "어떤 일이나 대상의 내용을 상대편이 잘 알 수 있도록 풀어 말함.",
+      "설탕": "사탕수수나 사탕무에서 뽑아낸 단맛이 나는 가루.",
+      "성격": "개인이 가지고 있는 고유의 성질이나 품격.",
+      "성공": "목적하는 바를 이룸.",
+      "성장": "사람이나 동식물이 자라서 점점 커짐.",
+      "성적": "일이나 학업의 결과로 얻은 점수나 등급.",
+      "세계": "지구상의 모든 나라와 인류 사회.",
+      "세상": "사람이 살고 있는 모든 사회나 세계.",
+      "세탁기": "빨래를 자동으로 씻어 주는 전기 기구.",
+      "소금": "바닷물에서 얻는 짠맛이 나는 흰 결정체.",
+      "소리": "물체의 진동으로 생겨 귀에 들리는 음향.",
+      "소망": "어떤 일을 바라고 원함.",
+      "소방관": "불을 끄고 재난에서 사람을 구조하는 일을 하는 공무원.",
+      "소설": "작가의 상상력으로 꾸며 쓴 산문 문학 작품.",
+      "소식": "멀리 떨어져 있는 곳의 일이나 형편을 전하는 말이나 글.",
+      "소풍": "야외에 나가 놀며 즐기는 일.",
+      "소화기": "불을 끄는 데 쓰는 기구.",
+      "속도": "물체가 움직이는 빠르기.",
+      "손가락": "손의 끝에 다섯 갈래로 갈라져 나온 부분.",
+      "손님": "다른 곳에서 찾아온 사람이나 가게에 물건을 사러 온 사람.",
+      "손수건": "손이나 땀을 닦기 위하여 가지고 다니는 작은 수건.",
+      "손자": "아들의 아들.",
+      "손톱": "손가락 끝의 등 쪽에 붙어 있는 단단한 각질.",
+      "송아지": "소의 새끼.",
+      "수건": "물기나 땀을 닦는 데 쓰는 천.",
+      "수박": "여름에 익으며 겉은 초록색이고 속은 붉으며 물이 많은 큰 과일.",
+      "수수께끼": "사물의 특징을 빗대어 말하고 그 이름을 알아맞히는 놀이.",
+      "수업": "교사가 학생에게 지식이나 기술을 가르쳐 줌.",
+      "수영": "물속에서 손과 발을 움직여 헤엄치는 운동.",
+      "수요일": "일주일 중 화요일과 목요일 사이의 요일.",
+      "수첩": "주머니에 넣고 다니며 메모할 수 있는 작은 공책.",
+      "수학": "수량 및 공간의 성질에 관하여 연구하는 학문.",
+      "숙제": "복습이나 예습을 위하여 학생에게 내주는 과제.",
+      "순서": "차례대로 이어지는 관계.",
+      "숟가락": "밥이나 국물 따위를 떠먹는 기구.",
+      "숲속": "나무가 빽빽하게 들어선 숲의 안.",
+      "스승": "자기를 가르쳐서 인도해 주는 사람.",
+      "스웨터": "털실로 두껍게 짠 윗옷.",
+      "스케이트": "얼음 위를 지치기 위하여 신발 바닥에 쇠날을 붙인 운동 기구.",
+      "스키": "눈 위를 미끄러져 내려가기 위하여 발에 신는 길쭉한 판.",
+      "슬픔": "슬픈 마음이나 느낌.",
+      "습관": "오랫동안 되풀이하는 동안에 저절로 익혀진 행동 방식.",
+      "승리": "겨루어서 이김.",
+      "시간": "어떤 시각에서 다른 시각까지의 사이.",
+      "시계": "시간을 재거나 시각을 나타내는 기계.",
+      "시골": "도시에서 떨어진 한적한 마을이나 지방.",
+      "시금치": "잎이 연하고 영양가가 높아 나물이나 국으로 먹는 채소.",
+      "시대": "역사적으로 일정한 특징을 지닌 기간.",
+      "시민": "도시에 사는 주민 또는 한 나라의 국민.",
+      "시설": "도구, 기계, 장치 따위를 베풀어 설비함.",
+      "시원": "사물이 처음으로 비롯됨.",
+      "시작": "어떤 일이나 행동의 첫 단계를 뗌.",
+      "시장": "여러 가지 물건을 사고파는 곳.",
+      "시청": "시의 행정 사무를 맡아보는 관청.",
+      "시험": "지식이나 능력을 알아보기 위하여 치르는 평가.",
+      "식당": "음식을 만들어 파는 가게.",
+      "식물": "뿌리, 줄기, 잎을 가지고 광합성을 하며 살아가는 생물.",
+      "식사": "끼니로 음식을 먹음.",
+      "식탁": "음식을 차려 놓고 둘러앉아 먹는 상.",
+      "신문": "사회에서 일어난 새로운 소식이나 논평을 실어 정기적으로 발행하는 간행물.",
+      "신발": "발을 보호하고 걷기 편하게 하기 위하여 신는 물건.",
+      "신호등": "도로에서 교통정리를 하기 위하여 빨강, 노랑, 초록의 빛을 내는 장치.",
+      "실력": "실제로 지니고 있는 능력이나 기량.",
+      "실수": "조심하지 아니하여 잘못함.",
+      "실패": "일이 뜻대로 되지 아니하거나 그르침.",
+      "실험": "과학에서 가설이나 이론을 검증하기 위하여 실제로 해 보는 일.",
+      "심장": "혈액을 온몸으로 순환시키는 근육질의 기관.",
+      "아가씨": "결혼하지 않은 젊은 여자를 이르는 말.",
+      "아기": "태어난 지 얼마 되지 않은 어린아이.",
+      "아내": "혼인하여 남자의 짝이 된 여자.",
+      "아들": "남자 자식을 이르는 말.",
+      "아래": "일정한 기준보다 낮은 쪽.",
+      "아름다움": "보기에 좋고 훌륭한 느낌이나 성질.",
+      "아마추어": "예술이나 스포츠 따위를 직업이 아니라 취미로 즐기는 사람.",
+      "아버지": "자기를 낳아 준 남자 어른.",
+      "아이디어": "어떤 일을 해결하거나 새로 만들어 내는 기발한 생각.",
+      "아이스크림": "우유와 설탕, 향료 따위를 섞어 얼린 차갑고 단 음식.",
+      "아저씨": "부모와 같은 항렬의 남자를 부르거나 이르는 말.",
+      "아주머니": "부모와 같은 항렬의 여자를 부르거나 이르는 말.",
+      "아침": "날이 밝을 무렵부터 정오 전까지의 시간.",
+      "아파트": "여러 가구가 함께 살 수 있도록 층층이 지은 공동 주택.",
+      "아픔": "몸이나 마음이 괴롭고 쓰린 느낌.",
+      "악기": "음악을 연주하는 데 쓰는 기구.",
+      "안개": "아주 작은 물방울이 공기 중에 떠서 앞이 뿌옇게 흐려지는 현상.",
+      "안경": "시력을 돕거나 눈을 보호하기 위하여 얼굴에 쓰는 기구.",
+      "안내": "어떤 곳의 길이나 내용을 알려 주어 이끎.",
+      "안전": "위험이 생기거나 사고가 날 염려가 없음.",
+      "알람": "정해진 시각에 소리를 내어 알려 주는 장치.",
+      "압력": "물체의 표면을 수직으로 누르는 힘.",
+      "앞날": "앞으로 다가올 날.",
+      "애정": "사랑하는 마음.",
+      "액자": "그림이나 사진 따위를 끼워 벽에 걸거나 세워 두는 틀.",
+      "앵무새": "부리가 구부러지고 깃털이 화려하며 사람의 말을 흉내 내는 새.",
+      "야구": "아홉 명씩 두 팀이 공을 치고 달리며 점수를 겨루는 구기 경기.",
+      "야채": "밭에서 기르는 채소.",
+      "약국": "약사가 의약품을 조제하거나 판매하는 곳.",
+      "약속": "다른 사람과 앞으로의 일을 어떻게 하기로 미리 정함.",
+      "양말": "발을 보호하고 따뜻하게 하기 위하여 신는 물건.",
+      "양배추": "잎이 겹겹이 둥글게 뭉쳐 자라는 채소.",
+      "양심": "사물의 가치를 변별하고 자기의 행위에 대하여 옳고 그름을 판단하는 도덕적 의식.",
+      "양파": "둥근 비늘줄기를 식용으로 쓰는 매운맛의 채소.",
+      "어깨": "목의 양옆에서 팔로 이어지는 부분.",
+      "어둠": "빛이 없어 캄캄한 상태.",
+      "어른": "다 자란 사람 또는 나이나 지위가 높은 사람.",
+      "어린이": "나이가 어린 아이.",
+      "어머니": "자기를 낳아 준 여자 어른.",
+      "어부": "물고기를 잡는 일을 직업으로 하는 사람.",
+      "어제": "오늘의 바로 하루 전날.",
+      "언니": "같은 부모에게서 태어난 손위 여자를 여자가 부르는 말.",
+      "언덕": "땅이 비탈지고 조금 높게 솟아오른 곳.",
+      "언어": "생각이나 느낌을 나타내거나 전달하기 위하여 쓰는 음성이나 문자 체계.",
+      "얼굴": "눈, 코, 입이 있는 머리의 앞면.",
+      "얼룩말": "몸 전체에 검은색과 흰색의 줄무늬가 있는 말과의 동물.",
+      "얼음": "물이 차가워져서 단단하게 굳은 고체.",
+      "엄마": "어머니를 친근하게 부르는 말.",
+      "업무": "직장에서 맡아서 하는 일.",
+      "에너지": "일을 할 수 있는 물리적인 힘이나 원천.",
+      "여권": "외국을 여행하는 사람의 국적과 신분을 증명하는 문서.",
+      "여름": "네 계절의 하나로 봄과 가을 사이의 더운 계절.",
+      "여우": "개과에 속하며 주둥이가 뾰족하고 꼬리가 굵고 긴 포유동물.",
+      "여유": "물질적, 공간적, 시간적으로 넉넉함.",
+      "여자": "여성의 성을 가진 사람.",
+      "여행": "일이나 유람을 목적으로 다른 고장이나 외국에 가는 일.",
+      "역사": "인류 사회의 변천과 흥망의 과정 또는 그 기록.",
+      "연결": "사물과 사물, 또는 현상과 현상이 서로 이어짐.",
+      "연구": "어떤 일이나 사물에 대하여 깊이 조사하고 생각하여 진리를 따져 냄.",
+      "연극": "배우가 무대 위에서 각본에 따라 말과 행동으로 이야기를 보여 주는 예술.",
+      "연기": "불이 탈 때 피어오르는 기체 또는 배우가 배역을 표현하는 일.",
+      "연습": "학문이나 기술, 운동 따위를 익숙해지도록 되풀이하여 익힘.",
+      "연애": "남녀가 서로 그리워하고 사랑함.",
+      "연필": "흑연 심을 나무로 싸서 만든 필기구.",
+      "열기구": "뜨거운 공기를 채워 하늘로 띄우는 기구.",
+      "열매": "식물이 꽃이 핀 뒤에 맺는 씨앗을 품은 부분.",
+      "열쇠": "자물쇠를 잠그거나 여는 데 쓰는 기구.",
+      "열정": "어떤 일에 열렬한 애정을 가지고 열중하는 마음.",
+      "열차": "기관차에 여러 객차나 화차를 연결하여 철로를 달리는 차.",
+      "영광": "빛나는 영예.",
+      "영상": "머릿속에 떠오르는 모습이나 화면에 비친 그림.",
+      "영양": "생물이 외부로부터 물질을 받아들여 생명 현상을 유지하는 작용.",
+      "영웅": "지혜와 재능이 뛰어나고 용맹하여 큰 일을 이룬 사람.",
+      "영화": "일정한 의미를 가지고 움직이는 화면을 촬영하여 상영하는 종합 예술.",
+      "예감": "어떤 일이 일어나기 전에 미리 느껴지는 기분이나 생각.",
+      "예방": "질병이나 재해가 일어나기 전에 미리 대처하여 막음.",
+      "예산": "필요한 비용을 미리 헤아려 계산함.",
+      "예술": "아름다움을 표현하고 창조하는 인간의 활동 및 그 작품.",
+      "예습": "앞으로 배울 내용을 미리 익힘.",
+      "예의": "사람으로서 마땅히 지켜야 할 도리나 예절.",
+      "예절": "예의에 관한 모든 절차나 규범.",
+      "오늘": "지금 지나가고 있는 이날.",
+      "오렌지": "껍질이 주황색이고 단맛과 신맛이 어우러진 감귤류 과일.",
+      "오리": "부리가 넓적하고 발에 물갈퀴가 있어 물에서 잘 헤엄치는 새.",
+      "오빠": "같은 부모에게서 태어난 손위 남자를 여자가 부르는 말.",
+      "오이": "길쭉하고 초록색을 띠며 수분이 많아 생식이나 무침으로 먹는 채소.",
+      "오전": "밤 12시부터 낮 12시까지의 동안.",
+      "오후": "낮 12시부터 밤 12시까지의 동안.",
+      "온도": "따뜻하고 차가운 정도를 수치로 나타낸 것.",
+      "온천": "땅속에서 뜨거운 물이 솟아나는 곳.",
+      "옷장": "옷을 걸거나 개어 넣어 두는 가구.",
+      "와이셔츠": "양복 안에 입는 깃과 소매가 있는 셔츠.",
+      "완성": "완전히 다 이룸.",
+      "왕자": "임금의 아들.",
+      "외국": "자기 나라 이외의 다른 나라.",
+      "외국어": "자기 나라의 말이 아닌 다른 나라의 말.",
+      "요구": "필요하거나 마땅히 있어야 할 것을 청하여 구함.",
+      "요리": "여러 재료를 조리하여 음식을 만듦 또는 그 음식.",
+      "요일": "일주일을 이루는 각 날의 이름.",
+      "요정": "전설이나 동화 속에 나오는 신비하고 작은 존재.",
+      "용기": "씩씩하고 굳센 기운이나 사물을 겁내지 아니하는 기개.",
+      "용서": "지은 죄나 잘못한 일에 대하여 꾸짖거나 벌하지 아니하고 덮어 줌.",
+      "우산": "비를 가리기 위하여 머리 위에 펴서 쓰는 물건.",
+      "우선": "어떤 일에 앞서서 먼저.",
+      "우승": "경기나 시합에서 맨 첫째로 이김.",
+      "우유": "소의 젖.",
+      "우정": "친구 사이의 정.",
+      "우주": "모든 천체와 공간을 포함하는 무한한 세계.",
+      "우체국": "우편, 택배, 우체국 예금 따위의 업무를 취급하는 기관.",
+      "우표": "우편 요금을 냈다는 표시로 우편물에 붙이는 작은 증표.",
+      "운동": "건강을 위하여 몸을 움직이는 일.",
+      "운동장": "체육이나 운동 경기를 하기 위하여 넓게 마련한 터.",
+      "운동화": "운동을 하거나 활동할 때 신는 편한 신발.",
+      "운명": "인간을 포함한 모든 것을 지배한다고 생각되는 초인간적인 힘.",
+      "운전": "기계나 자동차 따위를 부리어 움직임.",
+      "울타리": "집이나 밭의 둘레를 막기 위하여 나무나 돌, 철사 따위로 둘러친 것.",
+      "움직임": "자세나 위치가 바뀌는 동작.",
+      "웃음": "기쁘거나 우스울 때 얼굴을 펴고 소리를 내는 일.",
+      "원고": "글을 쓰기 위하여 마련한 글감이나 출판을 위해 쓴 글.",
+      "원숭이": "손발이 길고 나무를 잘 타며 지능이 높은 영장류 동물.",
+      "원인": "어떤 사물이나 상태를 변화시키거나 일으키게 하는 근원.",
+      "원칙": "어떤 행동이나 이론에서 일관되게 지켜야 하는 기본적인 규칙.",
+      "월요일": "일주일 중 일요일과 화요일 사이의 요일.",
+      "위기": "위태로운 고비나 시기.",
+      "위치": "일정한 곳에 차지하고 있는 자리.",
+      "위험": "해로움이나 손실이 생길 우려가 있음.",
+      "유리": "투명하고 단단하며 깨지기 쉬운 물질.",
+      "유치원": "초등학교에 들어가기 전의 어린이를 교육하는 기관.",
+      "은행": "돈을 맡아 관리하고 빌려주는 금융 기관 또는 은행나무의 열매.",
+      "음료수": "사람이 마실 수 있도록 만든 액체.",
+      "음식": "사람이 먹고 마실 수 있도록 만든 모든 것.",
+      "음악": "소리를 소재로 하여 박자, 가락, 화성 따위로 사상과 감정을 표현하는 예술.",
+      "의견": "어떤 대상에 대하여 가지는 생각.",
+      "의미": "말이나 글, 행동이 나타내는 뜻.",
+      "의사": "병을 진찰하고 치료하는 일을 직업으로 하는 사람.",
+      "의자": "사람이 걸터앉는 데 쓰는 가구.",
+      "의지": "어떠한 일을 이루고자 하는 마음.",
+      "이름": "다른 것과 구별하기 위하여 사물이나 사람에게 붙여서 부르는 말.",
+      "이마": "얼굴에서 눈썹 위부터 머리털이 난 아래까지의 부분.",
+      "이모": "어머니의 여자 형제.",
+      "이발소": "남자의 머리카락을 깎거나 수염을 다듬어 주는 가게.",
+      "이불": "잘 때 몸을 덮기 위하여 솜이나 털 따위를 넣어 만든 침구.",
+      "이상": "생각할 수 있는 범위 안에서 가장 완전하다고 여겨지는 상태.",
+      "이야기": "어떤 사물이나 사실, 현상에 대하여 일정한 줄거리를 가지고 하는 말이나 글.",
+      "이웃": "나란히 또는 가까이 붙어 사는 집이나 사람.",
+      "이유": "어떠한 결론이나 결과에 이르게 된 까닭.",
+      "이익": "물질적으로나 정신적으로 보탬이 되는 것.",
+      "이해": "사리를 분별하여 해석함 또는 남의 사정을 잘 헤아려 너그러이 받아들임.",
+      "인간": "생각을 하고 언어를 사용하며 사회를 이루어 사는 사람.",
+      "인기": "대중이 어떤 대상에 대하여 가지는 좋은 평판이나 관심.",
+      "인사": "서로 만나거나 헤어질 때 예의를 나타내는 말이나 행동.",
+      "인생": "사람이 세상을 살아가는 일.",
+      "인형": "사람이나 동물의 모양을 본떠 만든 장난감.",
+      "일기": "날마다 그날그날 겪은 일이나 생각, 느낌 따위를 적는 개인의 기록.",
+      "일요일": "일주일의 첫째 날 또는 토요일 다음의 휴일.",
+      "일출": "해가 동쪽 지평선이나 수평선 위로 떠오르는 현상.",
+      "읽기": "글을 보고 그 뜻을 이해함.",
+      "입구": "안으로 들어가는 어귀.",
+      "입술": "입의 가장자리를 이루는 붉고 부드러운 살.",
+      "잎사귀": "식물의 줄기나 가지에 붙어 있는 낱낱의 잎.",
+      "자격": "일정한 신분이나 지위를 가지거나 일을 하는 데 필요한 조건이나 능력.",
+      "자기": "그 사람 자신.",
+      "자동차": "원동기를 장치하여 그 동력으로 바퀴를 굴려 도로 위를 달리는 차.",
+      "자료": "연구나 조사 따위의 바탕이 되는 재료.",
+      "자리": "사람이나 물체가 차지하고 있는 공간.",
+      "자매": "언니와 여동생을 아울러 이르는 말.",
+      "자신": "그 사람의 몸이나 마음 그 자체 또는 어떤 일을 해낼 수 있다는 믿음.",
+      "자연": "인간의 힘이 더해지지 아니하고 세상에 스스로 존재하거나 우주에 저절로 이루어지는 모든 존재나 상태.",
+      "자원": "인간 생활 및 경제 생산에 이용되는 원료로서의 천연물이나 노동력 따위.",
+      "자유": "외부적인 구속이나 무엇에 얽매이지 아니하고 자기 마음대로 할 수 있는 상태.",
+      "자전거": "사람이 발로 페달을 밟아 바퀴를 굴려 나아가는 두 바퀴 탈것.",
+      "자주": "같은 일을 잇달아 잦게.",
+      "작가": "문학 작품이나 미술 작품 따위를 창작하는 사람.",
+      "작품": "예술 활동으로 만들어 낸 결과물.",
+      "잔디": "마당이나 공원 따위에 심어 가꾸는 벼과의 여러해살이풀.",
+      "잠자리": "잠을 자는 자리 또는 날개가 투명하고 눈이 큰 곤충.",
+      "잡지": "여러 가지 분야의 글이나 사진을 실어 정기적으로 펴내는 간행물.",
+      "장갑": "추위를 막거나 손을 보호하기 위하여 손에 끼는 물건.",
+      "장난감": "어린이들이 가지고 노는 여러 가지 물건.",
+      "장마": "여름철에 여러 날을 계속해서 비가 내리는 현상.",
+      "장면": "영화나 연극, 또는 현실에서 눈앞에 펼쳐지는 한 광경.",
+      "장미": "가시가 있고 향기가 짙으며 붉은색, 흰색, 노란색 등의 화려한 꽃이 피는 나무.",
+      "장소": "어떤 일이 이루어지거나 일어나는 곳.",
+      "장점": "잘하거나 뛰어난 점.",
+      "재능": "어떤 일을 하는 데 필요한 재주와 능력.",
+      "재료": "물건을 만드는 데 들어가는 원료.",
+      "재미": "아기자기하게 즐거운 기분이나 느낌.",
+      "재산": "개인이 소유하고 있는 경제적 가치가 있는 모든 물건이나 권리.",
+      "저녁": "해가 질 무렵부터 밤이 되기 전까지의 사이.",
+      "저울": "물건의 무게를 다는 기구.",
+      "적응": "일정한 조건이나 환경 따위에 맞추어 응하거나 익숙해짐.",
+      "전구": "전류를 통하여 빛을 내는 유리구.",
+      "전기": "전자의 이동으로 생기는 에너지의 한 형태.",
+      "전달": "지시나 소식, 물건 따위를 남에게 전하여 이르게 함.",
+      "전망": "멀리 내다보이는 경치 또는 앞날을 내다보는 일.",
+      "전문가": "어떤 분야를 연구하거나 그 일에 종사하여 상당한 지식과 경험을 가진 사람.",
+      "전시회": "미술품이나 상품 따위를 여러 사람에게 보여 주기 위하여 벌이는 모임.",
+      "전자": "음전하를 띠고 원자핵의 주위를 도는 기본 입자.",
+      "전쟁": "국가나 집단 사이에 무력을 사용하여 싸우는 일.",
+      "전체": "여럿이 모인 모든 것.",
+      "전통": "어떤 집단이나 공동체에서 지난 시대에 이미 이루어져 계통을 이루며 전하여 내려오는 사상, 관습, 행동 따위의 양식.",
+      "전화": "음성을 전기 신호로 바꾸어 멀리 있는 사람과 이야기를 주고받는 통신 수단.",
+      "전화기": "전화를 걸고 받는 데 쓰는 기계.",
+      "절약": "함부로 쓰지 아니하고 아껴 씀.",
+      "젊음": "나이가 한창때에 있는 상태.",
+      "점수": "시험이나 경기 따위에서 성적을 나타내기 위하여 매기는 수.",
+      "점심": "낮에 먹는 끼니.",
+      "접시": "음식을 담는 넓적하고 얕은 그릇.",
+      "정답": "옳은 해답.",
+      "정도": "사물의 성질이나 가치 따위의 높고 낮은 분량이나 수준.",
+      "정리": "흐트러지거나 혼란스러운 상태에 있는 것을 한데 모으거나 치워서 질서 있는 상태가 되게 함.",
+      "정보": "관찰이나 측정을 통하여 수집한 자료를 실제 문제에 도움이 될 수 있도록 정리한 지식.",
+      "정부": "입법, 사법, 행정을 아우르는 통치 기구 또는 행정부.",
+      "정상": "산의 맨 꼭대기 또는 특별한 변동이나 탈이 없이 제대로인 상태.",
+      "정성": "온갖 힘을 다하려는 참되고 성실한 마음.",
+      "정신": "육체나 물질에 대립되는 영혼이나 마음.",
+      "정원": "집 안에 있는 뜰이나 꽃밭.",
+      "정직": "마음에 거짓이나 꾸밈이 없고 바르고 곧음.",
+      "정치": "나라를 다스리는 일.",
+      "제도": "사회생활을 유지하기 위하여 정해 놓은 법규나 관습의 체계.",
+      "제목": "글이나 작품, 강연 따위의 내용을 대표하는 이름.",
+      "제비": "봄에 왔다가 가을에 따뜻한 남쪽으로 날아가는 턱밑이 붉은 철새.",
+      "제안": "안건이나 의견을 내놓음.",
+      "제자": "스승으로부터 가르침을 받은 사람.",
+      "조각": "하나의 물체에서 떨어져 나온 작은 부분 또는 나무나 돌 따위를 깎아 입체 형상을 만드는 예술.",
+      "조건": "어떤 일을 이루게 하거나 이루지 못하게 하기 위하여 갖추어야 할 사항.",
+      "조상": "한 집안의 역대 선조.",
+      "조심": "잘못이나 실수가 없도록 말이나 행동에 주의를 기울임.",
+      "조직": "목적을 이루기 위하여 여럿이 모여서 이룬 체계나 집단.",
+      "조화": "서로 잘 어울림.",
+      "존경": "남의 인격, 사상, 행위 따위를 받들어 공경함.",
+      "존재": "현실에 실제로 있음.",
+      "졸업": "규정의 교과 과정을 마침.",
+      "종교": "초자연적인 절대자에 대한 믿음을 통하여 인간의 고뇌를 해결하고 삶의 궁극적인 의미를 추구하는 문화 체계.",
+      "종소리": "종이 울려서 나는 소리.",
+      "종이": "나무껍질이나 펄프 따위를 가공하여 얇고 넓적하게 만든 물건.",
+      "종점": "노선의 맨 끝이 되는 정거장.",
+      "주말": "일주일의 끝 무렵인 토요일과 일요일.",
+      "주머니": "물건을 넣을 수 있도록 옷에 달거나 따로 만든 작은 자루.",
+      "주먹": "다섯 손가락을 모두 쥐었을 때의 뭉쳐진 손.",
+      "주방": "음식을 만드는 곳.",
+      "주변": "어떤 대상의 둘레나 가까운 곳.",
+      "주사": "주사기를 사용하여 몸속에 약액을 직접 넣는 일.",
+      "주소": "사람이 살고 있는 곳이나 기관이 자리 잡고 있는 곳의 행정 구역 이름.",
+      "주인공": "소설이나 연극, 영화 따위에서 중심이 되는 인물.",
+      "주장": "자기의 의견이나 주의를 굳게 내세움.",
+      "주전자": "물이나 차 따위를 끓이거나 따르는 데 쓰는 그릇.",
+      "주제": "대화나 연구, 예술 작품 따위에서 중심이 되는 문제나 생각.",
+      "주차장": "자동차를 세워 두기 위하여 마련한 장소.",
+      "준비": "미리 마련하여 갖춤.",
+      "줄거리": "이야기나 사건의 대강이 되는 내용.",
+      "줄넘기": "줄을 돌리면서 그 위를 뛰어넘는 운동.",
+      "중심": "사물이나 현상의 한가운데 또는 가장 중요한 부분.",
+      "중요": "귀중하고 요긴함.",
+      "즐거움": "즐거운 느낌이나 마음.",
+      "증거": "어떤 사실을 증명할 수 있는 근거.",
+      "지구": "인류가 살고 있는 태양계의 세 번째 행성.",
+      "지식": "배움을 통하여 얻은 명확한 인식이나 이해.",
+      "지역": "일정하게 구획된 땅의 구역.",
+      "지우개": "연필로 쓴 글씨나 그림을 지우는 데 쓰는 물건.",
+      "지진": "지구 내부의 급격한 운동으로 땅이 흔들리는 현상.",
+      "지하철": "땅속에 굴을 뚫어 철로를 깔고 달리는 전철.",
+      "지혜": "사물의 이치를 빨리 깨닫고 사물을 정확하게 처리하는 정신적 능력.",
+      "직업": "생계를 유지하기 위하여 자신의 적성과 능력에 따라 일정 기간 계속하여 종사하는 일.",
+      "직원": "일정한 직장이나 기관에 근무하는 사람.",
+      "직장": "사람들이 일정한 직업을 가지고 일하는 곳.",
+      "진달래": "이른 봄에 잎보다 먼저 분홍색 꽃이 피는 나무.",
+      "진리": "참된 이치나 도리.",
+      "진실": "거짓이 없는 사실.",
+      "진행": "일이 앞으로 나아감.",
+      "질문": "알고자 하는 바를 얻기 위하여 물음.",
+      "질서": "혼란 없이 순조롭게 이루어지게 하는 사물의 순서나 규칙.",
+      "집안": "집의 안쪽 또는 한 가문.",
+      "집중": "한곳으로 모음 또는 마음이나 주의를 한곳에 모음.",
+      "차례": "순서대로 돌아가는 순번 또는 명절에 지내는 제사.",
+      "착각": "어떤 사물이나 사실을 실제와 다르게 잘못 생각하거나 느낌.",
+      "찬성": "어떤 의견이나 제안에 대하여 옳다고 인정하여 동의함.",
+      "참새": "몸집이 작고 갈색 깃털을 가지며 곡식이나 벌레를 먹고 사는 텃새.",
+      "참여": "어떤 일에 끼어들어 함께 함.",
+      "창문": "빛을 받아들이거나 공기를 통하게 하려고 벽에 낸 문.",
+      "창조": "전에 없던 것을 처음으로 만들어 냄.",
+      "책가방": "책이나 학용품을 넣어 가지고 다니는 가방.",
+      "책상": "책을 읽거나 글을 쓸 때 앞에 놓고 쓰는 상.",
+      "책임": "맡아서 해야 할 임무나 의무.",
+      "천국": "종교에서 죽은 뒤에 영혼이 가서 영원한 행복을 누린다는 이상적인 세계.",
+      "천둥": "번개가 칠 때 공기가 급격히 팽창하여 울리는 큰 소리.",
+      "천사": "신의 뜻을 전하는 착하고 아름다운 상상의 존재.",
+      "천재": "선천적으로 타고난 남보다 훨씬 뛰어난 재능 또는 그런 사람.",
+      "철학": "인간과 세계에 대한 근본 원리와 삶의 본질을 연구하는 학문.",
+      "첫눈": "겨울이 되어 처음으로 내리는 눈 또는 처음 본 순간.",
+      "청소": "더럽거나 어지러운 것을 쓸고 닦아서 깨끗하게 함.",
+      "청소년": "어린이와 어른의 중간 시기에 있는 젊은이.",
+      "청춘": "새싹이 파랗게 돋아나는 봄철이라는 뜻으로, 십 대 후반에서 이십 대에 걸치는 인생의 젊은 나이.",
+      "체온": "사람이나 동물의 몸의 온도.",
+      "체육": "신체의 건전한 발달을 위하여 하는 운동이나 교육.",
+      "체험": "자기가 몸소 겪음.",
+      "초대": "손님을 청하여 대접함.",
+      "초등학교": "어린이에게 기초적인 일반 교육을 하는 학교.",
+      "초록": "풀이나 나뭇잎의 빛깔과 같은 색.",
+      "초콜릿": "카카오 콩을 볶아 빻은 가루에 설탕, 우유, 버터 따위를 섞어 굳힌 단 음식.",
+      "촛불": "초에 켠 불.",
+      "촬영": "사진기나 영화 촬영기로 사물의 모습을 찍음.",
+      "최고": "가장 높거나 훌륭함.",
+      "최선": "온 정성과 힘.",
+      "추억": "지나간 일을 돌이켜 생각함 또는 그런 생각.",
+      "추천": "어떤 조건에 적합한 대상을 책임지고 소개함.",
+      "축구": "열한 명씩 두 팀이 발로 공을 차서 상대편 골문에 넣어 승부를 겨루는 경기.",
+      "축제": "축하하여 벌이는 큰 규모의 행사나 잔치.",
+      "출발": "목적지를 향하여 떠남.",
+      "춤사위": "춤을 출 때 손이나 발, 몸을 놀리는 모양.",
+      "충고": "남의 결점이나 잘못을 진심으로 타일러 고치게 함.",
+      "취미": "전문적으로 하는 것이 아니라 즐기기 위하여 하는 일.",
+      "취직": "직업을 구하여 직장에 들어감.",
+      "치료": "병이나 상처를 잘 다스려 낫게 함.",
+      "치마": "허리에 둘러 아래로 내려 입는 여자 옷.",
+      "치약": "이를 닦을 때 칫솔에 묻혀 쓰는 세정제.",
+      "치즈": "우유에서 뽑아낸 단백질과 지방을 발효시켜 만든 유제품.",
+      "친구": "가깝게 오래 사귄 사람.",
+      "친절": "대하는 태도가 매우 정겹고 고분고분함.",
+      "침대": "누워서 자거나 쉴 수 있도록 만든 가구.",
+      "칫솔": "이를 닦는 데 쓰는 솔.",
+      "카메라": "사진을 찍는 기계.",
+      "카페": "커피나 차, 음료 따위를 파는 가게.",
+      "칼국수": "밀가루 반죽을 밀어서 칼로 가늘게 썰어 끓인 국수.",
+      "캠핑": "야외에 텐트를 치고 생활하며 자연을 즐기는 야영.",
+      "커튼": "빛을 가리거나 방 안을 꾸미기 위하여 창문이나 출입문에 치는 천.",
+      "커피": "커피나무의 열매 씨앗을 볶아 갈아서 뜨거운 물로 우려낸 음료.",
+      "컴퓨터": "전자 회로를 이용하여 데이터를 고속으로 처리하고 계산하는 기계.",
+      "컵라면": "일회용 용기에 면과 수프를 넣어 뜨거운 물만 부어 익혀 먹는 라면.",
+      "케이크": "밀가루, 달걀, 설탕, 버터 따위를 섞어 구운 서양식 과자.",
+      "코끼리": "몸집이 매우 크고 코가 길며 상아를 가진 초식 포유동물.",
+      "코트": "추위를 막기 위하여 옷 위에 겉으로 입는 긴 외투.",
+      "콘서트": "음악가나 가수가 관객 앞에서 벌이는 음악 공연.",
+      "콩나물": "콩을 어두운 곳에서 물만 주어 싹을 틔워 기른 나물.",
+      "크기": "사물의 큰 정도나 규모.",
+      "크레파스": "크레용과 파스텔의 장점을 합쳐 만든 그림 그리는 도구.",
+      "키보드": "컴퓨터나 전자 기기에 문자나 명령을 입력하는 자판 장치.",
+      "타자기": "활자판을 두드려 종이에 글자를 찍어 내는 기계.",
+      "탁구": "탁구대 가운데에 네트를 치고 작은 라켓으로 가벼운 공을 쳐서 넘기는 경기.",
+      "탁자": "물건을 올려놓거나 둘러앉기 위하여 다리를 달아 만든 가구.",
+      "탄생": "세상에 태어남.",
+      "태극기": "대한민국의 국기.",
+      "태도": "어떤 일이나 상황을 대하는 마음가짐이나 몸가짐.",
+      "태양": "지구에 빛과 열을 보내 주는 태양계의 중심 항성.",
+      "태풍": "열대 해상에서 발생하여 강한 바람과 많은 비를 동반하는 기상 현상.",
+      "택시": "승객을 태우고 목적지까지 데려다 주며 거리에 따라 요금을 받는 영업용 자동차.",
+      "텔레비전": "전파를 통해 보내오는 영상과 소리를 화면에 나타내는 수신 장치.",
+      "토끼": "귀가 길고 뒷다리가 길어 깡충깡충 잘 뛰는 초식 포유동물.",
+      "토마토": "여름에 붉게 익으며 영양이 풍부해 생식이나 요리에 쓰이는 열매채소.",
+      "토요일": "일주일 중 금요일과 일요일 사이의 요일.",
+      "통역": "말이 서로 다른 사람 사이에서 그 뜻을 옮겨 전하는 일.",
+      "통장": "은행과 거래하는 예금 내역을 기록하는 작은 책.",
+      "통화": "전화로 서로 이야기를 나눔 또는 유통되는 화폐.",
+      "퇴근": "직장에서 하루의 근무를 마치고 집으로 돌아감.",
+      "특징": "다른 것에 비하여 특별히 눈에 띄는 점.",
+      "티셔츠": "티(T) 자 모양으로 된 깃 없는 간편한 윗옷.",
+      "파도": "바람에 의하여 바다나 호수의 물결이 크게 일렁이는 현상.",
+      "파랑": "맑은 가을 하늘이나 깊은 바다와 같은 빛깔.",
+      "파리": "날개가 두 개이고 음식물이나 더러운 곳에 잘 모여드는 작은 곤충.",
+      "파인애플": "열대 지방에서 자라며 겉은 거칠고 속은 노랗고 달콤한 과일.",
+      "판단": "사물을 인식하여 논리나 기준에 따라 판정을 내림.",
+      "팔찌": "장식으로 팔목에 끼는 고리 모양의 물건.",
+      "패션": "특정 시기에 유행하는 복장이나 두발의 양식.",
+      "편견": "공정하지 못하고 한쪽으로 치우친 생각.",
+      "편안": "몸이나 마음에 걱정이나 탈이 없이 좋음.",
+      "편의점": "하루 24시간 문을 열고 식료품과 일용품을 파는 소규모 상점.",
+      "편지": "안부나 소식, 용건 따위를 적어 다른 사람에게 보내는 글.",
+      "평화": "전쟁이나 갈등 없이 평온하고 화목한 상태.",
+      "포도": "송이를 이루어 열리며 보라색이나 연두색을 띠는 달콤한 과일.",
+      "폭포": "강물이나 시냇물이 가파른 절벽에서 수직으로 쏟아져 내리는 곳.",
+      "표시": "겉으로 드러내어 보임 또는 그런 부호.",
+      "표정": "마음속에 품은 감정이나 정서가 얼굴에 나타나는 모습.",
+      "표준": "사물의 정도나 성격 따위를 알기 위한 근거나 기준.",
+      "표현": "생각이나 느낌을 언어나 몸짓, 예술 따위로 드러내어 나타냄.",
+      "푸른색": "맑은 하늘이나 깊은 바다의 빛깔과 같은 색.",
+      "풍경": "자연이나 지역의 경치.",
+      "풍선": "고무나 비닐로 만들어 공기를 불어넣어 부풀게 하는 놀이 기구.",
+      "프라이팬": "음식을 볶거나 지질 때 쓰는 얕고 넓적한 냄비.",
+      "프로그램": "진행 계획이나 순서 또는 컴퓨터를 작동시키는 명령어의 집합.",
+      "피곤": "몸이나 마음이 지쳐 힘듦.",
+      "피아노": "건반을 눌러 그에 연결된 망치로 줄을 때려 소리를 내는 건반 악기.",
+      "피자": "밀가루 반죽을 둥글고 얇게 펴서 치즈와 여러 재료를 얹어 구운 음식.",
+      "필통": "연필, 볼펜, 지우개 따위의 필기구를 넣어 가지고 다니는 통.",
+      "하늘": "땅 위에서 보이는 끝없이 넓은 공간.",
+      "하마": "몸집이 크고 입이 매우 넓으며 아프리카의 강이나 늪에 사는 포유동물.",
+      "하품": "졸리거나 피곤할 때 입을 크게 벌리고 숨을 깊이 들이마셨다 내쉬는 행동.",
+      "학교": "일정한 목적과 시설을 갖추고 학생에게 교육을 실시하는 기관.",
+      "학생": "학교에 다니며 공부를 하는 사람.",
+      "학습": "배워서 익힘.",
+      "학용품": "학생이 공부하는 데 쓰는 연필, 공책, 지우개 따위의 물품.",
+      "학원": "일정한 교습 과정에 따라 지식이나 기술을 가르치는 사설 교육 기관.",
+      "한국": "우리나라 대한민국의 약칭.",
+      "한국어": "대한민국의 공용어이자 한민족이 쓰는 언어.",
+      "한글": "세종 대왕이 창제한 우리나라의 고유 문자.",
+      "한복": "우리나라 고유의 전통 의복.",
+      "한숨": "근심이나 걱정이 있거나 피곤할 때 길게 내쉬는 숨.",
+      "할머니": "아버지나 어머니의 어머니.",
+      "할아버지": "아버지나 어머니의 아버지.",
+      "함박눈": "굵고 탐스럽게 내리는 눈.",
+      "합격": "시험이나 심사 따위를 통과함.",
+      "항공기": "공중을 날아다니는 비행기나 헬리콥터 따위를 통틀어 이르는 말.",
+      "해결": "얽힌 일을 풀거나 문제를 처리함.",
+      "해돋이": "해가 막 떠오르는 현상 또는 그 광경.",
+      "해바라기": "줄기가 곧게 자라고 여름에 해를 향하여 크고 노란 꽃이 피는 한해살이풀.",
+      "해변": "바닷가의 땅.",
+      "해석": "문장이나 사물의 뜻을 풀어서 이해함.",
+      "해수욕장": "바닷가에서 해수욕을 즐길 수 있도록 시설을 갖춘 곳.",
+      "해파리": "몸이 우산 모양이고 투명하며 촉수를 가지고 바다에 떠다니는 동물.",
+      "햇빛": "해에서 비치는 빛.",
+      "햇살": "해에서 비치는 빛의 줄기.",
+      "행동": "몸을 움직여 동작을 함이나 어떤 일을 행함.",
+      "행복": "생활에서 충분한 만족과 기쁨을 느끼어 흐뭇함.",
+      "행사": "계획을 세워 벌이는 일.",
+      "행성": "항성의 둘레를 공전하는 천체.",
+      "행운": "좋은 운수.",
+      "허리": "등뼈의 아래쪽과 엉덩이 사이의 잘록한 부분.",
+      "현관": "건물의 출입문에 들어섰을 때 신발을 벗거나 손님을 맞는 곳.",
+      "현상": "인간이 지각할 수 있는 사물의 모양과 상태.",
+      "현실": "현재 실제로 존재하는 객관적 사실이나 상태.",
+      "현재": "지금 이 시각이나 시대.",
+      "형제": "형과 아우를 아울러 이르는 말.",
+      "형태": "사물의 생김새나 모양.",
+      "혜성": "긴 꼬리를 끌며 태양 둘레를 타원 궤도로 도는 천체.",
+      "호기심": "새롭고 신기한 것을 좋아하거나 모르는 것을 알고 싶어 하는 마음.",
+      "호랑이": "몸에 검은 줄무늬가 있고 날카로운 이빨과 발톱을 가진 맹수.",
+      "호수": "땅이 움푹 팬 곳에 물이 고여 이루어진 넓은 못.",
+      "호주머니": "물건을 넣을 수 있도록 옷에 달거나 따로 만든 작은 주머니.",
+      "호텔": "여행객에게 숙박과 식사 따위의 서비스를 제공하는 숙박 시설.",
+      "호흡": "생물이 산소를 들이마시고 이산화탄소를 내보내는 작용.",
+      "혼자": "다른 사람과 함께하지 아니하고 자기 홀로.",
+      "홍수": "큰비가 내려 강물이 불어나 땅에 넘쳐흐르는 재해.",
+      "화분": "꽃이나 나무를 심어 가꾸는 그릇.",
+      "화산": "땅속 깊은 곳의 마그마가 지각의 틈을 뚫고 지표로 분출하여 이루어진 산.",
+      "화요일": "일주일 중 월요일과 수요일 사이의 요일.",
+      "화장실": "대소변을 보거나 손을 씻고 얼굴을 단장할 수 있도록 만든 방.",
+      "화해": "싸움이나 다툼을 그치고 서로 풀어서 사이좋게 지냄.",
+      "확인": "틀림없는지 알아보거나 인정함.",
+      "환경": "생물에게 직접 또는 간접으로 영향을 주는 자연적 조건이나 사회적 상황.",
+      "환영": "오는 사람을 기쁜 마음으로 반갑게 맞이함.",
+      "환자": "병들거나 다쳐서 치료를 받아야 할 사람.",
+      "활동": "몸을 움직여 행동함 또는 어떤 분야에서 힘써 일함.",
+      "황금": "누런빛을 띠는 귀중한 금속인 금.",
+      "회사": "상행위나 그 밖의 영리를 목적으로 설립한 법인 단체.",
+      "회의": "여러 사람이 모여 어떤 문제에 대하여 의논함.",
+      "회전": "물체가 한 축을 중심으로 빙빙 돎.",
+      "효과": "어떤 목적을 지닌 행위에 의하여 드러나는 보람이나 좋은 결과.",
+      "효도": "부모를 잘 섬기는 도리.",
+      "후배": "같은 분야나 학교에서 자기보다 뒤늦게 들어오거나 졸업한 사람.",
+      "훈련": "일정한 목표나 기준에 도달하도록 기본적인 자세나 동작 따위를 반복하여 익힘.",
+      "휴가": "직장이나 학교 따위에서 일정한 기간 동안 쉬는 일.",
+      "휴대폰": "손에 들고 다니며 어디서나 통화할 수 있는 무선 전화기.",
+      "휴식": "피로를 풀기 위하여 하던 일을 멈추고 잠깐 쉼.",
+      "휴일": "일이나 공부를 쉬는 날.",
+      "휴지": "손이나 물건을 닦거나 뒤처리를 하는 데 쓰는 얇고 부드러운 종이.",
+      "흐름": "액체나 기체 따위가 낮은 곳으로 이동하거나 일이나 시간이 진행되는 과정.",
+      "흙먼지": "흙에서 일어난 먼지.",
+      "흥미": "어떤 대상에 대하여 특별히 끌리는 재미나 관심.",
+      "희망": "앞일에 대하여 어떤 기대를 가지고 바람.",
+      "흰눈": "빛깔이 흰 눈.",
+      "흰색": "눈이나 우유와 같이 깨끗하고 밝은 빛깔.",
+      "힘줄": "근육을 뼈에 단단히 붙여 주는 질긴 섬유 조직."
+    };
+
+    const NOUN_SET = new Set(Object.keys(NOUN_DICT));
+    let NOUN_LIST = Array.from(NOUN_SET);
+    let NOUNS_BY_FIRST_CHAR = new Map();
+    let allNounsLoaded = false;
+
+    function rebuildNounIndex() {
+      NOUN_LIST = Array.from(NOUN_SET);
+      NOUNS_BY_FIRST_CHAR = new Map();
+      for (const word of NOUN_SET) {
+        if (word.length < 2) continue;
+        const first = word.charAt(0);
+        if (!NOUNS_BY_FIRST_CHAR.has(first)) {
+          NOUNS_BY_FIRST_CHAR.set(first, []);
+        }
+        NOUNS_BY_FIRST_CHAR.get(first).push(word);
+      }
+    }
+
+    function integrateExternalNouns() {
+      const externalArray =
+        (typeof nouns !== 'undefined' && Array.isArray(nouns)) ? nouns :
+        (Array.isArray(window.nouns) ? window.nouns : null);
+
+      if (externalArray && externalArray.length > 0) {
+        let added = 0;
+        for (let i = 0; i < externalArray.length; i++) {
+          const w = externalArray[i];
+          if (typeof w === 'string' && w.length >= 2 && /^[가-힣]+$/.test(w)) {
+            if (!NOUN_SET.has(w)) {
+              NOUN_SET.add(w);
+              added++;
+            }
+            if (!NOUN_DICT[w]) {
+              NOUN_DICT[w] = "AllNouns.js 국어사전 명사";
+            }
+          }
+        }
+        allNounsLoaded = true;
+        rebuildNounIndex();
+        updateDictStatusUI(added);
+        return true;
+      }
+
+      rebuildNounIndex();
+      updateDictStatusUI(0);
+      return false;
+    }
+
+    function updateDictStatusUI(addedCount = 0) {
+      const badgeEl = document.getElementById('dictStatusBadge');
+      const textEl = document.getElementById('dictStatusText');
+      if (!badgeEl || !textEl) return;
+
+      const totalCount = NOUN_SET.size;
+      if (allNounsLoaded) {
+        badgeEl.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200";
+        textEl.textContent = `AllNouns.js 자동 연동 · ${totalCount.toLocaleString()}단어`;
+      } else {
+        badgeEl.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200";
+        textEl.textContent = `내장 기본 사전 · ${totalCount.toLocaleString()}단어 (AllNouns.js 미감지)`;
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (!allNounsLoaded) integrateExternalNouns();
+    });
+
+    const START_WORDS_CANDIDATES = [
+      "사과", "나무", "바다", "하늘", "구름", "도서관", "자동차", "무지개",
+      "강아지", "고양이", "코끼리", "수박", "호랑이", "비행기", "학교",
+      "친구", "선물", "음악", "미술", "과학", "여행", "미래", "희망", "사랑"
+    ];
+
+    /**
+     * 2. 한국어 두음법칙 및 음절 유틸리티
+     */
+    const DUEUM_MAP = {
+      '녀': '여', '녁': '역', '년': '연', '념': '염', '녕': '영',
+      '뇨': '요', '뇩': '욕', '뇬': '연', '뇽': '용',
+      '뉴': '유', '뉵': '육', '뉼': '율', '늄': '융',
+      '니': '이', '닉': '익', '닌': '인', '닐': '일', '님': '임', '닙': '입', '닝': '잉',
+      '랴': '야', '략': '약', '량': '양',
+      '려': '여', '력': '역', '련': '연', '렬': '열', '렴': '염', '렵': '엽', '령': '영',
+      '례': '예',
+      '료': '요', '룍': '욕', '룔': '욜', '룡': '용',
+      '류': '유', '륙': '육', '륜': '윤', '률': '율', '륭': '융',
+      '리': '이', '릭': '익', '린': '인', '릴': '일', '림': '임', '립': '입', '링': '잉',
+      '라': '나', '락': '낙', '란': '난', '랄': '날', '람': '남', '랍': '납', '랑': '낭',
+      '래': '내', '랙': '낵', '랜': '낸', '랠': '낼', '램': '냄', '랩': '냅', '랭': '냉',
+      '로': '노', '록': '녹', '론': '논', '롤': '놀', '롬': '놈', '롭': '놉', '롱': '농',
+      '뢰': '뇌', '뢴': '뇐', '뢸': '뇔', '룀': '뇜', '룁': '뇝', '룃': '뇟',
+      '루': '누', '룩': '눅', '룬': '눈', '룰': '눌', '룸': '눔', '룹': '눕', '룽': '눙',
+      '르': '느', '륵': '늑', '른': '는', '를': '늘', '름': '늠', '릅': '늡', '릉': '능'
+    };
+
+    function getAllowedNextChars(lastChar) {
+      if (!lastChar) return [];
+      const allowed = [lastChar];
+      if (DUEUM_MAP[lastChar] && !allowed.includes(DUEUM_MAP[lastChar])) {
+        allowed.push(DUEUM_MAP[lastChar]);
+      }
+      return allowed;
+    }
+
+    function isPureKoreanHangul(word) {
+      return /^[가-힣]+$/.test(word);
+    }
+
+    function calculateWordScore(word) {
+      return typeof word === 'string' ? word.length : 0;
+    }
+
+    function getRandomComputerDelayMs() {
+      const minMs = 700;
+      const maxMs = 2800;
+      return Math.floor(Math.random() * (maxMs - minMs + 1)) + minMs;
+    }
+
+    /**
+     * 3. 효과음 엔진 (Tone.js)
+     */
+    class SoundManager {
+      constructor() {
+        this.enabled = true;
+        this.synth = null;
+      }
+      init() {
+        if (!this.synth && window.Tone) {
+          this.synth = new Tone.PolySynth(Tone.Synth).toDestination();
+          this.synth.volume.value = -8;
+        }
+      }
+      playSuccess() {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (Tone.context.state !== 'running') Tone.start();
+          const now = Tone.now();
+          this.synth.triggerAttackRelease("C5", "16n", now);
+          this.synth.triggerAttackRelease("E5", "16n", now + 0.08);
+          this.synth.triggerAttackRelease("G5", "8n", now + 0.16);
+        } catch (e) {}
+      }
+      playError() {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (Tone.context.state !== 'running') Tone.start();
+          const now = Tone.now();
+          this.synth.triggerAttackRelease("E3", "16n", now);
+          this.synth.triggerAttackRelease("Eb3", "8n", now + 0.1);
+        } catch (e) {}
+      }
+      playWin() {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (Tone.context.state !== 'running') Tone.start();
+          const now = Tone.now();
+          this.synth.triggerAttackRelease(["C4", "E4", "G4"], "8n", now);
+          this.synth.triggerAttackRelease(["F4", "A4", "C5"], "8n", now + 0.15);
+          this.synth.triggerAttackRelease(["G4", "B4", "D5"], "8n", now + 0.30);
+          this.synth.triggerAttackRelease(["C5", "E5", "G5"], "4n", now + 0.45);
+        } catch (e) {}
+      }
+      playTick() {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (Tone.context.state !== 'running') Tone.start();
+          this.synth.triggerAttackRelease("A5", "32n", Tone.now());
+        } catch (e) {}
+      }
+    }
+    const soundFX = new SoundManager();
+
+    /**
+     * 4. 사전 검증 및 컴퓨터(AI) 단어 선택
+     */
+    function verifyNoun(word) {
+      if (word.length < 2 || !isPureKoreanHangul(word)) {
+        return { isValidNoun: false, reason: "2글자 이상의 순한글 명사만 입력할 수 있습니다." };
+      }
+      if (NOUN_SET.has(word)) {
+        return { isValidNoun: true, definition: NOUN_DICT[word] || "국어사전 명사" };
+      }
+      return { isValidNoun: false, reason: `'${word}'은(는) 명사 사전에 없는 단어입니다.` };
+    }
+
+    function pickStartWord() {
+      const validStarts = START_WORDS_CANDIDATES.filter(w => NOUN_SET.has(w));
+      if (validStarts.length > 0) {
+        return validStarts[Math.floor(Math.random() * validStarts.length)];
+      }
+      const twoToFour = NOUN_LIST.filter(w => w.length >= 2 && w.length <= 4);
+      if (twoToFour.length > 0) {
+        return twoToFour[Math.floor(Math.random() * twoToFour.length)];
+      }
+      return NOUN_LIST[Math.floor(Math.random() * NOUN_LIST.length)] || "사과";
+    }
+
+    function getCandidatesByFirstChars(allowedFirstChars, usedSet) {
+      const results = [];
+      for (const ch of allowedFirstChars) {
+        const bucket = NOUNS_BY_FIRST_CHAR.get(ch);
+        if (!bucket) continue;
+        for (let i = 0; i < bucket.length; i++) {
+          const w = bucket[i];
+          if (w.length >= 2 && !usedSet.has(w)) {
+            results.push(w);
+          }
+        }
+      }
+      return results;
+    }
+
+    function chooseComputerWord(currentWord, usedSet) {
+      if (!currentWord) {
+        const unused = NOUN_LIST.filter(w => !usedSet.has(w) && w.length >= 2 && w.length <= 4);
+        return unused[Math.floor(Math.random() * unused.length)] || null;
+      }
+      const lastChar = currentWord.slice(-1);
+      const allowedFirstChars = getAllowedNextChars(lastChar);
+      const candidates = getCandidatesByFirstChars(allowedFirstChars, usedSet);
+      if (candidates.length === 0) return null;
+
+      // 컴퓨터가 지나치게 압도하지 않도록 길이 2~4자 위주로 자연스럽게 선택
+      const preferred = candidates.filter(w => w.length <= 4);
+      const pool = preferred.length > 0 ? preferred : candidates;
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    /**
+     * 5. 게임 상태 및 UI 컨트롤러
+     */
+    const PLAYER_THEMES = [
+      { badge: "bg-indigo-600 text-white", ring: "border-indigo-600 bg-indigo-50/90", chip: "bg-indigo-100 text-indigo-800" },
+      { badge: "bg-emerald-600 text-white", ring: "border-emerald-600 bg-emerald-50/90", chip: "bg-emerald-100 text-emerald-800" },
+      { badge: "bg-amber-600 text-white", ring: "border-amber-600 bg-amber-50/90", chip: "bg-amber-100 text-amber-800" }
+    ];
+
+    const gameState = {
+      mode: "ai1v1", // "ai1v1" | "p2" | "p3"
+      playerCount: 2,
+      players: [],
+      currentPlayerIndex: 0,
+      turnCount: 1,
+      timeLimit: 30,
+      remainingTime: 30,
+      timerInterval: null,
+      aiTimeout: null,
+      currentWord: null,
+      usedWords: new Set(),
+      history: [],
+      isChecking: false,
+      isGameOver: false
+    };
+
+    const els = {
+      setupScreen: document.getElementById('setupScreen'),
+      gameScreen: document.getElementById('gameScreen'),
+      modeBtns: document.querySelectorAll('.mode-btn'),
+      playerInputsContainer: document.getElementById('playerInputsContainer'),
+      timeLimitSelect: document.getElementById('timeLimitSelect'),
+      startGameBtn: document.getElementById('startGameBtn'),
+
+      turnCountDisplay: document.getElementById('turnCountDisplay'),
+      modeBadge: document.getElementById('modeBadge'),
+      timerBadge: document.getElementById('timerBadge'),
+      timerText: document.getElementById('timerText'),
+      forfeitBtn: document.getElementById('forfeitBtn'),
+      restartBtn: document.getElementById('restartBtn'),
+
+      faceToFaceArena: document.getElementById('faceToFaceArena'),
+      aiOpponentCard: document.getElementById('aiOpponentCard'),
+      aiAvatarBox: document.getElementById('aiAvatarBox'),
+      aiAvatarIcon: document.getElementById('aiAvatarIcon'),
+      aiOpponentName: document.getElementById('aiOpponentName'),
+      aiTurnPill: document.getElementById('aiTurnPill'),
+      aiStatusLine: document.getElementById('aiStatusLine'),
+      aiScoreBadge: document.getElementById('aiScoreBadge'),
+      aiThinkingBarWrap: document.getElementById('aiThinkingBarWrap'),
+      aiThinkingLabel: document.getElementById('aiThinkingLabel'),
+      aiCandidateCount: document.getElementById('aiCandidateCount'),
+      f2fWordOwner: document.getElementById('f2fWordOwner'),
+      f2fCurrentWord: document.getElementById('f2fCurrentWord'),
+      f2fRequiredChars: document.getElementById('f2fRequiredChars'),
+      humanPlayerCard: document.getElementById('humanPlayerCard'),
+      humanPlayerName: document.getElementById('humanPlayerName'),
+      humanTurnPill: document.getElementById('humanTurnPill'),
+      humanStatusLine: document.getElementById('humanStatusLine'),
+      humanScoreBadge: document.getElementById('humanScoreBadge'),
+
+      circularArena: document.getElementById('circularArena'),
+      playersArena: document.getElementById('playersArena'),
+      currentWordOwner: document.getElementById('currentWordOwner'),
+      currentWordDisplay: document.getElementById('currentWordDisplay'),
+      requiredCharsBadge: document.getElementById('requiredCharsBadge'),
+
+      feedbackBanner: document.getElementById('feedbackBanner'),
+      feedbackIcon: document.getElementById('feedbackIcon'),
+      feedbackTitle: document.getElementById('feedbackTitle'),
+      feedbackDesc: document.getElementById('feedbackDesc'),
+
+      wordInputForm: document.getElementById('wordInputForm'),
+      wordInput: document.getElementById('wordInput'),
+      submitWordBtn: document.getElementById('submitWordBtn'),
+      inputLoadingSpinner: document.getElementById('inputLoadingSpinner'),
+
+      wordHistoryCount: document.getElementById('wordHistoryCount'),
+      wordHistoryList: document.getElementById('wordHistoryList'),
+
+      soundToggleBtn: document.getElementById('soundToggleBtn'),
+      soundIcon: document.getElementById('soundIcon'),
+      rulesModalBtn: document.getElementById('rulesModalBtn'),
+      rulesModal: document.getElementById('rulesModal'),
+      closeRulesModalBtn: document.getElementById('closeRulesModalBtn'),
+      confirmRulesBtn: document.getElementById('confirmRulesBtn'),
+
+      resultModal: document.getElementById('resultModal'),
+      resultTitle: document.getElementById('resultTitle'),
+      resultMessage: document.getElementById('resultMessage'),
+      resultTotalWords: document.getElementById('resultTotalWords'),
+      resultLastWord: document.getElementById('resultLastWord'),
+      playAgainSameBtn: document.getElementById('playAgainSameBtn'),
+      backToSetupBtn: document.getElementById('backToSetupBtn')
+    };
+
+    function getModeConfig(mode) {
+      if (mode === "ai1v1") {
+        return {
+          playerCount: 2,
+          label: "1:1 컴퓨터 마주보기 대전",
+          defaults: ["나", "컴퓨터"],
+          isAI: [false, true],
+          readonly: [false, true]
+        };
+      }
+      if (mode === "p3") {
+        return {
+          playerCount: 3,
+          label: "3명 대결 (시계 방향)",
+          defaults: ["플레이어 1", "플레이어 2", "플레이어 3"],
+          isAI: [false, false, false],
+          readonly: [false, false, false]
+        };
+      }
+      return {
+        playerCount: 2,
+        label: "2명 대결",
+        defaults: ["플레이어 1", "플레이어 2"],
+        isAI: [false, false],
+        readonly: [false, false]
+      };
+    }
+
+    function renderPlayerInputs() {
+      const cfg = getModeConfig(gameState.mode);
+      gameState.playerCount = cfg.playerCount;
+      els.playerInputsContainer.innerHTML = '';
+
+      for (let i = 0; i < cfg.playerCount; i++) {
+        const theme = PLAYER_THEMES[i];
+        const row = document.createElement('div');
+        row.className = "flex items-center gap-2.5";
+        row.innerHTML = `
+          <span class="w-7 h-7 rounded-xl ${theme.badge} font-bold text-xs flex items-center justify-center shrink-0">
+            ${cfg.isAI[i] ? '<i class="fa-solid fa-robot"></i>' : i + 1}
+          </span>
+          <input type="text" maxlength="10" value="${cfg.defaults[i]}" data-player-idx="${i}"
+            ${cfg.readonly[i] ? 'readonly' : ''}
+            placeholder="이름 입력"
+            class="player-name-input flex-1 px-3.5 py-2 rounded-xl border border-slate-200 ${cfg.readonly[i] ? 'bg-slate-100 text-slate-600 cursor-default' : 'bg-slate-50 focus:bg-white focus:border-indigo-500 text-slate-800'} focus:outline-none text-sm font-bold transition" />
+        `;
+        els.playerInputsContainer.appendChild(row);
+      }
+    }
+
+    els.modeBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        els.modeBtns.forEach(b => {
+          b.classList.remove('active', 'border-indigo-600', 'bg-indigo-50', 'text-indigo-700');
+          b.classList.add('border-slate-200', 'bg-white', 'text-slate-600');
+        });
+        btn.classList.add('active', 'border-indigo-600', 'bg-indigo-50', 'text-indigo-700');
+        btn.classList.remove('border-slate-200', 'bg-white', 'text-slate-600');
+
+        gameState.mode = btn.dataset.mode;
+        renderPlayerInputs();
+      });
+    });
+
+    function renderFaceToFaceArena() {
+      const human = gameState.players[0] || { name: "나", score: 0 };
+      const ai = gameState.players[1] || { name: "컴퓨터", score: 0 };
+      const activePlayer = gameState.players[gameState.currentPlayerIndex];
+      const isAiTurn = Boolean(activePlayer && activePlayer.isAI && !gameState.isGameOver);
+      const isHumanTurn = Boolean(activePlayer && !activePlayer.isAI && !gameState.isGameOver);
+
+      els.humanPlayerName.textContent = human.name;
+      els.humanScoreBadge.textContent = `${human.score}점`;
+      els.aiOpponentName.textContent = ai.name;
+      els.aiScoreBadge.textContent = `${ai.score}점`;
+
+      if (isAiTurn) {
+        els.aiOpponentCard.classList.add('ai-thinking-glow', 'border-cyan-400/70');
+        els.aiTurnPill.classList.remove('hidden');
+        els.aiThinkingBarWrap.classList.remove('hidden');
+        els.aiAvatarIcon.className = "fa-solid fa-microchip text-xl sm:text-2xl animate-pulse";
+        els.aiStatusLine.textContent = "정면 공격 준비 중 · 랜덤 타이밍으로 단어를 고르는 중입니다.";
+
+        const allowed = gameState.currentWord ? getAllowedNextChars(gameState.currentWord.slice(-1)) : [];
+        const candCount = allowed.length > 0 ? getCandidatesByFirstChars(allowed, gameState.usedWords).length : 0;
+        els.aiCandidateCount.textContent = `${candCount.toLocaleString()} CANDIDATES`;
+
+        els.humanPlayerCard.className = "rounded-2xl border-2 border-slate-200 bg-slate-50/90 p-3.5 sm:p-4 opacity-80 transition-all duration-300";
+        els.humanTurnPill.classList.add('hidden');
+        els.humanStatusLine.textContent = `${ai.name}의 응답을 기다리는 중...`;
+      } else {
+        els.aiOpponentCard.classList.remove('ai-thinking-glow', 'border-cyan-400/70');
+        els.aiTurnPill.classList.add('hidden');
+        els.aiThinkingBarWrap.classList.add('hidden');
+        els.aiAvatarIcon.className = "fa-solid fa-robot text-xl sm:text-2xl";
+        els.aiStatusLine.textContent = gameState.isGameOver
+          ? "대결 종료"
+          : "대기 중 · 당신의 한 수를 주시하고 있습니다.";
+
+        if (isHumanTurn) {
+          els.humanPlayerCard.className = "rounded-2xl border-2 border-indigo-600 bg-indigo-50/80 p-3.5 sm:p-4 shadow-md transition-all duration-300 active-turn-ring";
+          els.humanTurnPill.classList.remove('hidden');
+          els.humanStatusLine.textContent = "내 차례! 2글자 2점·3글자 3점, 긴 단어로 고득점을 노려보세요.";
+        } else {
+          els.humanPlayerCard.className = "rounded-2xl border-2 border-slate-200 bg-white/90 p-3.5 sm:p-4 transition-all duration-300";
+          els.humanTurnPill.classList.add('hidden');
+        }
+      }
+    }
+
+    function renderPlayersArena() {
+      const isFaceToFace = gameState.mode === "ai1v1";
+      els.faceToFaceArena.classList.toggle('hidden', !isFaceToFace);
+      els.circularArena.classList.toggle('hidden', isFaceToFace);
+
+      if (isFaceToFace) {
+        renderFaceToFaceArena();
+        return;
+      }
+
+      els.playersArena.innerHTML = '';
+      const positionClasses = gameState.playerCount === 2
+        ? ["top-0 left-1/2 -translate-x-1/2", "bottom-0 left-1/2 -translate-x-1/2"]
+        : ["top-0 left-1/2 -translate-x-1/2", "bottom-2 right-1 sm:right-4", "bottom-2 left-1 sm:left-4"];
+
+      gameState.players.forEach((player, idx) => {
+        const isActive = idx === gameState.currentPlayerIndex && !gameState.isGameOver;
+        const theme = PLAYER_THEMES[idx];
+
+        const node = document.createElement('div');
+        node.className = `absolute ${positionClasses[idx]} transition-all duration-300 z-20`;
+        node.innerHTML = `
+          <div class="flex items-center gap-2 px-3.5 py-2 rounded-2xl border-2 transition-all duration-300 shadow-md
+            ${isActive ? `${theme.ring} scale-105 active-turn-ring` : 'border-slate-200/90 bg-white/90 opacity-75 scale-95'}">
+            <div class="w-7 h-7 rounded-xl ${theme.badge} font-bold text-xs flex items-center justify-center shrink-0">
+              ${player.isAI ? '<i class="fa-solid fa-robot"></i>' : idx + 1}
+            </div>
+            <div class="text-left">
+              <div class="flex items-center gap-1.5">
+                <span class="font-bold text-xs sm:text-sm ${isActive ? 'text-slate-900' : 'text-slate-600'} max-w-[85px] truncate">
+                  ${escapeHtml(player.name)}
+                </span>
+                ${isActive ? '<span class="px-1.5 py-0.5 rounded bg-indigo-600 text-white text-[10px] font-bold animate-pulse">차례</span>' : ''}
+              </div>
+              <div class="text-[11px] text-slate-500 font-medium">
+                ${player.score}점
+              </div>
+            </div>
+          </div>
+        `;
+        els.playersArena.appendChild(node);
+      });
+    }
+
+    function updateCenterDisplay() {
+      if (!gameState.currentWord) {
+        els.currentWordOwner.textContent = "시작 대기";
+        els.currentWordDisplay.textContent = "-";
+        els.requiredCharsBadge.textContent = "아무 명사";
+        els.f2fWordOwner.textContent = "시작 대기";
+        els.f2fCurrentWord.textContent = "-";
+        els.f2fRequiredChars.textContent = "아무 명사";
+        return;
+      }
+
+      const lastEntry = gameState.history[gameState.history.length - 1];
+      const ownerLabel = lastEntry ? `${lastEntry.playerName}` : "제시어";
+      const lastChar = gameState.currentWord.slice(-1);
+      const allowedChars = getAllowedNextChars(lastChar);
+      const reqText = allowedChars.length > 1
+        ? `'${allowedChars[0]}' 또는 '${allowedChars[1]}'`
+        : `'${allowedChars[0]}'`;
+
+      els.currentWordOwner.textContent = ownerLabel;
+      els.currentWordDisplay.textContent = gameState.currentWord;
+      els.requiredCharsBadge.textContent = reqText;
+
+      els.f2fWordOwner.textContent = `최근 입력 · ${ownerLabel}`;
+      els.f2fCurrentWord.textContent = gameState.currentWord;
+      els.f2fRequiredChars.textContent = reqText;
+    }
+
+    function setFeedback(type, title, desc) {
+      els.feedbackBanner.classList.remove('animate-shake', 'bg-indigo-50/80', 'border-indigo-100', 'bg-rose-50', 'border-rose-200', 'bg-emerald-50', 'border-emerald-200');
+      els.feedbackIcon.classList.remove('bg-indigo-600', 'bg-rose-600', 'bg-emerald-600');
+
+      if (type === 'error') {
+        els.feedbackBanner.classList.add('bg-rose-50', 'border-rose-200', 'animate-shake');
+        els.feedbackIcon.classList.add('bg-rose-600');
+        els.feedbackIcon.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-sm"></i>';
+        els.feedbackTitle.className = "text-xs sm:text-sm font-bold text-rose-700";
+        els.feedbackDesc.className = "text-xs text-rose-600";
+      } else if (type === 'success') {
+        els.feedbackBanner.classList.add('bg-emerald-50', 'border-emerald-200');
+        els.feedbackIcon.classList.add('bg-emerald-600');
+        els.feedbackIcon.innerHTML = '<i class="fa-solid fa-check text-sm"></i>';
+        els.feedbackTitle.className = "text-xs sm:text-sm font-bold text-emerald-800";
+        els.feedbackDesc.className = "text-xs text-emerald-700";
+      } else {
+        els.feedbackBanner.classList.add('bg-indigo-50/80', 'border-indigo-100');
+        els.feedbackIcon.classList.add('bg-indigo-600');
+        els.feedbackIcon.innerHTML = '<i class="fa-solid fa-comment-dots text-sm"></i>';
+        els.feedbackTitle.className = "text-xs sm:text-sm font-bold text-slate-800";
+        els.feedbackDesc.className = "text-xs text-slate-600";
+      }
+
+      els.feedbackTitle.textContent = title;
+      els.feedbackDesc.textContent = desc;
+    }
+
+    function renderWordHistory() {
+      els.wordHistoryCount.textContent = gameState.history.length;
+      els.wordHistoryList.innerHTML = '';
+
+      if (gameState.history.length === 0) {
+        els.wordHistoryList.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-slate-400 text-center p-6">
+            <i class="fa-solid fa-book-bookmark text-3xl mb-2 text-slate-300"></i>
+            <p class="text-sm font-semibold">아직 입력된 단어가 없습니다.</p>
+          </div>
+        `;
+        return;
+      }
+
+      [...gameState.history].reverse().forEach((item, revIdx) => {
+        const orderNum = gameState.history.length - revIdx;
+        const isLatest = revIdx === 0;
+        const theme = item.playerIdx !== null ? PLAYER_THEMES[item.playerIdx] : null;
+        const scoreBadgeHtml = typeof item.points === 'number' && item.points > 0
+          ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-700">+${item.points}점</span>`
+          : '';
+
+        const card = document.createElement('div');
+        card.className = `p-3.5 rounded-2xl border transition ${isLatest ? 'bg-indigo-50/60 border-indigo-200 shadow-sm animate-pop-in' : 'bg-slate-50/80 border-slate-100'}`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between mb-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-[11px] font-bold text-slate-400">#${orderNum}</span>
+              <span class="font-game text-lg text-slate-900">${escapeHtml(item.word)}</span>
+              <span class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-slate-500">${item.word.length}글자 명사</span>
+              ${scoreBadgeHtml}
+            </div>
+            <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold ${theme ? theme.chip : 'bg-slate-200 text-slate-700'}">
+              ${escapeHtml(item.playerName)}
+            </span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            ${escapeHtml(item.definition)}
+          </p>
+        `;
+        els.wordHistoryList.appendChild(card);
+      });
+    }
+
+    function startTurnTimer() {
+      clearInterval(gameState.timerInterval);
+
+      if (gameState.timeLimit <= 0) {
+        els.timerText.textContent = "무제한";
+        els.timerBadge.className = "px-3 py-1 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm flex items-center gap-1.5";
+        return;
+      }
+
+      gameState.remainingTime = gameState.timeLimit;
+      updateTimerUI();
+
+      gameState.timerInterval = setInterval(() => {
+        if (gameState.isChecking || gameState.isGameOver) return;
+
+        gameState.remainingTime -= 1;
+        updateTimerUI();
+
+        if (gameState.remainingTime <= 5 && gameState.remainingTime > 0) {
+          soundFX.playTick();
+        }
+
+        if (gameState.remainingTime <= 0) {
+          clearInterval(gameState.timerInterval);
+          handleTimeoutOrForfeit("시간 초과");
+        }
+      }, 1000);
+    }
+
+    function updateTimerUI() {
+      els.timerText.textContent = `${gameState.remainingTime}초`;
+      if (gameState.remainingTime <= 5) {
+        els.timerBadge.className = "px-3 py-1 rounded-xl bg-rose-100 text-rose-700 font-bold text-sm flex items-center gap-1.5 animate-pulse";
+      } else {
+        els.timerBadge.className = "px-3 py-1 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm flex items-center gap-1.5";
+      }
+    }
+
+    function scheduleComputerTurnIfNeeded() {
+      clearTimeout(gameState.aiTimeout);
+      if (gameState.isGameOver) return;
+
+      const currentPlayer = gameState.players[gameState.currentPlayerIndex];
+      if (!currentPlayer || !currentPlayer.isAI) {
+        gameState.isChecking = false;
+        els.wordInput.disabled = false;
+        els.submitWordBtn.disabled = false;
+        els.inputLoadingSpinner.classList.add('hidden');
+        renderPlayersArena();
+        els.wordInput.focus();
+        return;
+      }
+
+      gameState.isChecking = true;
+      els.wordInput.disabled = true;
+      els.submitWordBtn.disabled = true;
+      els.inputLoadingSpinner.classList.remove('hidden');
+      renderPlayersArena();
+
+      const allowed = gameState.currentWord ? getAllowedNextChars(gameState.currentWord.slice(-1)) : [];
+      const delayMs = getRandomComputerDelayMs();
+      const delaySecText = (delayMs / 1000).toFixed(1);
+
+      setFeedback(
+        'info',
+        `${currentPlayer.name}가 단어를 고르는 중... (약 ${delaySecText}초)`,
+        allowed.length > 0 ? `'${allowed.join("' 또는 '")}'(으)로 시작하는 명사 탐색 중` : "첫 명사 탐색 중"
+      );
+
+      gameState.aiTimeout = setTimeout(() => {
+        if (gameState.isGameOver) return;
+        const aiWord = chooseComputerWord(gameState.currentWord, gameState.usedWords);
+        gameState.isChecking = false;
+        els.inputLoadingSpinner.classList.add('hidden');
+
+        if (!aiWord) {
+          handleOutOfWords(currentPlayer);
+          return;
+        }
+
+        const check = verifyNoun(aiWord);
+        soundFX.playSuccess();
+        advanceTurn(aiWord, check.definition);
+      }, delayMs);
+    }
+
+    function initGame() {
+      if (!allNounsLoaded) integrateExternalNouns();
+      clearInterval(gameState.timerInterval);
+      clearTimeout(gameState.aiTimeout);
+
+      const cfg = getModeConfig(gameState.mode);
+      const nameInputs = document.querySelectorAll('.player-name-input');
+      gameState.players = Array.from(nameInputs).map((input, idx) => ({
+        id: idx,
+        name: input.value.trim() || cfg.defaults[idx],
+        isAI: Boolean(cfg.isAI[idx]),
+        score: 0
+      }));
+
+      gameState.timeLimit = parseInt(els.timeLimitSelect.value, 10);
+      gameState.currentPlayerIndex = 0;
+      gameState.turnCount = 1;
+      gameState.usedWords.clear();
+      gameState.history = [];
+      gameState.isChecking = false;
+      gameState.isGameOver = false;
+
+      const startWord = pickStartWord();
+      gameState.currentWord = startWord;
+      gameState.usedWords.add(startWord);
+      gameState.history.push({
+        word: startWord,
+        definition: NOUN_DICT[startWord] || "시작 제시어",
+        playerName: "시작 제시어",
+        playerIdx: null,
+        points: 0
+      });
+
+      els.modeBadge.innerHTML = `<i class="fa-solid ${gameState.mode === 'ai1v1' ? 'fa-robot' : 'fa-rotate-right'} text-indigo-500"></i> ${cfg.label}`;
+      els.setupScreen.classList.add('hidden');
+      els.gameScreen.classList.remove('hidden');
+      els.resultModal.classList.add('hidden');
+
+      els.turnCountDisplay.textContent = gameState.turnCount;
+      renderPlayersArena();
+      updateCenterDisplay();
+      renderWordHistory();
+
+      const firstPlayer = gameState.players[0];
+      const allowed = getAllowedNextChars(gameState.currentWord.slice(-1));
+      setFeedback('info', `${firstPlayer.name} 차례`, `'${allowed.join("' 또는 '")}'(으)로 시작하는 2글자 이상 명사를 입력하세요. (글자 수 = 점수)`);
+
+      els.wordInput.value = '';
+      startTurnTimer();
+      scheduleComputerTurnIfNeeded();
+    }
+
+    function advanceTurn(acceptedWord, definition) {
+      const currentPlayer = gameState.players[gameState.currentPlayerIndex];
+      const earnedPoints = calculateWordScore(acceptedWord);
+      currentPlayer.score += earnedPoints;
+
+      gameState.currentWord = acceptedWord;
+      gameState.usedWords.add(acceptedWord);
+      gameState.history.push({
+        word: acceptedWord,
+        definition: definition,
+        playerName: currentPlayer.name,
+        playerIdx: gameState.currentPlayerIndex,
+        points: earnedPoints
+      });
+
+      gameState.currentPlayerIndex = (gameState.currentPlayerIndex + 1) % gameState.playerCount;
+      gameState.turnCount += 1;
+
+      els.turnCountDisplay.textContent = gameState.turnCount;
+      renderPlayersArena();
+      updateCenterDisplay();
+      renderWordHistory();
+
+      const nextPlayer = gameState.players[gameState.currentPlayerIndex];
+      const allowed = getAllowedNextChars(acceptedWord.slice(-1));
+      setFeedback(
+        'success',
+        `'${acceptedWord}' (+${earnedPoints}점) → ${nextPlayer.name} 차례`,
+        `'${allowed.join("' 또는 '")}'(으)로 시작하는 명사를 입력하세요. (현재 ${currentPlayer.name} ${currentPlayer.score}점)`
+      );
+
+      startTurnTimer();
+      scheduleComputerTurnIfNeeded();
+    }
+
+    els.wordInputForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (gameState.isChecking || gameState.isGameOver) return;
+
+      const currentPlayer = gameState.players[gameState.currentPlayerIndex];
+      if (currentPlayer.isAI) return;
+
+      const rawInput = els.wordInput.value.trim();
+
+      if (!rawInput) {
+        soundFX.playError();
+        setFeedback('error', '단어를 입력해 주세요.', '빈 칸은 입력할 수 없습니다.');
+        els.wordInput.focus();
+        return;
+      }
+
+      if (!isPureKoreanHangul(rawInput)) {
+        soundFX.playError();
+        setFeedback('error', '순한글만 입력 가능합니다.', '공백, 숫자, 영문, 특수문자, 자음/모음 단독은 불가합니다.');
+        els.wordInput.select();
+        return;
+      }
+
+      if (rawInput.length < 2) {
+        soundFX.playError();
+        setFeedback('error', '한 글자 단어는 불가합니다.', '2글자 이상의 명사를 입력하세요.');
+        els.wordInput.select();
+        return;
+      }
+
+      if (gameState.currentWord) {
+        const lastChar = gameState.currentWord.slice(-1);
+        const allowedFirstChars = getAllowedNextChars(lastChar);
+        if (!allowedFirstChars.includes(rawInput.charAt(0))) {
+          soundFX.playError();
+          const expectedStr = allowedFirstChars.length > 1
+            ? `'${allowedFirstChars[0]}' 또는 '${allowedFirstChars[1]}'`
+            : `'${allowedFirstChars[0]}'`;
+          setFeedback(
+            'error',
+            `끝말이 이어지지 않습니다.`,
+            `'${gameState.currentWord}'의 끝 글자 기준 ${expectedStr}(으)로 시작해야 합니다.`
+          );
+          els.wordInput.select();
+          return;
+        }
+      }
+
+      if (gameState.usedWords.has(rawInput)) {
+        soundFX.playError();
+        setFeedback('error', `'${rawInput}'은(는) 이미 나온 단어입니다.`, '다른 명사를 입력하세요.');
+        els.wordInput.select();
+        return;
+      }
+
+      const checkResult = verifyNoun(rawInput);
+      if (checkResult.isValidNoun) {
+        soundFX.playSuccess();
+        els.wordInput.value = '';
+        advanceTurn(rawInput, checkResult.definition);
+      } else {
+        soundFX.playError();
+        setFeedback('error', '사전에 없는 단어입니다.', checkResult.reason);
+        els.wordInput.focus();
+        els.wordInput.select();
+      }
+    });
+
+    function handleOutOfWords(loser) {
+      if (gameState.isGameOver) return;
+      gameState.isGameOver = true;
+      clearInterval(gameState.timerInterval);
+      clearTimeout(gameState.aiTimeout);
+      renderPlayersArena();
+      soundFX.playWin();
+
+      const winner = gameState.players.find(p => p.id !== loser.id) || gameState.players[0];
+      els.resultTitle.textContent = `${winner.name} 승리!`;
+      els.resultMessage.textContent = `${loser.name}가 이을 수 있는 단어가 없어 ${winner.name}가 승리했습니다.`;
+      els.resultTotalWords.textContent = `${gameState.history.length}개`;
+      els.resultLastWord.textContent = gameState.currentWord || "-";
+      els.resultModal.classList.remove('hidden');
+    }
+
+    function handleTimeoutOrForfeit(reasonLabel) {
+      if (gameState.isGameOver) return;
+      gameState.isGameOver = true;
+      clearInterval(gameState.timerInterval);
+      clearTimeout(gameState.aiTimeout);
+      renderPlayersArena();
+      soundFX.playWin();
+
+      const loser = gameState.players[gameState.currentPlayerIndex];
+      if (gameState.playerCount === 2) {
+        const winner = gameState.players[(gameState.currentPlayerIndex + 1) % 2];
+        els.resultTitle.textContent = `${winner.name} 승리!`;
+        els.resultMessage.textContent = `${loser.name}가 ${reasonLabel}로 패배하여 ${winner.name}가 승리했습니다.`;
+      } else {
+        const remaining = gameState.players.filter((_, idx) => idx !== gameState.currentPlayerIndex);
+        remaining.sort((a, b) => b.score - a.score);
+        els.resultTitle.textContent = `${loser.name} 탈락!`;
+        els.resultMessage.textContent = `${loser.name}가 ${reasonLabel}로 탈락했습니다. (1위: ${remaining[0].name} · ${remaining[0].score}점)`;
+      }
+
+      els.resultTotalWords.textContent = `${gameState.history.length}개`;
+      els.resultLastWord.textContent = gameState.currentWord || "-";
+      els.resultModal.classList.remove('hidden');
+    }
+
+    els.startGameBtn.addEventListener('click', initGame);
+
+    els.forfeitBtn.addEventListener('click', () => {
+      if (gameState.isGameOver) return;
+      handleTimeoutOrForfeit("기권");
+    });
+
+    els.restartBtn.addEventListener('click', () => {
+      clearInterval(gameState.timerInterval);
+      clearTimeout(gameState.aiTimeout);
+      gameState.isGameOver = true;
+      els.gameScreen.classList.add('hidden');
+      els.setupScreen.classList.remove('hidden');
+    });
+
+    els.playAgainSameBtn.addEventListener('click', () => {
+      els.resultModal.classList.add('hidden');
+      initGame();
+    });
+
+    els.backToSetupBtn.addEventListener('click', () => {
+      els.resultModal.classList.add('hidden');
+      els.gameScreen.classList.add('hidden');
+      els.setupScreen.classList.remove('hidden');
+    });
+
+    els.soundToggleBtn.addEventListener('click', () => {
+      soundFX.enabled = !soundFX.enabled;
+      els.soundIcon.className = soundFX.enabled
+        ? "fa-solid fa-volume-high text-base"
+        : "fa-solid fa-volume-xmark text-base text-slate-400";
+    });
+
+    els.rulesModalBtn.addEventListener('click', () => els.rulesModal.classList.remove('hidden'));
+    els.closeRulesModalBtn.addEventListener('click', () => els.rulesModal.classList.add('hidden'));
+    els.confirmRulesBtn.addEventListener('click', () => els.rulesModal.classList.add('hidden'));
+    els.rulesModal.addEventListener('click', (e) => {
+      if (e.target === els.rulesModal) els.rulesModal.classList.add('hidden');
+    });
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    integrateExternalNouns();
+    renderPlayerInputs();
+  </script>
+</body>
+</html>

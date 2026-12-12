@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arcade Hub</title>
+  <style>
+    :root {
+      --bg-1: #0e1a2b;
+      --bg-2: #152a3f;
+      --card: #f4f1e8;
+      --ink: #1a1a1a;
+      --accent: #f26f3a;
+      --accent-2: #1fa59b;
+      --muted: #5c5c5c;
+      --line: #d8d2c6;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(1200px 600px at 10% 10%, #204265 0%, transparent 55%),
+        radial-gradient(1000px 500px at 90% 90%, #183b50 0%, transparent 60%),
+        linear-gradient(130deg, var(--bg-1), var(--bg-2));
+      display: grid;
+      place-items: center;
+      padding: 28px;
+    }
+
+    .hub {
+      width: min(1100px, 100%);
+      border: 2px solid #f0e8d8;
+      border-radius: 24px;
+      background: linear-gradient(180deg, rgba(244, 241, 232, 0.98), rgba(244, 241, 232, 0.92));
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+    }
+
+    .hero {
+      padding: 26px 28px;
+      border-bottom: 2px solid var(--line);
+      background:
+        linear-gradient(120deg, rgba(242, 111, 58, 0.12), rgba(31, 165, 155, 0.12)),
+        repeating-linear-gradient(45deg, transparent 0, transparent 12px, rgba(0, 0, 0, 0.02) 12px, rgba(0, 0, 0, 0.02) 24px);
+    }
+
+    .title {
+      margin: 0;
+      font-size: clamp(28px, 5vw, 50px);
+      letter-spacing: 1px;
+    }
+
+    .subtitle {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: clamp(14px, 2.2vw, 18px);
+    }
+
+    .grid {
+      padding: 24px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      border: 2px solid var(--line);
+      border-radius: 16px;
+      background: #fffdf7;
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+      transition: transform 140ms ease, box-shadow 140ms ease;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.16);
+    }
+
+    .badge {
+      width: fit-content;
+      padding: 4px 10px;
+      border-radius: 999px;
+      color: #fff;
+      font-size: 12px;
+      letter-spacing: 0.4px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .badge.ready { background: var(--accent-2); }
+    .badge.new { background: var(--accent); }
+    .badge.soon { background: #8b8b8b; }
+
+    .name {
+      margin: 0;
+      font-size: 28px;
+      line-height: 1.08;
+      text-transform: lowercase;
+    }
+
+    .desc {
+      margin: 0;
+      color: #4d4d4d;
+      min-height: 44px;
+    }
+
+    .actions {
+      margin-top: auto;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .play,
+    .disabled {
+      text-decoration: none;
+      font-weight: 700;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 2px solid;
+      display: inline-block;
+    }
+
+    .play {
+      color: #fff;
+      border-color: var(--ink);
+      background: var(--ink);
+    }
+
+    .play:hover {
+      background: #000;
+      border-color: #000;
+    }
+
+    .disabled {
+      color: #7a7a7a;
+      border-color: #c9c9c9;
+      background: #ececec;
+      pointer-events: none;
+    }
+
+    .footer {
+      padding: 0 24px 24px;
+      color: #666;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <main class="hub">
+    <header class="hero">
+      <h1 class="title">Arcade Hub</h1>
+      <p class="subtitle">원하는 게임을 선택해서 바로 플레이하세요.</p>
+    </header>
+
+    <section class="grid">
+      <article class="card">
+        <span class="badge new">New</span>
+        <h2 class="name">photo puzzle</h2>
+        <p class="desc">로컬 JPEG 이미지를 랜덤 또는 직접 선택해 3×3, 4×4, 5×5 및 Custom 크기로 맞추는 슬라이딩 퍼즐.</p>
+        <div class="actions">
+          <a class="play" href="photo_puzzle.html">플레이</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <span class="badge new">New</span>
+        <h2 class="name">castle siege</h2>
+        <p class="desc">벽돌 성을 무너뜨리고 슬롯으로 무기와 재건 속도 싸움을 벌이는 파괴형 디펜스 게임.</p>
+        <div class="actions">
+          <a class="play" href="castle_siege.html">플레이</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <span class="badge ready">Live</span>
+        <h2 class="name">wonder_world</h2>
+        <p class="desc">좌우 이동 기반 액션 플랫폼 게임. 점프, 사격, 생존 모드.</p>
+        <div class="actions">
+          <a class="play" href="wonder_world.html">플레이</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <span class="badge new">New</span>
+        <h2 class="name">crazy bugs</h2>
+        <p class="desc">중앙에서 몰려오는 벌레 떼를 피하고, 마우스 사격으로 버텨라.</p>
+        <div class="actions">
+          <a class="play" href="crazy_bugs.html">플레이</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <span class="badge new">New</span>
+        <h2 class="name">card duel</h2>
+        <p class="desc">컴퓨터와 1:1 카드 대결. 색과 숫자를 맞추고, reverse / draw2 / joker를 활용하세요.</p>
+        <div class="actions">
+          <a class="play" href="card_duel.html">플레이</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <span class="badge new">New</span>
+        <h2 class="name">noun_word_chain</h2>
+        <p class="desc">AllNouns.js 명사 사전 연동 시계 방향 턴제 국어사전 명사 끝말잇기 게임.</p>
+        <div class="actions">
+          <a class="play" href="noun_word_chain.html">플레이</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <span class="badge new">New</span>
+        <h2 class="name">soccer</h2>
+        <p class="desc">골키퍼를 속이고 5번의 기회 동안 골을 넣는 슈팅 승부차기 게임.</p>
+        <div class="actions">
+          <a class="play" href="soccer.html">플레이</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <span class="badge new">New</span>
+        <h2 class="name">car_race</h2>
+        <p class="desc">장애물을 피하며 트랙을 달리는 레이싱 게임.</p>
+        <div class="actions">
+          <a class="play" href="car_race.html">플레이</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <span class="badge new">New</span>
+        <h2 class="name">dots_boxes</h2>
+        <p class="desc">점과 선을 이어 상자를 완성하는 전략 게임.</p>
+        <div class="actions">
+          <a class="play" href="dots_boxes.html">플레이</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <span class="badge new">New</span>
+        <h2 class="name">english_word</h2>
+        <p class="desc">영어 단어를 맞추는 단어 게임.</p>
+        <div class="actions">
+          <a class="play" href="english_word.html">플레이</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <span class="badge new">New</span>
+        <h2 class="name">hidden_object</h2>
+        <p class="desc">숨겨진 물체를 찾아내는 게임.</p>
+        <div class="actions">
+          <a class="play" href="hidden_object.html">플레이</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <span class="badge new">New</span>
+        <h2 class="name">memory_game</h2>
+        <p class="desc">카드를 뒤집어 같은 그림을 찾는 기억력 게임.</p>
+        <div class="actions">
+          <a class="play" href="memory_game.html">플레이</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <span class="badge new">New</span>
+        <h2 class="name">micro_survivor_80el</h2>
+        <p class="desc">작은 생존자가 장애물을 피하며 살아남는 게임.</p>
+        <div class="actions">
+          <a class="play" href="micro_survivor_80el.html">플레이</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <span class="badge new">New</span>
+        <h2 class="name">spot_the_difference</h2>
+        <p class="desc">그림 속 차이점을 찾아내는 게임.</p>
+        <div class="actions">
+          <a class="play" href="spot_the_difference.html">플레이</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <span class="badge new">New</span>
+        <h2 class="name">world_runner_2km</h2>
+        <p class="desc">러너가 장애물을 피하며 달리는 게임.</p>
+        <div class="actions">
+          <a class="play" href="world_runner_2km.html">플레이</a>
+        </div>
+      </article>
+    </section>
+
+    <p class="footer">Tip: 새 게임은 같은 폴더에 HTML 파일을 추가하고 메인 페이지 카드만 연결하면 됩니다.</p>
+  </main>
+</body>
+</html>

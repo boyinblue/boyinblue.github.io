@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>메모리 카드 짝맞추기 게임</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;600;700;900&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background: radial-gradient(circle at top left, #eef2ff 0%, #f8fafc 45%, #f1f5f9 100%);
+      min-height: 100vh;
+      margin: 0;
+      color: #1e293b;
+    }
+
+    .title-font {
+      font-family: 'Jua', sans-serif;
+    }
+
+    /* 3D 카드 플립 컨테이너 */
+    .card-scene {
+      perspective: 1000px;
+      width: 100%;
+      aspect-ratio: 1 / 1.08;
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* 짝이 맞춰졌을 때 격자 위치는 유지하면서 부드럽게 사라짐 */
+    .card-scene.matched-vanish {
+      opacity: 0;
+      transform: scale(0.65);
+      pointer-events: none;
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      text-align: center;
+      transition: transform 0.48s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-style: preserve-3d;
+      cursor: pointer;
+    }
+
+    .card-scene.flipped .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 14px -3px rgba(15, 23, 42, 0.1), 0 2px 6px -2px rgba(15, 23, 42, 0.05);
+      transition: box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    /* 카드 뒷면 (가려진 상태) */
+    .card-back {
+      background: linear-gradient(135deg, #4f46e5 0%, #6366f1 55%, #818cf8 100%);
+      border: 3px solid #ffffff;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .card-scene:not(.flipped):not(.matched-vanish):hover .card-back {
+      box-shadow: 0 10px 20px -4px rgba(79, 70, 229, 0.35);
+      transform: translateY(-2px);
+    }
+
+    .card-back-pattern {
+      width: 72%;
+      height: 72%;
+      border-radius: 0.75rem;
+      border: 2px dashed rgba(255, 255, 255, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      font-weight: 800;
+    }
+
+    /* 카드 앞면 (뒤집힌 상태) */
+    .card-front {
+      background: #ffffff;
+      border: 3px solid #e2e8f0;
+      transform: rotateY(180deg);
+      padding: 0.35rem;
+    }
+
+    .card-scene.matched-highlight .card-front {
+      border-color: #10b981;
+      background: #ecfdf5;
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.25);
+    }
+
+    .card-scene.wrong-shake .card-inner {
+      animation: shakeCard 0.4s ease-in-out;
+    }
+
+    .card-scene.wrong-shake .card-front {
+      border-color: #f43f5e;
+      background: #fff1f2;
+    }
+
+    @keyframes shakeCard {
+      0%, 100% { transform: rotateY(180deg) translateX(0); }
+      25% { transform: rotateY(180deg) translateX(-6px); }
+      50% { transform: rotateY(180deg) translateX(6px); }
+      75% { transform: rotateY(180deg) translateX(-4px); }
+    }
+
+    /* 색깔 테마 스와치 */
+    .color-swatch {
+      width: 58%;
+      aspect-ratio: 1 / 1;
+      border-radius: 9999px;
+      border: 3px solid rgba(15, 23, 42, 0.12);
+      box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.45), 0 4px 8px rgba(0, 0, 0, 0.12);
+    }
+
+    /* 타이머 경고 펄스 */
+    @keyframes pulseUrgent {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    .timer-urgent {
+      animation: pulseUrgent 0.7s infinite;
+      color: #e11d48;
+    }
+
+    /* 콤보 팝업 애니메이션 */
+    @keyframes popFloat {
+      0% { opacity: 0; transform: translateY(8px) scale(0.85); }
+      30% { opacity: 1; transform: translateY(0) scale(1.05); }
+      100% { opacity: 0; transform: translateY(-14px) scale(1); }
+    }
+    .combo-toast {
+      animation: popFloat 0.9s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-between p-3 sm:p-6">
+
+  <!-- 상단 헤더 & 대시보드 -->
+  <header class="w-full max-w-3xl">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center text-xl shadow-md">
+          🧠
+        </div>
+        <div>
+          <h1 class="title-font text-2xl sm:text-3xl text-slate-800 tracking-wide leading-none">
+            메모리 짝맞추기
+          </h1>
+          <p class="text-xs text-slate-500 mt-0.5">카드를 뒤집어 같은 그림을 모두 없애세요!</p>
+        </div>
+      </div>
+
+      <!-- 테마 필터 / 스테이지 선택 및 다시 시작 -->
+      <div class="flex items-center gap-2">
+        <button id="btn-stage-select" type="button"
+          class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs sm:text-sm font-bold shadow-sm hover:bg-slate-50 active:scale-95 transition">
+          스테이지 목록
+        </button>
+        <button id="btn-restart" type="button"
+          class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs sm:text-sm font-bold shadow-sm hover:bg-indigo-700 active:scale-95 transition">
+          다시 시작
+        </button>
+      </div>
+    </div>
+
+    <!-- 상태 정보 카드 (스테이지, 난이도, 테마, 점수, 남은 짝) -->
+    <div class="bg-white/90 backdrop-blur rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200/80">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 items-center">
+        <!-- 스테이지 & 난이도 -->
+        <div class="flex flex-col bg-slate-50 rounded-xl px-3 py-2 border border-slate-100">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold text-slate-400">스테이지</span>
+            <span id="difficulty-badge" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
+              쉬움
+            </span>
+          </div>
+          <div class="flex items-baseline gap-1.5 mt-0.5">
+            <span id="stage-number" class="text-lg sm:text-xl font-black text-slate-800">STAGE 1</span>
+            <span id="stage-total" class="text-xs font-semibold text-slate-400">/ 9</span>
+          </div>
+        </div>
+
+        <!-- 현재 테마 -->
+        <div class="flex flex-col bg-slate-50 rounded-xl px-3 py-2 border border-slate-100">
+          <span class="text-[11px] font-semibold text-slate-400">테마 & 타일 수</span>
+          <div class="flex items-center justify-between mt-0.5">
+            <span id="theme-label" class="text-base sm:text-lg font-extrabold text-indigo-600">🍎 과일</span>
+            <span id="tile-count-label" class="text-xs font-bold text-slate-500 bg-white px-2 py-0.5 rounded-md border border-slate-200">12장</span>
+          </div>
+        </div>
+
+        <!-- 남은 짝 & 콤보 -->
+        <div class="flex flex-col bg-slate-50 rounded-xl px-3 py-2 border border-slate-100 relative">
+          <span class="text-[11px] font-semibold text-slate-400">남은 짝</span>
+          <div class="flex items-center justify-between mt-0.5">
+            <span id="pairs-left" class="text-lg sm:text-xl font-black text-slate-800">6쌍</span>
+            <span id="combo-badge" class="text-xs font-extrabold text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full hidden">
+              2 콤보!
+            </span>
+          </div>
+          <div id="combo-toast-anchor" class="absolute -top-3 right-2 pointer-events-none"></div>
+        </div>
+
+        <!-- 점수 -->
+        <div class="flex flex-col bg-slate-50 rounded-xl px-3 py-2 border border-slate-100">
+          <span class="text-[11px] font-semibold text-slate-400">현재 점수</span>
+          <div class="flex items-baseline justify-between mt-0.5">
+            <span id="score-display" class="text-lg sm:text-xl font-black text-indigo-600">0</span>
+            <span class="text-[11px] font-semibold text-slate-400">점</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 카운트다운 타이머 바 -->
+      <div class="mt-3 pt-2.5 border-t border-slate-100">
+        <div class="flex items-center justify-between text-xs sm:text-sm font-bold mb-1.5">
+          <span class="text-slate-600 flex items-center gap-1">
+            ⏱️ 남은 시간
+          </span>
+          <span id="timer-text" class="text-base sm:text-lg font-black text-slate-800 tabular-nums">
+            45.0초
+          </span>
+        </div>
+        <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden p-0.5">
+          <div id="timer-bar" class="h-full rounded-full bg-gradient-to-r from-emerald-400 via-teal-500 to-indigo-500 transition-all duration-100" style="width: 100%;"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 게임 보드 -->
+  <main class="w-full max-w-3xl flex-1 flex flex-col items-center justify-center my-4">
+    <div id="board-wrapper" class="w-full flex items-center justify-center">
+      <div id="card-grid" class="grid gap-2.5 sm:gap-3.5 w-full max-w-xl mx-auto">
+        <!-- 카드가 동적으로 렌더링됩니다 -->
+      </div>
+    </div>
+  </main>
+
+  <!-- 하단 스테이지 진행 바 (쉬움 -> 어려움 -> 엄청 어려움 안내) -->
+  <footer class="w-full max-w-3xl">
+    <div class="bg-white/80 rounded-2xl px-4 py-2.5 border border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="font-bold text-slate-700">난이도 순서:</span>
+        <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold">1~3단계 쉬움</span>
+        <span>→</span>
+        <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-bold">4~6단계 어려움</span>
+        <span>→</span>
+        <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold">7~9단계 엄청 어려움</span>
+      </div>
+      <div class="text-slate-400 font-medium">
+        클릭하여 카드 뒤집기
+      </div>
+    </div>
+  </footer>
+
+  <!-- 모달 오버레이 (시작 안내 / 스테이지 클리어 / 게임 오버 / 스테이지 선택) -->
+  <div id="modal-overlay" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-100 text-center transform transition-all">
+      <div id="modal-icon" class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-indigo-100 text-3xl flex items-center justify-center shadow-inner">
+        🎮
+      </div>
+      <div id="modal-badge" class="inline-block px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-700 mb-2">
+        STAGE 1 · 쉬움
+      </div>
+      <h2 id="modal-title" class="title-font text-2xl sm:text-3xl text-slate-800 mb-2">
+        메모리 카드 짝맞추기
+      </h2>
+      <p id="modal-desc" class="text-sm text-slate-600 leading-relaxed mb-5">
+        카드를 두 장씩 뒤집어 같은 <strong>과일, 색깔, 물건, 자동차</strong>를 찾아보세요!<br/>
+        쉬움부터 엄청 어려움까지 총 9단계에 도전하세요.
+      </p>
+
+      <!-- 스테이지 목록 선택 영역 (필요 시 표시) -->
+      <div id="stage-list-container" class="hidden grid grid-cols-3 gap-2 mb-5 text-left">
+        <!-- 동적 생성 -->
+      </div>
+
+      <!-- 결과 요약 박스 (클리어/게임오버 시 표시) -->
+      <div id="modal-stats" class="hidden bg-slate-50 rounded-2xl p-3.5 mb-5 border border-slate-200/70 grid grid-cols-3 gap-2">
+        <div>
+          <div class="text-[11px] text-slate-400 font-semibold">남은 시간</div>
+          <div id="stat-time" class="text-base font-black text-slate-800">0.0초</div>
+        </div>
+        <div>
+          <div class="text-[11px] text-slate-400 font-semibold">시간 보너스</div>
+          <div id="stat-bonus" class="text-base font-black text-emerald-600">+0점</div>
+        </div>
+        <div>
+          <div class="text-[11px] text-slate-400 font-semibold">누적 점수</div>
+          <div id="stat-total-score" class="text-base font-black text-indigo-600">0점</div>
+        </div>
+      </div>
+
+      <div id="modal-actions" class="flex flex-col sm:flex-row gap-2.5 justify-center">
+        <button id="modal-primary-btn" type="button"
+          class="w-full py-3.5 px-5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-base shadow-lg shadow-indigo-200 active:scale-95 transition">
+          게임 시작하기
+        </button>
+        <button id="modal-secondary-btn" type="button"
+          class="hidden w-full py-3.5 px-5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-base active:scale-95 transition">
+          닫기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * 메모리 카드 짝맞추기 게임 데이터 및 로직
+     * - 테마: 과일(fruits), 색깔(colors), 물건(objects), 자동차(vehicles), 종합(mixed)
+     * - 난이도 순서: 쉬움(1~3) -> 어려움(4~6) -> 엄청 어려움(7~9)
+     */
+
+    // 1. 테마별 카드 아이템 정의 (최대 15쌍 이상 지원)
+    const THEMES = {
+      fruits: {
+        name: '과일',
+        icon: '🍎',
+        type: 'emoji',
+        items: [
+          { id: 'f1', symbol: '🍎', label: '사과' },
+          { id: 'f2', symbol: '🍌', label: '바나나' },
+          { id: 'f3', symbol: '🍇', label: '포도' },
+          { id: 'f4', symbol: '🍓', label: '딸기' },
+          { id: 'f5', symbol: '🍉', label: '수박' },
+          { id: 'f6', symbol: '🍑', label: '복숭아' },
+          { id: 'f7', symbol: '🍍', label: '파인애플' },
+          { id: 'f8', symbol: '🥝', label: '키위' },
+          { id: 'f9', symbol: '🍒', label: '체리' },
+          { id: 'f10', symbol: '🍊', label: '오렌지' },
+          { id: 'f11', symbol: '🍋', label: '레몬' },
+          { id: 'f12', symbol: '🫐', label: '블루베리' },
+          { id: 'f13', symbol: '🍈', label: '멜론' },
+          { id: 'f14', symbol: '🥭', label: '망고' },
+          { id: 'f15', symbol: '🍐', label: '배' }
+        ]
+      },
+      colors: {
+        name: '색깔',
+        icon: '🎨',
+        type: 'color',
+        items: [
+          { id: 'c1', color: '#ef4444', label: '빨강' },
+          { id: 'c2', color: '#3b82f6', label: '파랑' },
+          { id: 'c3', color: '#facc15', label: '노랑' },
+          { id: 'c4', color: '#22c55e', label: '초록' },
+          { id: 'c5', color: '#a855f7', label: '보라' },
+          { id: 'c6', color: '#f97316', label: '주황' },
+          { id: 'c7', color: '#ec4899', label: '분홍' },
+          { id: 'c8', color: '#06b6d4', label: '하늘' },
+          { id: 'c9', color: '#84cc16', label: '연두' },
+          { id: 'c10', color: '#78350f', label: '갈색' },
+          { id: 'c11', color: '#1e293b', label: '검정' },
+          { id: 'c12', color: '#94a3b8', label: '회색' },
+          { id: 'c13', color: '#14b8a6', label: '청록' },
+          { id: 'c14', color: '#6366f1', label: '남색' },
+          { id: 'c15', color: '#f43f5e', label: '다홍' }
+        ]
+      },
+      objects: {
+        name: '물건',
+        icon: '🎒',
+        type: 'emoji',
+        items: [
+          { id: 'o1', symbol: '⌚', label: '손목시계' },
+          { id: 'o2', symbol: '📱', label: '스마트폰' },
+          { id: 'o3', symbol: '📷', label: '카메라' },
+          { id: 'o4', symbol: '🎧', label: '헤드폰' },
+          { id: 'o5', symbol: '💡', label: '전구' },
+          { id: 'o6', symbol: '🔑', label: '열쇠' },
+          { id: 'o7', symbol: '🎒', label: '책가방' },
+          { id: 'o8', symbol: '☂️', label: '우산' },
+          { id: 'o9', symbol: '✂️', label: '가위' },
+          { id: 'o10', symbol: '📚', label: '책' },
+          { id: 'o11', symbol: '🎸', label: '기타' },
+          { id: 'o12', symbol: '⏰', label: '자명종' },
+          { id: 'o13', symbol: '🎁', label: '선물상자' },
+          { id: 'o14', symbol: '🔭', label: '망원경' },
+          { id: 'o15', symbol: '🧲', label: '자석' }
+        ]
+      },
+      vehicles: {
+        name: '자동차',
+        icon: '🚗',
+        type: 'emoji',
+        items: [
+          { id: 'v1', symbol: '🚗', label: '승용차' },
+          { id: 'v2', symbol: '🚕', label: '택시' },
+          { id: 'v3', symbol: '🚌', label: '버스' },
+          { id: 'v4', symbol: '🚒', label: '소방차' },
+          { id: 'v5', symbol: '🚑', label: '구급차' },
+          { id: 'v6', symbol: '🚓', label: '경찰차' },
+          { id: 'v7', symbol: '🚜', label: '트랙터' },
+          { id: 'v8', symbol: '🏎️', label: '경주용차' },
+          { id: 'v9', symbol: '🚚', label: '트럭' },
+          { id: 'v10', symbol: '🛵', label: '스쿠터' },
+          { id: 'v11', symbol: '🚲', label: '자전거' },
+          { id: 'v12', symbol: '🚂', label: '기차' },
+          { id: 'v13', symbol: '🚁', label: '헬리콥터' },
+          { id: 'v14', symbol: '✈️', label: '비행기' },
+          { id: 'v15', symbol: '🚢', label: '배' }
+        ]
+      }
+    };
+
+    // 2. 스테이지 구성: 쉬움 -> 어려움 -> 엄청 어려움 순서대로 타일 수 증가 & 제한 시간 단축
+    const STAGES = [
+      // [쉬움 단계]
+      { stage: 1, difficulty: '쉬움', themeKey: 'fruits',   cols: 4, rows: 3, timeLimit: 45, previewMs: 1400 }, // 12장 (6쌍)
+      { stage: 2, difficulty: '쉬움', themeKey: 'colors',   cols: 4, rows: 3, timeLimit: 40, previewMs: 1300 }, // 12장 (6쌍)
+      { stage: 3, difficulty: '쉬움', themeKey: 'objects',  cols: 4, rows: 4, timeLimit: 50, previewMs: 1300 }, // 16장 (8쌍)
+
+      // [어려움 단계]
+      { stage: 4, difficulty: '어려움', themeKey: 'vehicles', cols: 4, rows: 4, timeLimit: 45, previewMs: 1100 }, // 16장 (8쌍)
+      { stage: 5, difficulty: '어려움', themeKey: 'fruits',   cols: 5, rows: 4, timeLimit: 55, previewMs: 1100 }, // 20장 (10쌍)
+      { stage: 6, difficulty: '어려움', themeKey: 'colors',   cols: 5, rows: 4, timeLimit: 50, previewMs: 1000 }, // 20장 (10쌍)
+
+      // [엄청 어려움 단계]
+      { stage: 7, difficulty: '엄청 어려움', themeKey: 'objects',  cols: 6, rows: 4, timeLimit: 60, previewMs: 900 }, // 24장 (12쌍)
+      { stage: 8, difficulty: '엄청 어려움', themeKey: 'vehicles', cols: 6, rows: 4, timeLimit: 52, previewMs: 800 }, // 24장 (12쌍)
+      { stage: 9, difficulty: '엄청 어려움', themeKey: 'mixed',    cols: 6, rows: 5, timeLimit: 65, previewMs: 800 }  // 30장 (15쌍) 총집합!
+    ];
+
+    // 게임 상태 관리 객체
+    const state = {
+      currentStageIdx: 0,
+      score: 0,
+      combo: 0,
+      flippedCards: [],
+      matchedPairs: 0,
+      totalPairs: 0,
+      isLocked: false,
+      isPlaying: false,
+      timeLeft: 0,
+      maxTime: 0,
+      timerInterval: null,
+      previewTimeout: null
+    };
+
+    // DOM 요소 참조
+    const els = {
+      grid: document.getElementById('card-grid'),
+      stageNumber: document.getElementById('stage-number'),
+      stageTotal: document.getElementById('stage-total'),
+      difficultyBadge: document.getElementById('difficulty-badge'),
+      themeLabel: document.getElementById('theme-label'),
+      tileCountLabel: document.getElementById('tile-count-label'),
+      pairsLeft: document.getElementById('pairs-left'),
+      comboBadge: document.getElementById('combo-badge'),
+      comboToastAnchor: document.getElementById('combo-toast-anchor'),
+      scoreDisplay: document.getElementById('score-display'),
+      timerText: document.getElementById('timer-text'),
+      timerBar: document.getElementById('timer-bar'),
+      btnRestart: document.getElementById('btn-restart'),
+      btnStageSelect: document.getElementById('btn-stage-select'),
+      modalOverlay: document.getElementById('modal-overlay'),
+      modalIcon: document.getElementById('modal-icon'),
+      modalBadge: document.getElementById('modal-badge'),
+      modalTitle: document.getElementById('modal-title'),
+      modalDesc: document.getElementById('modal-desc'),
+      modalStats: document.getElementById('modal-stats'),
+      statTime: document.getElementById('stat-time'),
+      statBonus: document.getElementById('stat-bonus'),
+      statTotalScore: document.getElementById('stat-total-score'),
+      stageListContainer: document.getElementById('stage-list-container'),
+      modalPrimaryBtn: document.getElementById('modal-primary-btn'),
+      modalSecondaryBtn: document.getElementById('modal-secondary-btn')
+    };
+
+    // 효과음 (Web Audio API로 외부 파일 없이 경쾌한 사운드 합성)
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playTone(type) {
+      try {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'flip') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(420, now);
+          osc.frequency.exponentialRampToValueAtTime(620, now + 0.08);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        } else if (type === 'match') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, now); // C5
+          osc.frequency.setValueAtTime(659.25, now + 0.08); // E5
+          osc.frequency.setValueAtTime(783.99, now + 0.16); // G5
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+          osc.start(now);
+          osc.stop(now + 0.32);
+        } else if (type === 'wrong') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(210, now);
+          osc.frequency.linearRampToValueAtTime(160, now + 0.18);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        } else if (type === 'clear') {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((freq, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'triangle';
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.frequency.setValueAtTime(freq, now + idx * 0.1);
+            g.gain.setValueAtTime(0.14, now + idx * 0.1);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.3);
+            o.start(now + idx * 0.1);
+            o.stop(now + idx * 0.1 + 0.3);
+          });
+        } else if (type === 'gameover') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(300, now);
+          osc.frequency.linearRampToValueAtTime(120, now + 0.45);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+          osc.start(now);
+          osc.stop(now + 0.48);
+        }
+      } catch (e) {
+        // 오디오 차단 환경 무시
+      }
+    }
+
+    // 배열 셔플 (Fisher-Yates 알고리즘)
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // 난이도 뱃지 스타일 반환
+    function getDifficultyStyle(diff) {
+      if (diff === '쉬움') {
+        return { bg: 'bg-emerald-100', text: 'text-emerald-700' };
+      } else if (diff === '어려움') {
+        return { bg: 'bg-amber-100', text: 'text-amber-700' };
+      } else {
+        return { bg: 'bg-rose-100', text: 'text-rose-700' };
+      }
+    }
+
+    // 스테이지용 카드 덱 생성
+    function buildDeckForStage(stageConfig) {
+      const pairCount = (stageConfig.cols * stageConfig.rows) / 2;
+      let pool = [];
+
+      if (stageConfig.themeKey === 'mixed') {
+        // 모든 테마에서 골고루 추출
+        const allItems = [
+          ...THEMES.fruits.items.map(item => ({ ...item, cardType: 'emoji' })),
+          ...THEMES.colors.items.map(item => ({ ...item, cardType: 'color' })),
+          ...THEMES.objects.items.map(item => ({ ...item, cardType: 'emoji' })),
+          ...THEMES.vehicles.items.map(item => ({ ...item, cardType: 'emoji' }))
+        ];
+        pool = shuffleArray(allItems).slice(0, pairCount);
+      } else {
+        const theme = THEMES[stageConfig.themeKey];
+        pool = shuffleArray(theme.items)
+          .slice(0, pairCount)
+          .map(item => ({ ...item, cardType: theme.type }));
+      }
+
+      // 각 아이템을 2장씩 복제하여 짝 생성 후 셔플
+      const deck = [];
+      pool.forEach(item => {
+        deck.push({ ...item, uid: `${item.id}_a` });
+        deck.push({ ...item, uid: `${item.id}_b` });
+      });
+
+      return shuffleArray(deck);
+    }
+
+    // 타이머 정지
+    function stopTimer() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+      if (state.previewTimeout) {
+        clearTimeout(state.previewTimeout);
+        state.previewTimeout = null;
+      }
+    }
+
+    // 카운트다운 타이머 시작
+    function startTimer() {
+      stopTimer();
+      state.isPlaying = true;
+      const tickMs = 100;
+
+      state.timerInterval = setInterval(() => {
+        if (!state.isPlaying) return;
+
+        state.timeLeft = Math.max(0, +(state.timeLeft - tickMs / 1000).toFixed(1));
+        updateTimerUI();
+
+        if (state.timeLeft <= 0) {
+          handleTimeOut();
+        }
+      }, tickMs);
+    }
+
+    // 타이머 UI 갱신
+    function updateTimerUI() {
+      els.timerText.textContent = `${state.timeLeft.toFixed(1)}초`;
+      const ratio = state.maxTime > 0 ? (state.timeLeft / state.maxTime) * 100 : 0;
+      els.timerBar.style.width = `${Math.max(0, Math.min(100, ratio))}%`;
+
+      if (state.timeLeft <= 10) {
+        els.timerText.classList.add('timer-urgent');
+        els.timerBar.className = 'h-full rounded-full bg-gradient-to-r from-rose-500 to-red-600 transition-all duration-100';
+      } else if (ratio <= 45) {
+        els.timerText.classList.remove('timer-urgent');
+        els.timerBar.className = 'h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-100';
+      } else {
+        els.timerText.classList.remove('timer-urgent');
+        els.timerBar.className = 'h-full rounded-full bg-gradient-to-r from-emerald-400 via-teal-500 to-indigo-500 transition-all duration-100';
+      }
+    }
+
+    // 대시보드 UI 갱신
+    function updateDashboardUI() {
+      const cfg = STAGES[state.currentStageIdx];
+      const diffStyle = getDifficultyStyle(cfg.difficulty);
+
+      els.stageNumber.textContent = `STAGE ${cfg.stage}`;
+      els.stageTotal.textContent = `/ ${STAGES.length}`;
+      els.difficultyBadge.textContent = cfg.difficulty;
+      els.difficultyBadge.className = `text-[11px] font-extrabold px-2 py-0.5 rounded-full ${diffStyle.bg} ${diffStyle.text}`;
+
+      if (cfg.themeKey === 'mixed') {
+        els.themeLabel.textContent = '🌈 종합 챌린지';
+      } else {
+        const t = THEMES[cfg.themeKey];
+        els.themeLabel.textContent = `${t.icon} ${t.name}`;
+      }
+
+      const totalCards = cfg.cols * cfg.rows;
+      els.tileCountLabel.textContent = `${totalCards}장`;
+      els.pairsLeft.textContent = `${state.totalPairs - state.matchedPairs}쌍`;
+      els.scoreDisplay.textContent = state.score.toLocaleString();
+
+      if (state.combo >= 2) {
+        els.comboBadge.textContent = `${state.combo} 콤보!`;
+        els.comboBadge.classList.remove('hidden');
+      } else {
+        els.comboBadge.classList.add('hidden');
+      }
+    }
+
+    // 콤보 플로팅 토스트 표시
+    function showComboToast(points, comboCount) {
+      const toast = document.createElement('div');
+      toast.className = 'combo-toast text-xs font-black text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full shadow-sm whitespace-nowrap';
+      toast.textContent = comboCount >= 2 ? `+${points}점 (${comboCount}연속!)` : `+${points}점`;
+      els.comboToastAnchor.appendChild(toast);
+      setTimeout(() => toast.remove(), 950);
+    }
+
+    // 스테이지 초기화 및 보드 생성
+    function initStage(stageIdx, keepScore = true) {
+      stopTimer();
+      state.currentStageIdx = stageIdx;
+      if (!keepScore) {
+        state.score = 0;
+      }
+      state.combo = 0;
+      state.flippedCards = [];
+      state.matchedPairs = 0;
+      state.isLocked = true; // 초반 잠깐 카드 미리보기 동안 잠금
+      state.isPlaying = false;
+
+      const cfg = STAGES[stageIdx];
+      state.totalPairs = (cfg.cols * cfg.rows) / 2;
+      state.timeLeft = cfg.timeLimit;
+      state.maxTime = cfg.timeLimit;
+
+      updateDashboardUI();
+      updateTimerUI();
+      renderCards(cfg);
+
+      // 시작 직후 잠깐 모든 카드를 보여주어 기억할 기회 제공 후 뒤집고 카운트다운 시작
+      const allScenes = els.grid.querySelectorAll('.card-scene');
+      allScenes.forEach(el => el.classList.add('flipped'));
+
+      state.previewTimeout = setTimeout(() => {
+        allScenes.forEach(el => el.classList.remove('flipped'));
+        state.isLocked = false;
+        startTimer();
+      }, cfg.previewMs);
+    }
+
+    // 카드 그리드 DOM 렌더링
+    function renderCards(cfg) {
+      const deck = buildDeckForStage(cfg);
+      els.grid.innerHTML = '';
+
+      // 열 개수에 맞춰 그리드 컬럼 및 최대 너비 반응형 조정
+      els.grid.style.gridTemplateColumns = `repeat(${cfg.cols}, minmax(0, 1fr))`;
+      if (cfg.cols <= 4) {
+        els.grid.className = 'grid gap-2.5 sm:gap-3.5 w-full max-w-md mx-auto';
+      } else if (cfg.cols === 5) {
+        els.grid.className = 'grid gap-2 sm:gap-3 w-full max-w-xl mx-auto';
+      } else {
+        els.grid.className = 'grid gap-1.5 sm:gap-2.5 w-full max-w-2xl mx-auto';
+      }
+
+      // 타일 수가 많을 때 이모지/텍스트 크기 조정
+      const isDense = cfg.cols >= 6;
+      const emojiSizeClass = isDense ? 'text-2xl sm:text-4xl' : 'text-3xl sm:text-5xl';
+      const labelSizeClass = isDense ? 'text-[10px] sm:text-xs' : 'text-xs sm:text-sm';
+
+      deck.forEach(cardData => {
+        const scene = document.createElement('div');
+        scene.className = 'card-scene';
+        scene.dataset.matchId = cardData.id;
+        scene.dataset.uid = cardData.uid;
+
+        const inner = document.createElement('div');
+        inner.className = 'card-inner';
+
+        // 카드 뒷면
+        const back = document.createElement('div');
+        back.className = 'card-face card-back';
+        back.innerHTML = `<div class="card-back-pattern">?</div>`;
+
+        // 카드 앞면
+        const front = document.createElement('div');
+        front.className = 'card-face card-front';
+
+        if (cardData.cardType === 'color') {
+          front.innerHTML = `
+            <div class="color-swatch mb-1" style="background-color: ${cardData.color};"></div>
+            <span class="${labelSizeClass} font-extrabold text-slate-700 tracking-tight">${cardData.label}</span>
+          `;
+        } else {
+          front.innerHTML = `
+            <div class="${emojiSizeClass} leading-none mb-1 drop-shadow-sm">${cardData.symbol}</div>
+            <span class="${labelSizeClass} font-bold text-slate-600 tracking-tight">${cardData.label}</span>
+          `;
+        }
+
+        inner.appendChild(back);
+        inner.appendChild(front);
+        scene.appendChild(inner);
+
+        // 클릭/터치 이벤트
+        scene.addEventListener('click', () => handleCardClick(scene));
+        els.grid.appendChild(scene);
+      });
+    }
+
+    // 카드 클릭 처리
+    function handleCardClick(scene) {
+      if (!state.isPlaying || state.isLocked) return;
+      if (scene.classList.contains('flipped') || scene.classList.contains('matched-vanish')) return;
+      if (state.flippedCards.length >= 2) return;
+
+      playTone('flip');
+      scene.classList.add('flipped');
+      state.flippedCards.push(scene);
+
+      if (state.flippedCards.length === 2) {
+        checkMatch();
+      }
+    }
+
+    // 두 카드 일치 여부 판별
+    function checkMatch() {
+      state.isLocked = true;
+      const [first, second] = state.flippedCards;
+      const isMatch = first.dataset.matchId === second.dataset.matchId;
+
+      if (isMatch) {
+        // 짝이 맞았을 때: 초록 테두리 강조 후 타일이 부드럽게 사라짐
+        state.combo += 1;
+        state.matchedPairs += 1;
+        const gained = 100 + (state.combo - 1) * 30;
+        state.score += gained;
+
+        first.classList.add('matched-highlight');
+        second.classList.add('matched-highlight');
+        playTone('match');
+        showComboToast(gained, state.combo);
+        updateDashboardUI();
+
+        setTimeout(() => {
+          first.classList.add('matched-vanish');
+          second.classList.add('matched-vanish');
+          state.flippedCards = [];
+          state.isLocked = false;
+
+          // 모든 타일을 맞췄는지 확인
+          if (state.matchedPairs === state.totalPairs) {
+            handleStageClear();
+          }
+        }, 420);
+      } else {
+        // 짝이 틀렸을 때: 흔들림 피드백 후 다시 뒤집기
+        state.combo = 0;
+        updateDashboardUI();
+        first.classList.add('wrong-shake');
+        second.classList.add('wrong-shake');
+        playTone('wrong');
+
+        setTimeout(() => {
+          first.classList.remove('flipped', 'wrong-shake');
+          second.classList.remove('flipped', 'wrong-shake');
+          state.flippedCards = [];
+          state.isLocked = false;
+        }, 680);
+      }
+    }
+
+    // 스테이지 클리어 처리
+    function handleStageClear() {
+      stopTimer();
+      state.isPlaying = false;
+      playTone('clear');
+
+      const cfg = STAGES[state.currentStageIdx];
+      const timeBonus = Math.round(state.timeLeft * 15);
+      state.score += timeBonus;
+      updateDashboardUI();
+
+      const isFinalStage = state.currentStageIdx === STAGES.length - 1;
+
+      if (isFinalStage) {
+        showModal({
+          icon: '🏆',
+          badge: 'ALL CLEAR · 전 스테이지 정복!',
+          badgeClass: 'bg-indigo-100 text-indigo-700',
+          title: '축하합니다! 모든 난이도 클리어!',
+          desc: '쉬움부터 엄청 어려움까지 모든 카드 짝맞추기에 성공했습니다!',
+          showStats: true,
+          bonus: timeBonus,
+          primaryText: '1단계부터 다시 도전하기',
+          onPrimary: () => {
+            hideModal();
+            initStage(0, false);
+          }
+        });
+      } else {
+        const nextCfg = STAGES[state.currentStageIdx + 1];
+        const nextThemeName = nextCfg.themeKey === 'mixed' ? '종합 챌린지' : THEMES[nextCfg.themeKey].name;
+        const nextDiffStyle = getDifficultyStyle(nextCfg.difficulty);
+
+        showModal({
+          icon: '🎉',
+          badge: `STAGE ${cfg.stage} 클리어!`,
+          badgeClass: 'bg-emerald-100 text-emerald-700',
+          title: '완벽해요! 짝맞추기 성공!',
+          desc: `다음은 <strong>STAGE ${nextCfg.stage} (${nextCfg.difficulty})</strong> · <strong>${nextThemeName}</strong> 테마(${nextCfg.cols * nextCfg.rows}장, 제한시간 ${nextCfg.timeLimit}초)입니다.`,
+          showStats: true,
+          bonus: timeBonus,
+          primaryText: `다음 스테이지 (${nextCfg.difficulty}) →`,
+          onPrimary: () => {
+            hideModal();
+            initStage(state.currentStageIdx + 1, true);
+          }
+        });
+      }
+    }
+
+    // 시간 초과 (게임 오버) 처리
+    function handleTimeOut() {
+      stopTimer();
+      state.isPlaying = false;
+      state.isLocked = true;
+      playTone('gameover');
+
+      const cfg = STAGES[state.currentStageIdx];
+      const remain = state.totalPairs - state.matchedPairs;
+
+      showModal({
+        icon: '⏰',
+        badge: `STAGE ${cfg.stage} · ${cfg.difficulty}`,
+        badgeClass: 'bg-rose-100 text-rose-700',
+        title: '시간 초과! 아쉽네요!',
+        desc: `제한 시간이 모두 지났습니다. (남은 짝: <strong>${remain}쌍</strong>)<br/>다시 한 번 도전해 보세요!`,
+        showStats: true,
+        bonus: 0,
+        primaryText: '이 스테이지 다시 도전',
+        onPrimary: () => {
+          hideModal();
+          initStage(state.currentStageIdx, true);
+        },
+        secondaryText: '1단계부터 처음부터',
+        onSecondary: () => {
+          hideModal();
+          initStage(0, false);
+        }
+      });
+    }
+
+    // 모달 표시 헬퍼
+    function showModal({
+      icon,
+      badge,
+      badgeClass = 'bg-indigo-100 text-indigo-700',
+      title,
+      desc,
+      showStats = false,
+      bonus = 0,
+      showStageList = false,
+      primaryText = '확인',
+      onPrimary = null,
+      secondaryText = null,
+      onSecondary = null
+    }) {
+      els.modalIcon.textContent = icon;
+      els.modalBadge.textContent = badge;
+      els.modalBadge.className = `inline-block px-3 py-1 rounded-full text-xs font-extrabold mb-2 ${badgeClass}`;
+      els.modalTitle.textContent = title;
+      els.modalDesc.innerHTML = desc;
+
+      if (showStats) {
+        els.modalStats.classList.remove('hidden');
+        els.statTime.textContent = `${state.timeLeft.toFixed(1)}초`;
+        els.statBonus.textContent = `+${bonus.toLocaleString()}점`;
+        els.statTotalScore.textContent = `${state.score.toLocaleString()}점`;
+      } else {
+        els.modalStats.classList.add('hidden');
+      }
+
+      if (showStageList) {
+        renderStageSelectorList();
+        els.stageListContainer.classList.remove('hidden');
+      } else {
+        els.stageListContainer.classList.add('hidden');
+      }
+
+      els.modalPrimaryBtn.textContent = primaryText;
+      els.modalPrimaryBtn.onclick = () => {
+        if (onPrimary) onPrimary();
+      };
+
+      if (secondaryText) {
+        els.modalSecondaryBtn.textContent = secondaryText;
+        els.modalSecondaryBtn.classList.remove('hidden');
+        els.modalSecondaryBtn.onclick = () => {
+          if (onSecondary) onSecondary();
+        };
+      } else {
+        els.modalSecondaryBtn.classList.add('hidden');
+      }
+
+      els.modalOverlay.classList.remove('hidden');
+    }
+
+    function hideModal() {
+      els.modalOverlay.classList.add('hidden');
+    }
+
+    // 스테이지 빠른 선택 그리드 렌더링
+    function renderStageSelectorList() {
+      els.stageListContainer.innerHTML = '';
+      STAGES.forEach((cfg, idx) => {
+        const diffStyle = getDifficultyStyle(cfg.difficulty);
+        const themeName = cfg.themeKey === 'mixed' ? '종합' : THEMES[cfg.themeKey].name;
+        const themeIcon = cfg.themeKey === 'mixed' ? '🌈' : THEMES[cfg.themeKey].icon;
+        const isCurrent = idx === state.currentStageIdx;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `p-2.5 rounded-2xl border text-left transition active:scale-95 ${
+          isCurrent
+            ? 'border-indigo-500 bg-indigo-50/70 ring-2 ring-indigo-200'
+            : 'border-slate-200 bg-slate-50 hover:bg-white hover:border-indigo-300'
+        }`;
+        btn.innerHTML = `
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-black text-slate-800">ST.${cfg.stage}</span>
+            <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full ${diffStyle.bg} ${diffStyle.text}">
+              ${cfg.difficulty}
+            </span>
+          </div>
+          <div class="text-xs font-bold text-slate-700">${themeIcon} ${themeName}</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">${cfg.cols * cfg.rows}장 · ${cfg.timeLimit}초</div>
+        `;
+        btn.addEventListener('click', () => {
+          hideModal();
+          initStage(idx, false);
+        });
+        els.stageListContainer.appendChild(btn);
+      });
+    }
+
+    // 상단 버튼 이벤트 바인딩
+    els.btnRestart.addEventListener('click', () => {
+      initStage(state.currentStageIdx, true);
+    });
+
+    els.btnStageSelect.addEventListener('click', () => {
+      const wasPlaying = state.isPlaying;
+      stopTimer();
+      state.isPlaying = false;
+
+      showModal({
+        icon: '🗺️',
+        badge: '스테이지 선택',
+        badgeClass: 'bg-indigo-100 text-indigo-700',
+        title: '원하는 난이도를 선택하세요',
+        desc: '쉬움(1~3) → 어려움(4~6) → 엄청 어려움(7~9) 순으로 난이도가 높아집니다.',
+        showStageList: true,
+        primaryText: wasPlaying ? '계속 플레이하기' : '현재 스테이지 시작',
+        onPrimary: () => {
+          hideModal();
+          if (wasPlaying && state.timeLeft > 0) {
+            startTimer();
+          } else {
+            initStage(state.currentStageIdx, true);
+          }
+        }
+      });
+    });
+
+    // 초기 시작 화면 모달 설정
+    window.addEventListener('DOMContentLoaded', () => {
+      updateDashboardUI();
+      showModal({
+        icon: '🧠',
+        badge: 'STAGE 1 · 쉬움부터 시작',
+        badgeClass: 'bg-emerald-100 text-emerald-700',
+        title: '메모리 카드 짝맞추기',
+        desc: '카드를 클릭해 뒤집고 같은 <strong>과일, 색깔, 물건, 자동차</strong>를 맞추세요!<br/>스테이지가 올라갈수록 타일이 늘어나고 제한 시간이 줄어듭니다.',
+        primaryText: '1단계 (쉬움) 시작하기',
+        onPrimary: () => {
+          hideModal();
+          initStage(0, false);
+        }
+      });
+    });
+  </script>
+</body>
+</html>

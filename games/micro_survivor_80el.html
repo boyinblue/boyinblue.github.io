@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MICRO SURVIVOR: 80EL - 8BitDo 전용 아케이드 슈터</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* 레트로 아케이드 및 8BitDo 80EL 전용 스타일 */
+        :root {
+            --sfc-gray: #d1d5db;
+            --sfc-dark: #374151;
+            --btn-a: #ef4444; /* 빨강 */
+            --btn-b: #eab308; /* 노랑 */
+            --btn-x: #3b82f6; /* 파랑 */
+            --btn-y: #22c55e; /* 초록 */
+            --neon-cyan: #06b6d4;
+            --neon-pink: #ec4899;
+        }
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #090d16;
+            color: #f8fafc;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        .pixel-font {
+            font-family: 'Press Start 2P', 'Noto Sans KR', monospace;
+        }
+
+        /* CRT 스캔라인 효과 */
+        .crt-overlay {
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.22) 50%
+            ), linear-gradient(
+                90deg,
+                rgba(255, 0, 0, 0.03),
+                rgba(0, 255, 0, 0.01),
+                rgba(0, 0, 255, 0.03)
+            );
+            background-size: 100% 3px, 6px 100%;
+            pointer-events: none;
+        }
+
+        /* 8BitDo 80EL 미니 패드 버튼 활성 애니메이션 */
+        .pad-btn {
+            transition: transform 0.05s ease, box-shadow 0.05s ease, filter 0.05s ease;
+        }
+        .pad-btn.active {
+            transform: scale(0.9) translateY(2px);
+            filter: brightness(1.4);
+            box-shadow: 0 0 12px currentColor;
+        }
+
+        /* 펄스 애니메이션 */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .float-anim {
+            animation: floatSlow 2.5s ease-in-out infinite;
+        }
+
+        /* 커스텀 스크롤바 숨김 */
+        ::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+</head>
+<body class="w-screen h-screen flex flex-col justify-between items-center bg-slate-950 p-2 sm:p-3">
+
+    <!-- 상단 상태 표시줄 (HUD) -->
+    <header class="w-full max-w-5xl flex flex-wrap items-center justify-between gap-2 bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 shadow-lg z-20">
+        <!-- 타이틀 및 웨이브 -->
+        <div class="flex items-center gap-3">
+            <div class="flex items-center gap-1.5 bg-indigo-950 border border-indigo-500/50 px-2.5 py-1 rounded-lg">
+                <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+                <span class="pixel-font text-[10px] sm:text-xs text-cyan-300 tracking-wider">80EL MODE</span>
+            </div>
+            <div>
+                <div class="text-xs sm:text-sm font-black text-white tracking-tight flex items-center gap-2">
+                    <span>WAVE <span id="hud-wave" class="text-amber-400 text-base">1</span></span>
+                    <span class="text-slate-600">|</span>
+                    <span class="text-slate-300 font-mono text-xs" id="hud-time">00:00</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 체력 및 경험치 바 -->
+        <div class="flex-1 max-w-md mx-2 flex flex-col gap-1.5">
+            <!-- HP 바 -->
+            <div class="flex items-center gap-2">
+                <span class="text-[11px] font-bold text-rose-400 w-8">HP</span>
+                <div class="flex-1 h-2.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+                    <div id="hud-hp-bar" class="h-full bg-gradient-to-r from-rose-600 to-rose-400 transition-all duration-150" style="width: 100%;"></div>
+                </div>
+                <span id="hud-hp-text" class="text-[11px] font-mono text-slate-300 w-14 text-right">100/100</span>
+            </div>
+            <!-- EXP 바 -->
+            <div class="flex items-center gap-2">
+                <span class="text-[11px] font-bold text-cyan-400 w-8">LV.<span id="hud-lv">1</span></span>
+                <div class="flex-1 h-2 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+                    <div id="hud-exp-bar" class="h-full bg-gradient-to-r from-cyan-500 to-emerald-400 transition-all duration-150" style="width: 0%;"></div>
+                </div>
+                <span id="hud-score" class="text-[11px] font-mono text-amber-300 w-14 text-right">0</span>
+            </div>
+        </div>
+
+        <!-- 무기 모드 & 스킬 쿨다운 상태 -->
+        <div class="flex items-center gap-2">
+            <!-- 현재 무기 [L:K / R:M] -->
+            <div class="bg-slate-800/90 border border-slate-600 rounded-lg px-2.5 py-1 text-center">
+                <div class="text-[9px] text-slate-400 font-bold">무기 [L:K / R:M]</div>
+                <div id="hud-weapon" class="text-xs font-black text-emerald-400">펄스 블래스터</div>
+            </div>
+            <!-- 대시 [L2:L] -->
+            <div class="bg-slate-800/90 border border-slate-600 rounded-lg px-2 py-1 text-center min-w-[54px]">
+                <div class="text-[9px] text-slate-400 font-bold">대시[L2:L]</div>
+                <div id="hud-dash" class="text-xs font-black text-cyan-300">READY</div>
+            </div>
+            <!-- EMP 폭탄 [R2:R] -->
+            <div class="bg-slate-800/90 border border-slate-600 rounded-lg px-2 py-1 text-center min-w-[54px]">
+                <div class="text-[9px] text-slate-400 font-bold">EMP[R2:R]</div>
+                <div id="hud-bomb" class="text-xs font-black text-amber-400">x2</div>
+            </div>
+            <!-- 사운드 & 일시정지 [MENU:S] -->
+            <button id="btn-sound-toggle" class="p-2 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-lg text-xs" title="사운드 켜기/끄기 [-:N]">
+                🔊
+            </button>
+            <button id="btn-pause-toggle" class="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-lg text-[11px] font-bold text-slate-200" title="일시정지 [MENU:S]">
+                [S] 메뉴
+            </button>
+        </div>
+    </header>
+
+    <!-- 중앙 게임 캔버스 컨테이너 -->
+    <main class="relative flex-1 w-full max-w-5xl my-2 rounded-2xl overflow-hidden border-2 border-slate-700/90 shadow-[0_0_40px_rgba(6,182,212,0.12)] bg-slate-950 flex items-center justify-center">
+        <canvas id="gameCanvas" class="w-full h-full block"></canvas>
+        
+        <!-- CRT 스캔라인 오버레이 -->
+        <div class="crt-overlay absolute inset-0 z-10"></div>
+
+        <!-- 콤보 플로팅 표시 -->
+        <div id="combo-display" class="absolute top-4 right-5 pointer-events-none opacity-0 transition-opacity duration-200 text-right z-10">
+            <div class="pixel-font text-xl sm:text-2xl text-amber-400 drop-shadow-[0_2px_8px_rgba(245,158,11,0.8)]"><span id="combo-count">0</span> HIT</div>
+            <div class="text-[11px] font-bold text-amber-200">SCORE x<span id="combo-mult">1.0</span></div>
+        </div>
+
+        <!-- 보스 경고 배너 -->
+        <div id="boss-banner" class="hidden absolute top-14 left-1/2 -translate-x-1/2 bg-rose-950/90 border-2 border-rose-500 px-6 py-2 rounded-xl text-center z-20 animate-bounce">
+            <div class="pixel-font text-xs sm:text-sm text-rose-400">WARNING!!</div>
+            <div class="text-sm sm:text-base font-black text-white mt-0.5">거대 코어 가디언 출현!</div>
+        </div>
+
+        <!-- 1. 시작 타이틀 화면 오버레이 -->
+        <div id="screen-title" class="absolute inset-0 bg-slate-950/88 backdrop-blur-sm z-30 flex flex-col items-center justify-center p-4 text-center">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 text-xs font-bold mb-3">
+                <span>🎮 8BitDo Micro (80EL) 커스텀 키매핑 완벽 지원</span>
+            </div>
+            <h1 class="pixel-font text-2xl sm:text-4xl md:text-5xl text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-indigo-300 to-pink-400 drop-shadow-[0_4px_20px_rgba(6,182,212,0.5)] leading-tight mb-2 float-anim">
+                MICRO SURVIVOR<br><span class="text-amber-400 text-xl sm:text-3xl">: 80EL EDITION</span>
+            </h1>
+            <p class="text-slate-300 text-xs sm:text-sm max-w-lg mb-5 leading-relaxed">
+                아날로그 스틱이 없는 초소형 패드에 최적화된 <b>전방위 트윈스틱 로그라이크 슈터!</b><br>
+                십자키로 이동하고 우측 ABXY 4버튼으로 전방위 즉시 사격하세요.
+            </p>
+
+            <!-- 80EL 키 매핑 가이드 카드 -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full max-w-2xl bg-slate-900/90 border border-slate-700 p-3 rounded-xl mb-6 text-left text-xs">
+                <div class="bg-slate-800/80 p-2 rounded-lg border border-slate-700/70">
+                    <div class="text-cyan-400 font-bold mb-1">🕹️ 8방향 이동</div>
+                    <div class="text-slate-300 font-mono">위:<b class="text-white">C</b> 아래:<b class="text-white">D</b></div>
+                    <div class="text-slate-300 font-mono">좌:<b class="text-white">E</b> 우:<b class="text-white">F</b></div>
+                </div>
+                <div class="bg-slate-800/80 p-2 rounded-lg border border-slate-700/70">
+                    <div class="text-rose-400 font-bold mb-1">🎯 4방향 사격 (ABXY)</div>
+                    <div class="text-slate-300 font-mono">위:<b class="text-green-400">Y(I)</b> 아래:<b class="text-yellow-400">B(J)</b></div>
+                    <div class="text-slate-300 font-mono">좌:<b class="text-blue-400">X(H)</b> 우:<b class="text-red-400">A(G)</b></div>
+                </div>
+                <div class="bg-slate-800/80 p-2 rounded-lg border border-slate-700/70">
+                    <div class="text-amber-400 font-bold mb-1">⚡ 숄더 특수액션</div>
+                    <div class="text-slate-300 font-mono">무기변경: <b class="text-white">L(K)/R(M)</b></div>
+                    <div class="text-slate-300 font-mono">대시:<b class="text-cyan-300">L2(L)</b> 폭탄:<b class="text-rose-300">R2(R)</b></div>
+                </div>
+                <div class="bg-slate-800/80 p-2 rounded-lg border border-slate-700/70">
+                    <div class="text-emerald-400 font-bold mb-1">⚙️ 시스템 조작</div>
+                    <div class="text-slate-300 font-mono">확인/선택: <b class="text-red-400">A(G)</b></div>
+                    <div class="text-slate-300 font-mono">메뉴/일시정지: <b class="text-white">S</b></div>
+                </div>
+            </div>
+
+            <button id="btn-start-game" class="px-8 py-3.5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-black rounded-xl text-sm sm:text-base shadow-[0_0_25px_rgba(6,182,212,0.6)] transform transition active:scale-95 flex items-center gap-2 cursor-pointer">
+                <span>게임 시작</span>
+                <span class="px-2 py-0.5 bg-black/30 rounded text-xs font-mono text-amber-300">[A:G] 또는 [+:O]</span>
+            </button>
+        </div>
+
+        <!-- 2. 레벨업 업그레이드 선택 모달 -->
+        <div id="screen-levelup" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-md z-30 flex flex-col items-center justify-center p-4">
+            <div class="text-center mb-4">
+                <span class="px-3 py-1 bg-amber-500/20 border border-amber-400 text-amber-300 rounded-full text-xs font-bold">LEVEL UP!</span>
+                <h2 class="text-xl sm:text-2xl font-black text-white mt-2">강화 모듈을 선택하세요</h2>
+                <p class="text-xs text-slate-400 mt-1">이동 [<span class="text-white font-bold">E / F</span> 또는 <span class="text-white font-bold">C / D</span>] · 확정 [<span class="text-rose-400 font-bold">A : G</span>]</p>
+            </div>
+            
+            <div id="upgrade-cards" class="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full max-w-3xl">
+                <!-- 자바스크립트로 카드 3장 동적 생성 -->
+            </div>
+        </div>
+
+        <!-- 3. 일시정지 & 키 테스트 메뉴 모달 [S] -->
+        <div id="screen-pause" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-md z-30 flex flex-col items-center justify-center p-4 text-center">
+            <h2 class="pixel-font text-2xl text-cyan-400 mb-2">SYSTEM PAUSED</h2>
+            <p class="text-xs text-slate-300 mb-5">하단 컨트롤러 뷰어에서 8BitDo 80EL의 모든 버튼 입력을 실시간으로 테스트할 수 있습니다.</p>
+            
+            <div class="flex flex-col sm:flex-row gap-3">
+                <button id="btn-resume" class="px-6 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-sm shadow-lg cursor-pointer">
+                    계속하기 [A:G / MENU:S]
+                </button>
+                <button id="btn-restart-pause" class="px-6 py-3 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded-xl text-sm shadow-lg cursor-pointer">
+                    처음부터 다시하기 [X:H]
+                </button>
+            </div>
+        </div>
+
+        <!-- 4. 게임 오버 화면 모달 -->
+        <div id="screen-gameover" class="hidden absolute inset-0 bg-slate-950/90 backdrop-blur-md z-30 flex flex-col items-center justify-center p-4 text-center">
+            <div class="pixel-font text-3xl sm:text-4xl text-rose-500 mb-2 drop-shadow-[0_0_15px_rgba(244,63,94,0.7)]">GAME OVER</div>
+            <p class="text-slate-300 text-sm mb-5">기체가 파괴되었습니다. 80EL의 한계에 다시 도전하세요!</p>
+            
+            <div class="bg-slate-900 border border-slate-700 rounded-2xl p-4 w-full max-w-md mb-6 grid grid-cols-2 gap-3 text-left">
+                <div>
+                    <div class="text-[11px] text-slate-400">최종 점수</div>
+                    <div id="over-score" class="text-lg font-black text-amber-400 font-mono">0</div>
+                </div>
+                <div>
+                    <div class="text-[11px] text-slate-400">도달 웨이브 / 레벨</div>
+                    <div class="text-lg font-black text-cyan-400 font-mono">W<span id="over-wave">1</span> / LV.<span id="over-lv">1</span></div>
+                </div>
+                <div>
+                    <div class="text-[11px] text-slate-400">처치한 적</div>
+                    <div id="over-kills" class="text-base font-bold text-white font-mono">0</div>
+                </div>
+                <div>
+                    <div class="text-[11px] text-slate-400">최대 콤보</div>
+                    <div id="over-combo" class="text-base font-bold text-emerald-400 font-mono">0 HIT</div>
+                </div>
+            </div>
+
+            <button id="btn-retry" class="px-8 py-3.5 bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-400 hover:to-amber-400 text-white font-black rounded-xl text-sm sm:text-base shadow-lg cursor-pointer">
+                다시 플레이 [A:G]
+            </button>
+        </div>
+    </main>
+
+    <!-- 하단 8BitDo Micro (80EL) 실시간 입력 시각화 컨트롤러 HUD -->
+    <footer class="w-full max-w-5xl bg-slate-900/95 border border-slate-700/90 rounded-2xl px-3 py-2 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-2 z-20">
+        
+        <!-- 좌측: 숄더 버튼 상태 (L, L2) + 십자키 (C, D, E, F) -->
+        <div class="flex items-center gap-3">
+            <!-- L / L2 -->
+            <div class="flex flex-col gap-1">
+                <div id="vis-l2" data-key="l" class="pad-btn px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-[10px] font-mono text-cyan-300 text-center cursor-pointer">
+                    L2:L <span class="text-[9px] text-slate-400">(대시)</span>
+                </div>
+                <div id="vis-l" data-key="k" class="pad-btn px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-[10px] font-mono text-slate-200 text-center cursor-pointer">
+                    L:K <span class="text-[9px] text-slate-400">(이전무기)</span>
+                </div>
+            </div>
+
+            <!-- 십자키 (D-Pad: C, D, E, F) -->
+            <div class="grid grid-cols-3 gap-1 w-24 h-16 items-center justify-items-center bg-slate-950/70 p-1 rounded-xl border border-slate-800">
+                <div></div>
+                <div id="vis-up" data-key="c" class="pad-btn w-7 h-5 rounded bg-slate-700 border border-slate-500 flex items-center justify-center text-[10px] font-black text-white cursor-pointer">C</div>
+                <div></div>
+                <div id="vis-left" data-key="e" class="pad-btn w-7 h-5 rounded bg-slate-700 border border-slate-500 flex items-center justify-center text-[10px] font-black text-white cursor-pointer">E</div>
+                <div class="w-3 h-3 rounded-full bg-slate-800"></div>
+                <div id="vis-right" data-key="f" class="pad-btn w-7 h-5 rounded bg-slate-700 border border-slate-500 flex items-center justify-center text-[10px] font-black text-white cursor-pointer">F</div>
+                <div></div>
+                <div id="vis-down" data-key="d" class="pad-btn w-7 h-5 rounded bg-slate-700 border border-slate-500 flex items-center justify-center text-[10px] font-black text-white cursor-pointer">D</div>
+                <div></div>
+            </div>
+        </div>
+
+        <!-- 중앙: 시스템 버튼 (-:N, +:O, MENU:S) 및 실시간 입력 모니터 -->
+        <div class="flex flex-col items-center justify-center gap-1">
+            <div class="flex items-center gap-2">
+                <div id="vis-minus" data-key="n" class="pad-btn px-2 py-0.5 rounded-full bg-slate-800 border border-slate-600 text-[10px] font-mono text-slate-300 cursor-pointer">
+                    -:N
+                </div>
+                <div id="vis-menu" data-key="s" class="pad-btn px-2.5 py-0.5 rounded-full bg-indigo-950 border border-indigo-500/60 text-[10px] font-mono text-indigo-300 font-bold cursor-pointer">
+                    MENU:S
+                </div>
+                <div id="vis-plus" data-key="o" class="pad-btn px-2 py-0.5 rounded-full bg-slate-800 border border-slate-600 text-[10px] font-mono text-slate-300 cursor-pointer">
+                    +:O
+                </div>
+            </div>
+            <div class="text-[10px] text-slate-400 font-mono">
+                마지막 입력 키: <span id="last-key-display" class="text-cyan-400 font-bold">NONE</span>
+            </div>
+        </div>
+
+        <!-- 우측: ABXY 4버튼 (I, J, H, G) + 숄더 버튼 (R, R2) -->
+        <div class="flex items-center gap-3">
+            <!-- ABXY 다이아몬드 배열 (위:Y/I, 아래:B/J, 좌:X/H, 우:A/G) -->
+            <div class="grid grid-cols-3 gap-1 w-24 h-16 items-center justify-items-center bg-slate-950/70 p-1 rounded-xl border border-slate-800">
+                <div></div>
+                <div id="vis-y" data-key="i" class="pad-btn w-7 h-5 rounded-full bg-emerald-600 border border-emerald-300 flex items-center justify-center text-[9px] font-black text-white cursor-pointer" title="위쪽 사격 (Y:I)">Y:I</div>
+                <div></div>
+                <div id="vis-x" data-key="h" class="pad-btn w-7 h-5 rounded-full bg-blue-600 border border-blue-300 flex items-center justify-center text-[9px] font-black text-white cursor-pointer" title="왼쪽 사격 (X:H)">X:H</div>
+                <div class="text-[8px] text-slate-500 font-bold">SHOT</div>
+                <div id="vis-a" data-key="g" class="pad-btn w-7 h-5 rounded-full bg-rose-600 border border-rose-300 flex items-center justify-center text-[9px] font-black text-white cursor-pointer" title="오른쪽 사격 / 확인 (A:G)">A:G</div>
+                <div></div>
+                <div id="vis-b" data-key="j" class="pad-btn w-7 h-5 rounded-full bg-amber-500 border border-amber-200 flex items-center justify-center text-[9px] font-black text-slate-950 cursor-pointer" title="아래쪽 사격 (B:J)">B:J</div>
+                <div></div>
+            </div>
+
+            <!-- R / R2 -->
+            <div class="flex flex-col gap-1">
+                <div id="vis-r2" data-key="r" class="pad-btn px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-[10px] font-mono text-amber-300 text-center cursor-pointer">
+                    R2:R <span class="text-[9px] text-slate-400">(EMP)</span>
+                </div>
+                <div id="vis-r" data-key="m" class="pad-btn px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-[10px] font-mono text-slate-200 text-center cursor-pointer">
+                    R:M <span class="text-[9px] text-slate-400">(다음무기)</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        /**
+         * ============================================================================
+         * MICRO SURVIVOR: 80EL - 8BitDo Micro 커스텀 매핑 전용 2D 아케이드 로그라이크
+         * ============================================================================
+         * [8BitDo 80EL 매핑 테이블]
+         * - 위쪽: c | 아래쪽: d | 왼쪽: e | 오른쪽: f
+         * - A: g (우측 사격 / UI 확인)
+         * - B: j (하단 사격 / UI 취소)
+         * - X: h (좌측 사격 / 재시작)
+         * - Y: i (상단 사격)
+         * - L: k (이전 무기 전환) | L2: l (긴급 대시 회피)
+         * - R: m (다음 무기 전환) | R2: r (광역 EMP 폭탄)
+         * - -: n (음소거 토글) | +: o (게임 시작/확인) | 메뉴: s (일시정지/메뉴)
+         */
+
+        // --- 1. Web Audio API 레트로 신시사이저 사운드 엔진 ---
+        class RetroSound {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                document.getElementById('btn-sound-toggle').textContent = this.muted ? '🔇' : '🔊';
+                return this.muted;
+            }
+
+            playTone(freq, endFreq, duration, type = 'square', volume = 0.1) {
+                if (this.muted) return;
+                try {
+                    this.init();
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                    if (endFreq) {
+                        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), this.ctx.currentTime + duration);
+                    }
+                    gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + duration);
+                } catch (e) {
+                    // 오디오 컨텍스트 제한 예외 무시
+                }
+            }
+
+            shoot(weaponIdx) {
+                if (weaponIdx === 0) this.playTone(620, 180, 0.08, 'square', 0.06);
+                else if (weaponIdx === 1) this.playTone(320, 90, 0.14, 'sawtooth', 0.08);
+                else this.playTone(980, 420, 0.07, 'triangle', 0.08);
+            }
+
+            hit() {
+                this.playTone(180, 60, 0.06, 'sawtooth', 0.05);
+            }
+
+            kill() {
+                this.playTone(260, 45, 0.16, 'square', 0.09);
+            }
+
+            gem() {
+                this.playTone(880, 1320, 0.07, 'sine', 0.06);
+            }
+
+            dash() {
+                this.playTone(220, 680, 0.15, 'triangle', 0.1);
+            }
+
+            bomb() {
+                this.playTone(140, 28, 0.55, 'sawtooth', 0.18);
+            }
+
+            levelUp() {
+                if (this.muted) return;
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((n, idx) => {
+                    setTimeout(() => this.playTone(n, n * 1.05, 0.14, 'square', 0.09), idx * 75);
+                });
+            }
+
+            hurt() {
+                this.playTone(150, 50, 0.25, 'sawtooth', 0.15);
+            }
+        }
+
+        const sound = new RetroSound();
+
+        // --- 2. 게임 상태 및 전역 변수 설정 ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // 논리 해상도 (반응형 스케일링)
+        let width = 960;
+        let height = 540;
+
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+            width = canvas.width;
+            height = canvas.height;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // 게임 진행 상태: 'TITLE' | 'PLAYING' | 'LEVELUP' | 'PAUSED' | 'GAMEOVER'
+        let gameState = 'TITLE';
+        let lastTimestamp = 0;
+        let gameTime = 0;
+        let screenShake = 0;
+
+        // 입력 키 상태 저장
+        const keysDown = new Set();
+
+        // 8BitDo 80EL 매핑 정의
+        const KEY_MAP = {
+            UP: ['c', 'arrowup'],
+            DOWN: ['d', 'arrowdown'],
+            LEFT: ['e', 'arrowleft'],
+            RIGHT: ['f', 'arrowright'],
+            SHOOT_RIGHT: ['g'],          // A (우측 사격)
+            SHOOT_DOWN: ['j'],           // B (하단 사격)
+            SHOOT_LEFT: ['h'],           // X (좌측 사격)
+            SHOOT_UP: ['i'],             // Y (상단 사격)
+            WEAPON_PREV: ['k', 'q'],     // L
+            DASH: ['l', 'shift'],        // L2
+            WEAPON_NEXT: ['m', 'w'],     // R
+            BOMB: ['r', ' '],            // R2
+            MUTE: ['n'],                 // -
+            START: ['o', 'enter'],       // +
+            MENU: ['s', 'escape']        // 메뉴
+        };
+
+        // 무기 목록
+        const WEAPONS = [
+            {
+                id: 'pulse',
+                name: '펄스 블래스터',
+                color: '#38bdf8',
+                cooldown: 0.16,
+                speed: 680,
+                damage: 18,
+                spread: 0,
+                count: 1,
+                pierce: 0,
+                size: 5
+            },
+            {
+                id: 'scatter',
+                name: '와이드 샷건',
+                color: '#fbbf24',
+                cooldown: 0.36,
+                speed: 560,
+                damage: 14,
+                spread: 0.24,
+                count: 3,
+                pierce: 0,
+                size: 5
+            },
+            {
+                id: 'rail',
+                name: '피어싱 레일건',
+                color: '#f472b6',
+                cooldown: 0.32,
+                speed: 880,
+                damage: 28,
+                spread: 0,
+                count: 1,
+                pierce: 2,
+                size: 6
+            }
+        ];
+
+        // 플레이어 객체
+        const player = {
+            x: 480,
+            y: 270,
+            radius: 15,
+            speed: 250,
+            hp: 100,
+            maxHp: 100,
+            exp: 0,
+            nextExp: 50,
+            level: 1,
+            weaponIdx: 0,
+            fireTimer: 0,
+            dashTimer: 0,
+            dashCooldown: 0,
+            dashMaxCooldown: 2.2,
+            dashDirX: 0,
+            dashDirY: 0,
+            invulnTimer: 0,
+            bombs: 2,
+            // 업그레이드 보너스 스탯
+            dmgMult: 1.0,
+            fireRateMult: 1.0,
+            projSpeedMult: 1.0,
+            extraProj: 0,
+            magnetRadius: 95,
+            orbitals: 0,
+            orbitalAngle: 0
+        };
+
+        // 게임 통계
+        let stats = {
+            score: 0,
+            wave: 1,
+            kills: 0,
+            combo: 0,
+            comboTimer: 0,
+            maxCombo: 0
+        };
+
+        // 엔티티 배열
+        let bullets = [];
+        let enemyBullets = [];
+        let enemies = [];
+        let gems = [];
+        let particles = [];
+        let floatingTexts = [];
+        let empWaves = [];
+
+        // 스폰 타이머
+        let spawnTimer = 0;
+        let bossSpawnedWave = 0;
+
+        // 레벨업 선택지 상태
+        let currentUpgrades = [];
+        let selectedUpgradeIdx = 0;
+
+        // 업그레이드 풀
+        const UPGRADE_POOL = [
+            { id: 'atk', title: '플라즈마 증폭기', desc: '모든 무기의 공격력이 +25% 증가합니다.', icon: '🔥', color: 'border-rose-500', apply: () => { player.dmgMult += 0.25; } },
+            { id: 'spd', title: '오버클럭 코어', desc: '연사 속도가 +20% 빨라집니다.', icon: '⚡', color: 'border-amber-400', apply: () => { player.fireRateMult += 0.20; } },
+            { id: 'multi', title: '멀티 배럴 모듈', desc: '발사체 개수가 +1개 추가됩니다.', icon: '🔱', color: 'border-cyan-400', apply: () => { player.extraProj += 1; } },
+            { id: 'move', title: '경량 부스터', desc: '이동 속도 +15% 및 대시 쿨타임 감소.', icon: '👟', color: 'border-emerald-400', apply: () => { player.speed *= 1.15; player.dashMaxCooldown = Math.max(0.9, player.dashMaxCooldown * 0.82); } },
+            { id: 'orbit', title: '방어 위성 드론', desc: '주변을 회전하며 적을 타격하는 드론 +1기.', icon: '🛰️', color: 'border-indigo-400', apply: () => { player.orbitals += 1; } },
+            { id: 'heal', title: '나노 수리 킷', desc: '최대 체력 +25 증가 및 체력 50 즉시 회복.', icon: '💚', color: 'border-green-400', apply: () => { player.maxHp += 25; player.hp = Math.min(player.maxHp, player.hp + 50); } },
+            { id: 'emp', title: 'EMP 탄약 보급', desc: '광역 EMP 폭탄 [R2:R] +2개 및 자석 범위 증가.', icon: '💣', color: 'border-purple-400', apply: () => { player.bombs += 2; player.magnetRadius += 45; } }
+        ];
+
+        // --- 3. 8BitDo 80EL 키보드 입력 및 시각화 핸들러 ---
+        function isActionPressed(actionKey) {
+            const mapped = KEY_MAP[actionKey] || [];
+            return mapped.some(k => keysDown.has(k));
+        }
+
+        function updatePadVisualizer(rawKey, isDown) {
+            const k = rawKey.toLowerCase();
+            if (isDown) {
+                document.getElementById('last-key-display').textContent = k.toUpperCase();
+            }
+            const visEl = document.querySelector(`[data-key="${k}"]`);
+            if (visEl) {
+                if (isDown) visEl.classList.add('active');
+                else visEl.classList.remove('active');
+            }
+        }
+
+        // 하단 미니 패드 터치/클릭 테스트 지원
+        document.querySelectorAll('[data-key]').forEach(el => {
+            const k = el.getAttribute('data-key');
+            el.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                handleKeyDown({ key: k, preventDefault: () => {} });
+            });
+            el.addEventListener('pointerup', (e) => {
+                e.preventDefault();
+                handleKeyUp({ key: k });
+            });
+            el.addEventListener('pointerleave', () => {
+                handleKeyUp({ key: k });
+            });
+        });
+
+        function handleKeyDown(e) {
+            const k = e.key.toLowerCase();
+            
+            // 브라우저 기본 스크롤/스페이스 동작 방지
+            if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+                e.preventDefault();
+            }
+
+            const isRepeat = keysDown.has(k);
+            keysDown.add(k);
+            updatePadVisualizer(k, true);
+
+            if (isRepeat) return;
+
+            // 전역 음소거 [-:N]
+            if (KEY_MAP.MUTE.includes(k)) {
+                sound.toggleMute();
+                return;
+            }
+
+            // 상태별 단발성 입력 처리
+            if (gameState === 'TITLE') {
+                if (KEY_MAP.SHOOT_RIGHT.includes(k) || KEY_MAP.START.includes(k)) {
+                    startGame();
+                }
+            } else if (gameState === 'PLAYING') {
+                // 일시정지/메뉴 [MENU:S]
+                if (KEY_MAP.MENU.includes(k)) {
+                    pauseGame();
+                    return;
+                }
+                // 무기 이전 전환 [L:K]
+                if (KEY_MAP.WEAPON_PREV.includes(k)) {
+                    switchWeapon(-1);
+                }
+                // 무기 다음 전환 [R:M]
+                if (KEY_MAP.WEAPON_NEXT.includes(k)) {
+                    switchWeapon(1);
+                }
+                // 대시 [L2:L]
+                if (KEY_MAP.DASH.includes(k)) {
+                    triggerDash();
+                }
+                // 광역 EMP 폭탄 [R2:R]
+                if (KEY_MAP.BOMB.includes(k)) {
+                    triggerBomb();
+                }
+            } else if (gameState === 'LEVELUP') {
+                // 좌/상 이동 (E 또는 C)
+                if (KEY_MAP.LEFT.includes(k) || KEY_MAP.UP.includes(k)) {
+                    selectedUpgradeIdx = (selectedUpgradeIdx + 2) % 3;
+                    renderUpgradeCards();
+                    sound.playTone(440, 520, 0.05, 'sine', 0.06);
+                }
+                // 우/하 이동 (F 또는 D)
+                if (KEY_MAP.RIGHT.includes(k) || KEY_MAP.DOWN.includes(k)) {
+                    selectedUpgradeIdx = (selectedUpgradeIdx + 1) % 3;
+                    renderUpgradeCards();
+                    sound.playTone(440, 520, 0.05, 'sine', 0.06);
+                }
+                // 선택 확정 [A:G] 또는 [+:O]
+                if (KEY_MAP.SHOOT_RIGHT.includes(k) || KEY_MAP.START.includes(k)) {
+                    confirmUpgrade(selectedUpgradeIdx);
+                }
+            } else if (gameState === 'PAUSED') {
+                if (KEY_MAP.MENU.includes(k) || KEY_MAP.SHOOT_RIGHT.includes(k) || KEY_MAP.START.includes(k)) {
+                    resumeGame();
+                } else if (KEY_MAP.SHOOT_LEFT.includes(k)) {
+                    startGame();
+                }
+            } else if (gameState === 'GAMEOVER') {
+                if (KEY_MAP.SHOOT_RIGHT.includes(k) || KEY_MAP.START.includes(k)) {
+                    startGame();
+                }
+            }
+        }
+
+        function handleKeyUp(e) {
+            const k = e.key.toLowerCase();
+            keysDown.delete(k);
+            updatePadVisualizer(k, false);
+        }
+
+        window.addEventListener('keydown', handleKeyDown);
+        window.addEventListener('keyup', handleKeyUp);
+        window.addEventListener('blur', () => {
+            keysDown.clear();
+            document.querySelectorAll('.pad-btn').forEach(el => el.classList.remove('active'));
+        });
+
+        // UI 버튼 이벤트 연결
+        document.getElementById('btn-start-game').addEventListener('click', startGame);
+        document.getElementById('btn-resume').addEventListener('click', resumeGame);
+        document.getElementById('btn-restart-pause').addEventListener('click', startGame);
+        document.getElementById('btn-retry').addEventListener('click', startGame);
+        document.getElementById('btn-sound-toggle').addEventListener('click', () => sound.toggleMute());
+        document.getElementById('btn-pause-toggle').addEventListener('click', () => {
+            if (gameState === 'PLAYING') pauseGame();
+            else if (gameState === 'PAUSED') resumeGame();
+        });
+
+        // --- 4. 게임 흐름 제어 함수 ---
+        function startGame() {
+            sound.init();
+            sound.playTone(330, 660, 0.2, 'square', 0.1);
+
+            resizeCanvas();
+            player.x = width / 2;
+            player.y = height / 2;
+            player.hp = 100;
+            player.maxHp = 100;
+            player.exp = 0;
+            player.nextExp = 45;
+            player.level = 1;
+            player.weaponIdx = 0;
+            player.fireTimer = 0;
+            player.dashTimer = 0;
+            player.dashCooldown = 0;
+            player.invulnTimer = 1.0;
+            player.bombs = 2;
+            player.speed = 250;
+            player.dmgMult = 1.0;
+            player.fireRateMult = 1.0;
+            player.projSpeedMult = 1.0;
+            player.extraProj = 0;
+            player.magnetRadius = 95;
+            player.orbitals = 0;
+
+            stats = {
+                score: 0,
+                wave: 1,
+                kills: 0,
+                combo: 0,
+                comboTimer: 0,
+                maxCombo: 0
+            };
+
+            gameTime = 0;
+            spawnTimer = 0.5;
+            bossSpawnedWave = 0;
+            bullets = [];
+            enemyBullets = [];
+            enemies = [];
+            gems = [];
+            particles = [];
+            floatingTexts = [];
+            empWaves = [];
+
+            hideAllModals();
+            gameState = 'PLAYING';
+            updateHUD();
+        }
+
+        function pauseGame() {
+            if (gameState !== 'PLAYING') return;
+            gameState = 'PAUSED';
+            document.getElementById('screen-pause').classList.remove('hidden');
+        }
+
+        function resumeGame() {
+            if (gameState !== 'PAUSED') return;
+            hideAllModals();
+            gameState = 'PLAYING';
+        }
+
+        function triggerGameOver() {
+            gameState = 'GAMEOVER';
+            sound.hurt();
+            document.getElementById('over-score').textContent = stats.score.toLocaleString();
+            document.getElementById('over-wave').textContent = stats.wave;
+            document.getElementById('over-lv').textContent = player.level;
+            document.getElementById('over-kills').textContent = stats.kills;
+            document.getElementById('over-combo').textContent = `${stats.maxCombo} HIT`;
+            document.getElementById('screen-gameover').classList.remove('hidden');
+        }
+
+        function hideAllModals() {
+            document.getElementById('screen-title').classList.add('hidden');
+            document.getElementById('screen-levelup').classList.add('hidden');
+            document.getElementById('screen-pause').classList.add('hidden');
+            document.getElementById('screen-gameover').classList.add('hidden');
+        }
+
+        // --- 5. 플레이어 액션 (무기 전환, 대시, EMP 폭탄, 레벨업) ---
+        function switchWeapon(dir) {
+            player.weaponIdx = (player.weaponIdx + dir + WEAPONS.length) % WEAPONS.length;
+            const w = WEAPONS[player.weaponIdx];
+            sound.playTone(500, 750, 0.08, 'triangle', 0.08);
+            addFloatingText(player.x, player.y - 26, w.name, w.color);
+            updateHUD();
+        }
+
+        function triggerDash() {
+            if (player.dashCooldown > 0 || player.dashTimer > 0) return;
+
+            let dx = 0, dy = 0;
+            if (isActionPressed('UP')) dy -= 1;
+            if (isActionPressed('DOWN')) dy += 1;
+            if (isActionPressed('LEFT')) dx -= 1;
+            if (isActionPressed('RIGHT')) dx += 1;
+
+            // 방향키 미입력 시 사격 방향으로 대시
+            if (dx === 0 && dy === 0) {
+                if (isActionPressed('SHOOT_UP')) dy -= 1;
+                if (isActionPressed('SHOOT_DOWN')) dy += 1;
+                if (isActionPressed('SHOOT_LEFT')) dx -= 1;
+                if (isActionPressed('SHOOT_RIGHT')) dx += 1;
+            }
+            if (dx === 0 && dy === 0) dx = 1; // 기본 우측
+
+            const len = Math.hypot(dx, dy);
+            player.dashDirX = dx / len;
+            player.dashDirY = dy / len;
+            player.dashTimer = 0.16;
+            player.dashCooldown = player.dashMaxCooldown;
+            player.invulnTimer = Math.max(player.invulnTimer, 0.32);
+
+            sound.dash();
+            spawnParticles(player.x, player.y, '#22d3ee', 12);
+        }
+
+        function triggerBomb() {
+            if (player.bombs <= 0) return;
+            player.bombs -= 1;
+            screenShake = 14;
+            sound.bomb();
+
+            empWaves.push({
+                x: player.x,
+                y: player.y,
+                radius: 10,
+                maxRadius: Math.max(width, height) * 0.85,
+                alpha: 1.0
+            });
+
+            // 적 탄환 모두 소거
+            enemyBullets = [];
+
+            // 모든 적에게 강력한 광역 데미지
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                const en = enemies[i];
+                const dmg = en.isBoss ? 180 : 999;
+                damageEnemy(en, dmg, true);
+            }
+
+            addFloatingText(player.x, player.y - 30, 'EMP SHOCKWAVE!', '#fbbf24');
+            updateHUD();
+        }
+
+        function openLevelUpModal() {
+            gameState = 'LEVELUP';
+            sound.levelUp();
+
+            // 중복 없이 3개 무작위 추출
+            const shuffled = [...UPGRADE_POOL].sort(() => Math.random() - 0.5);
+            currentUpgrades = shuffled.slice(0, 3);
+            selectedUpgradeIdx = 0;
+
+            renderUpgradeCards();
+            document.getElementById('screen-levelup').classList.remove('hidden');
+        }
+
+        function renderUpgradeCards() {
+            const container = document.getElementById('upgrade-cards');
+            container.innerHTML = '';
+
+            currentUpgrades.forEach((upg, idx) => {
+                const isSelected = idx === selectedUpgradeIdx;
+                const card = document.createElement('div');
+                card.className = `p-4 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between ${
+                    isSelected
+                        ? `bg-slate-800 ${upg.color} scale-105 shadow-[0_0_25px_rgba(6,182,212,0.35)]`
+                        : 'bg-slate-900/90 border-slate-700 opacity-75 hover:opacity-100'
+                }`;
+
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-2xl">${upg.icon}</span>
+                            ${isSelected ? '<span class="px-2 py-0.5 bg-rose-500 text-white text-[10px] font-black rounded">선택됨 [A:G]</span>' : ''}
+                        </div>
+                        <h3 class="text-base font-black text-white mb-1">${upg.title}</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">${upg.desc}</p>
+                    </div>
+                    <div class="mt-3 pt-2 border-t border-slate-700/70 text-[10px] font-mono text-slate-400">
+                        MODULE #0${idx + 1}
+                    </div>
+                `;
+
+                card.addEventListener('click', () => confirmUpgrade(idx));
+                container.appendChild(card);
+            });
+        }
+
+        function confirmUpgrade(idx) {
+            const chosen = currentUpgrades[idx];
+            if (!chosen) return;
+            chosen.apply();
+            hideAllModals();
+            gameState = 'PLAYING';
+            player.invulnTimer = 0.8;
+            addFloatingText(player.x, player.y - 30, `${chosen.title} 장착!`, '#34d399');
+            updateHUD();
+        }
+
+        // --- 6. 전투 및 엔티티 로직 ---
+        function fireWeapon(shootAngle) {
+            const w = WEAPONS[player.weaponIdx];
+            player.fireTimer = w.cooldown / player.fireRateMult;
+
+            const totalCount = w.count + player.extraProj;
+            const spreadStep = w.spread > 0 ? w.spread : (totalCount > 1 ? 0.12 : 0);
+            const startAngle = shootAngle - (spreadStep * (totalCount - 1)) / 2;
+
+            for (let i = 0; i < totalCount; i++) {
+                const angle = startAngle + i * spreadStep;
+                const speed = w.speed * player.projSpeedMult;
+                bullets.push({
+                    x: player.x + Math.cos(angle) * 16,
+                    y: player.y + Math.sin(angle) * 16,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    damage: Math.round(w.damage * player.dmgMult),
+                    color: w.color,
+                    size: w.size,
+                    pierce: w.pierce,
+                    hitList: new Set(),
+                    life: 1.4
+                });
+            }
+
+            sound.shoot(player.weaponIdx);
+        }
+
+        function spawnEnemy() {
+            // 화면 가장자리 바깥에서 스폰
+            const side = Math.floor(Math.random() * 4);
+            let x = 0, y = 0;
+            const pad = 30;
+            if (side === 0) { x = Math.random() * width; y = -pad; }
+            else if (side === 1) { x = width + pad; y = Math.random() * height; }
+            else if (side === 2) { x = Math.random() * width; y = height + pad; }
+            else { x = -pad; y = Math.random() * height; }
+
+            const w = stats.wave;
+            const roll = Math.random();
+
+            if (w >= 3 && roll < 0.18) {
+                // 원거리 슈터형 적
+                enemies.push({
+                    x, y,
+                    radius: 15,
+                    hp: 35 + w * 14,
+                    maxHp: 35 + w * 14,
+                    speed: 85 + w * 4,
+                    color: '#a855f7',
+                    type: 'shooter',
+                    shootTimer: 1.8,
+                    exp: 18,
+                    score: 150
+                });
+            } else if (w >= 2 && roll < 0.42) {
+                // 고속 돌진형 적
+                enemies.push({
+                    x, y,
+                    radius: 11,
+                    hp: 20 + w * 8,
+                    maxHp: 20 + w * 8,
+                    speed: 175 + w * 7,
+                    color: '#facc15',
+                    type: 'dasher',
+                    exp: 12,
+                    score: 100
+                });
+            } else {
+                // 기본 추적형 드론
+                enemies.push({
+                    x, y,
+                    radius: 14,
+                    hp: 28 + w * 11,
+                    maxHp: 28 + w * 11,
+                    speed: 110 + w * 5,
+                    color: '#f43f5e',
+                    type: 'chaser',
+                    exp: 10,
+                    score: 80
+                });
+            }
+        }
+
+        function spawnBoss() {
+            const banner = document.getElementById('boss-banner');
+            banner.classList.remove('hidden');
+            setTimeout(() => banner.classList.add('hidden'), 3200);
+
+            sound.playTone(110, 55, 0.6, 'sawtooth', 0.15);
+            const w = stats.wave;
+            enemies.push({
+                x: width / 2,
+                y: -50,
+                radius: 36,
+                hp: 450 + w * 180,
+                maxHp: 450 + w * 180,
+                speed: 65,
+                color: '#ec4899',
+                type: 'boss',
+                isBoss: true,
+                shootTimer: 1.5,
+                exp: 120,
+                score: 1500
+            });
+        }
+
+        function damageEnemy(en, dmg, isCrit = false) {
+            en.hp -= dmg;
+            en.flash = 0.08;
+            addFloatingText(
+                en.x + (Math.random() - 0.5) * 14,
+                en.y - en.radius,
+                dmg.toString(),
+                isCrit ? '#fbbf24' : '#ffffff'
+            );
+
+            if (en.hp <= 0) {
+                const idx = enemies.indexOf(en);
+                if (idx !== -1) enemies.splice(idx, 1);
+
+                stats.kills += 1;
+                stats.combo += 1;
+                stats.comboTimer = 2.6;
+                if (stats.combo > stats.maxCombo) stats.maxCombo = stats.combo;
+
+                const mult = 1 + Math.min(3.0, Math.floor(stats.combo / 5) * 0.2);
+                stats.score += Math.round(en.score * mult);
+
+                sound.kill();
+                spawnParticles(en.x, en.y, en.color, en.isBoss ? 35 : 12);
+
+                // 경험치 보석 드롭
+                const gemCount = en.isBoss ? 8 : 1;
+                for (let g = 0; g < gemCount; g++) {
+                    gems.push({
+                        x: en.x + (Math.random() - 0.5) * 24,
+                        y: en.y + (Math.random() - 0.5) * 24,
+                        value: Math.ceil(en.exp / gemCount),
+                        color: en.isBoss ? '#fbbf24' : '#22d3ee'
+                    });
+                }
+            } else {
+                sound.hit();
+            }
+        }
+
+        function damagePlayer(amount) {
+            if (player.invulnTimer > 0) return;
+
+            player.hp = Math.max(0, player.hp - amount);
+            player.invulnTimer = 0.75;
+            screenShake = 10;
+            stats.combo = 0;
+
+            sound.hurt();
+            spawnParticles(player.x, player.y, '#f43f5e', 16);
+            addFloatingText(player.x, player.y - 20, `-${amount}`, '#f43f5e');
+            updateHUD();
+
+            if (player.hp <= 0) {
+                triggerGameOver();
+            }
+        }
+
+        function spawnParticles(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 60 + Math.random() * 220;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    color,
+                    size: 2 + Math.random() * 3.5,
+                    life: 0.25 + Math.random() * 0.3,
+                    maxLife: 0.55
+                });
+            }
+        }
+
+        function addFloatingText(x, y, text, color) {
+            floatingTexts.push({
+                x, y,
+                text,
+                color,
+                life: 0.75
+            });
+        }
+
+        // --- 7. 메인 업데이트 루프 ---
+        function update(dt) {
+            if (gameState !== 'PLAYING') return;
+
+            gameTime += dt;
+            const newWave = Math.floor(gameTime / 22) + 1;
+            if (newWave > stats.wave) {
+                stats.wave = newWave;
+                addFloatingText(player.x, player.y - 40, `WAVE ${stats.wave}!`, '#38bdf8');
+                // 3웨이브마다 보스 출현
+                if (stats.wave % 3 === 0 && bossSpawnedWave !== stats.wave) {
+                    bossSpawnedWave = stats.wave;
+                    spawnBoss();
+                }
+            }
+
+            // 콤보 타이머 감소
+            if (stats.combo > 0) {
+                stats.comboTimer -= dt;
+                if (stats.comboTimer <= 0) {
+                    stats.combo = 0;
+                }
+            }
+
+            // 화면 흔들림 감쇠
+            if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 35);
+
+            // 플레이어 무적 및 쿨다운
+            if (player.invulnTimer > 0) player.invulnTimer -= dt;
+            if (player.dashCooldown > 0) player.dashCooldown = Math.max(0, player.dashCooldown - dt);
+            if (player.fireTimer > 0) player.fireTimer -= dt;
+
+            // 플레이어 이동 처리 (대시 중 vs 일반 8방향 이동)
+            if (player.dashTimer > 0) {
+                player.dashTimer -= dt;
+                player.x += player.dashDirX * 720 * dt;
+                player.y += player.dashDirY * 720 * dt;
+                if (Math.random() < 0.6) {
+                    spawnParticles(player.x, player.y, '#06b6d4', 1);
+                }
+            } else {
+                let mx = 0, my = 0;
+                if (isActionPressed('UP')) my -= 1;
+                if (isActionPressed('DOWN')) my += 1;
+                if (isActionPressed('LEFT')) mx -= 1;
+                if (isActionPressed('RIGHT')) mx += 1;
+
+                if (mx !== 0 || my !== 0) {
+                    const len = Math.hypot(mx, my);
+                    player.x += (mx / len) * player.speed * dt;
+                    player.y += (my / len) * player.speed * dt;
+                }
+            }
+
+            // 화면 경계 클램핑
+            player.x = Math.max(player.radius + 8, Math.min(width - player.radius - 8, player.x));
+            player.y = Math.max(player.radius + 8, Math.min(height - player.radius - 8, player.y));
+
+            // 8BitDo 80EL 우측 ABXY 4버튼 기반 8방향 즉시 사격 (Y:I=위, B:J=아래, X:H=좌, A:G=우)
+            let sx = 0, sy = 0;
+            if (isActionPressed('SHOOT_UP')) sy -= 1;
+            if (isActionPressed('SHOOT_DOWN')) sy += 1;
+            if (isActionPressed('SHOOT_LEFT')) sx -= 1;
+            if (isActionPressed('SHOOT_RIGHT')) sx += 1;
+
+            if ((sx !== 0 || sy !== 0) && player.fireTimer <= 0) {
+                const shootAngle = Math.atan2(sy, sx);
+                fireWeapon(shootAngle);
+            }
+
+            // 회전 위성 드론 업데이트
+            if (player.orbitals > 0) {
+                player.orbitalAngle += dt * 3.8;
+                for (let o = 0; o < player.orbitals; o++) {
+                    const ang = player.orbitalAngle + (o * Math.PI * 2) / player.orbitals;
+                    const ox = player.x + Math.cos(ang) * 48;
+                    const oy = player.y + Math.sin(ang) * 48;
+
+                    for (let i = enemies.length - 1; i >= 0; i--) {
+                        const en = enemies[i];
+                        if (Math.hypot(ox - en.x, oy - en.y) < en.radius + 9) {
+                            if (!en.orbitalHitCd || en.orbitalHitCd <= 0) {
+                                en.orbitalHitCd = 0.25;
+                                damageEnemy(en, Math.round(16 * player.dmgMult));
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 플레이어 탄환 업데이트
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const b = bullets[i];
+                b.x += b.vx * dt;
+                b.y += b.vy * dt;
+                b.life -= dt;
+
+                if (b.life <= 0 || b.x < -30 || b.x > width + 30 || b.y < -30 || b.y > height + 30) {
+                    bullets.splice(i, 1);
+                    continue;
+                }
+
+                // 적과 충돌 검사
+                for (let j = enemies.length - 1; j >= 0; j--) {
+                    const en = enemies[j];
+                    if (b.hitList.has(en)) continue;
+
+                    if (Math.hypot(b.x - en.x, b.y - en.y) < b.size + en.radius) {
+                        b.hitList.add(en);
+                        damageEnemy(en, b.damage);
+
+                        if (b.pierce > 0) {
+                            b.pierce -= 1;
+                        } else {
+                            bullets.splice(i, 1);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            // 적 스폰 로직
+            spawnTimer -= dt;
+            if (spawnTimer <= 0) {
+                spawnEnemy();
+                const baseInterval = Math.max(0.28, 1.25 - stats.wave * 0.09);
+                spawnTimer = baseInterval;
+            }
+
+            // 적 이동 및 공격 업데이트
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                const en = enemies[i];
+                if (en.flash > 0) en.flash -= dt;
+                if (en.orbitalHitCd > 0) en.orbitalHitCd -= dt;
+
+                const dx = player.x - en.x;
+                const dy = player.y - en.y;
+                const dist = Math.hypot(dx, dy) || 1;
+
+                // 원거리 적은 일정 거리 유지
+                if (en.type === 'shooter' && dist < 210) {
+                    en.x -= (dx / dist) * en.speed * 0.4 * dt;
+                    en.y -= (dy / dist) * en.speed * 0.4 * dt;
+                } else {
+                    en.x += (dx / dist) * en.speed * dt;
+                    en.y += (dy / dist) * en.speed * dt;
+                }
+
+                // 원거리 적 및 보스 사격
+                if (en.type === 'shooter' || en.isBoss) {
+                    en.shootTimer -= dt;
+                    if (en.shootTimer <= 0) {
+                        if (en.isBoss) {
+                            en.shootTimer = 1.6;
+                            // 보스 8방향 탄막
+                            for (let k = 0; k < 8; k++) {
+                                const ang = (Math.PI * 2 * k) / 8 + gameTime;
+                                enemyBullets.push({
+                                    x: en.x, y: en.y,
+                                    vx: Math.cos(ang) * 210,
+                                    vy: Math.sin(ang) * 210,
+                                    radius: 6,
+                                    color: '#f472b6'
+                                });
+                            }
+                        } else {
+                            en.shootTimer = 2.4;
+                            const ang = Math.atan2(dy, dx);
+                            enemyBullets.push({
+                                x: en.x, y: en.y,
+                                vx: Math.cos(ang) * 230,
+                                vy: Math.sin(ang) * 230,
+                                radius: 5,
+                                color: '#c084fc'
+                            });
+                        }
+                    }
+                }
+
+                // 플레이어 본체와 충돌
+                if (dist < player.radius + en.radius - 2) {
+                    damagePlayer(en.isBoss ? 25 : 14);
+                }
+            }
+
+            // 적 탄환 업데이트
+            for (let i = enemyBullets.length - 1; i >= 0; i--) {
+                const eb = enemyBullets[i];
+                eb.x += eb.vx * dt;
+                eb.y += eb.vy * dt;
+
+                if (eb.x < -20 || eb.x > width + 20 || eb.y < -20 || eb.y > height + 20) {
+                    enemyBullets.splice(i, 1);
+                    continue;
+                }
+
+                if (Math.hypot(eb.x - player.x, eb.y - player.y) < eb.radius + player.radius - 3) {
+                    enemyBullets.splice(i, 1);
+                    damagePlayer(12);
+                }
+            }
+
+            // 경험치 보석 자석 흡수
+            for (let i = gems.length - 1; i >= 0; i--) {
+                const g = gems[i];
+                const dx = player.x - g.x;
+                const dy = player.y - g.y;
+                const dist = Math.hypot(dx, dy);
+
+                if (dist < player.magnetRadius) {
+                    g.x += (dx / dist) * 380 * dt;
+                    g.y += (dy / dist) * 380 * dt;
+                }
+
+                if (dist < player.radius + 10) {
+                    player.exp += g.value;
+                    gems.splice(i, 1);
+                    sound.gem();
+
+                    if (player.exp >= player.nextExp) {
+                        player.exp -= player.nextExp;
+                        player.level += 1;
+                        player.nextExp = Math.round(player.nextExp * 1.32);
+                        openLevelUpModal();
+                        break;
+                    }
+                }
+            }
+
+            // EMP 파동 업데이트
+            for (let i = empWaves.length - 1; i >= 0; i--) {
+                const w = empWaves[i];
+                w.radius += 950 * dt;
+                w.alpha = 1 - w.radius / w.maxRadius;
+                if (w.alpha <= 0) empWaves.splice(i, 1);
+            }
+
+            // 파티클 업데이트
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= dt;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            // 플로팅 텍스트 업데이트
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y -= 38 * dt;
+                ft.life -= dt;
+                if (ft.life <= 0) floatingTexts.splice(i, 1);
+            }
+
+            updateHUD();
+        }
+
+        // --- 8. 캔버스 렌더링 ---
+        function draw() {
+            ctx.save();
+
+            // 화면 흔들림 적용
+            if (screenShake > 0) {
+                const sx = (Math.random() - 0.5) * screenShake;
+                const sy = (Math.random() - 0.5) * screenShake;
+                ctx.translate(sx, sy);
+            }
+
+            // 배경 클리어 및 레트로 그리드
+            ctx.fillStyle = '#070b14';
+            ctx.fillRect(0, 0, width, height);
+
+            ctx.strokeStyle = 'rgba(30, 41, 59, 0.55)';
+            ctx.lineWidth = 1;
+            const gridSize = 48;
+            for (let x = 0; x < width; x += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, height);
+                ctx.stroke();
+            }
+            for (let y = 0; y < height; y += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(width, y);
+                ctx.stroke();
+            }
+
+            // 경험치 보석 렌더링
+            gems.forEach(g => {
+                ctx.save();
+                ctx.translate(g.x, g.y);
+                ctx.rotate(gameTime * 3);
+                ctx.fillStyle = g.color;
+                ctx.shadowColor = g.color;
+                ctx.shadowBlur = 8;
+                ctx.fillRect(-4, -4, 8, 8);
+                ctx.restore();
+            });
+
+            // EMP 파동 렌더링
+            empWaves.forEach(w => {
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(w.x, w.y, w.radius, 0, Math.PI * 2);
+                ctx.strokeStyle = `rgba(251, 191, 36, ${w.alpha})`;
+                ctx.lineWidth = 8;
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            // 플레이어 탄환 렌더링
+            bullets.forEach(b => {
+                ctx.save();
+                ctx.fillStyle = b.color;
+                ctx.shadowColor = b.color;
+                ctx.shadowBlur = 10;
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, b.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // 적 탄환 렌더링
+            enemyBullets.forEach(eb => {
+                ctx.save();
+                ctx.fillStyle = eb.color;
+                ctx.shadowColor = eb.color;
+                ctx.shadowBlur = 8;
+                ctx.beginPath();
+                ctx.arc(eb.x, eb.y, eb.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(eb.x, eb.y, eb.radius * 0.4, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // 적 엔티티 렌더링
+            enemies.forEach(en => {
+                ctx.save();
+                ctx.translate(en.x, en.y);
+
+                // 보스 체력 게이지
+                if (en.isBoss) {
+                    const barW = 70;
+                    ctx.fillStyle = '#1e293b';
+                    ctx.fillRect(-barW / 2, -en.radius - 16, barW, 6);
+                    ctx.fillStyle = '#ec4899';
+                    ctx.fillRect(-barW / 2, -en.radius - 16, barW * Math.max(0, en.hp / en.maxHp), 6);
+                }
+
+                ctx.fillStyle = en.flash > 0 ? '#ffffff' : en.color;
+                ctx.shadowColor = en.color;
+                ctx.shadowBlur = en.isBoss ? 18 : 8;
+
+                if (en.type === 'dasher') {
+                    // 삼각형 고속 드론
+                    const ang = Math.atan2(player.y - en.y, player.x - en.x);
+                    ctx.rotate(ang);
+                    ctx.beginPath();
+                    ctx.moveTo(en.radius + 4, 0);
+                    ctx.lineTo(-en.radius, -en.radius * 0.85);
+                    ctx.lineTo(-en.radius, en.radius * 0.85);
+                    ctx.closePath();
+                    ctx.fill();
+                } else if (en.type === 'shooter') {
+                    // 다이아몬드 슈터
+                    ctx.rotate(gameTime * 2);
+                    ctx.fillRect(-en.radius * 0.8, -en.radius * 0.8, en.radius * 1.6, en.radius * 1.6);
+                } else {
+                    // 원형 코어 드론 / 보스
+                    ctx.beginPath();
+                    ctx.arc(0, 0, en.radius, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#0f172a';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, en.radius * 0.45, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            });
+
+            // 플레이어 및 위성 드론 렌더링
+            ctx.save();
+            if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 20) % 2 === 0) {
+                ctx.globalAlpha = 0.45;
+            }
+
+            // 자석 범위 은은한 링
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(player.x, player.y, player.magnetRadius, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // 본체 (8BitDo 시그니처 네온 기체)
+            ctx.translate(player.x, player.y);
+            ctx.fillStyle = '#38bdf8';
+            ctx.shadowColor = '#06b6d4';
+            ctx.shadowBlur = 14;
+            ctx.beginPath();
+            ctx.arc(0, 0, player.radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 내부 코어
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(0, 0, player.radius * 0.45, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // 회전 위성 드론 렌더링
+            if (player.orbitals > 0) {
+                for (let o = 0; o < player.orbitals; o++) {
+                    const ang = player.orbitalAngle + (o * Math.PI * 2) / player.orbitals;
+                    const ox = player.x + Math.cos(ang) * 48;
+                    const oy = player.y + Math.sin(ang) * 48;
+
+                    ctx.save();
+                    ctx.fillStyle = '#818cf8';
+                    ctx.shadowColor = '#6366f1';
+                    ctx.shadowBlur = 10;
+                    ctx.beginPath();
+                    ctx.arc(ox, oy, 7, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
+
+            // 파티클 렌더링
+            particles.forEach(p => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+                ctx.restore();
+            });
+
+            // 플로팅 데미지 텍스트 렌더링
+            floatingTexts.forEach(ft => {
+                ctx.save();
+                ctx.globalAlpha = Math.min(1, ft.life * 1.5);
+                ctx.font = 'bold 13px "Noto Sans KR", sans-serif';
+                ctx.fillStyle = ft.color;
+                ctx.textAlign = 'center';
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.restore();
+            });
+
+            ctx.restore();
+        }
+
+        // --- 9. 상단 HUD 동기화 ---
+        function updateHUD() {
+            document.getElementById('hud-wave').textContent = stats.wave;
+            
+            const mins = String(Math.floor(gameTime / 60)).padStart(2, '0');
+            const secs = String(Math.floor(gameTime % 60)).padStart(2, '0');
+            document.getElementById('hud-time').textContent = `${mins}:${secs}`;
+
+            const hpPct = Math.max(0, (player.hp / player.maxHp) * 100);
+            document.getElementById('hud-hp-bar').style.width = `${hpPct}%`;
+            document.getElementById('hud-hp-text').textContent = `${player.hp}/${player.maxHp}`;
+
+            document.getElementById('hud-lv').textContent = player.level;
+            const expPct = Math.min(100, (player.exp / player.nextExp) * 100);
+            document.getElementById('hud-exp-bar').style.width = `${expPct}%`;
+            document.getElementById('hud-score').textContent = stats.score.toLocaleString();
+
+            const curW = WEAPONS[player.weaponIdx];
+            const wEl = document.getElementById('hud-weapon');
+            wEl.textContent = curW.name;
+            wEl.style.color = curW.color;
+
+            const dashEl = document.getElementById('hud-dash');
+            if (player.dashCooldown <= 0) {
+                dashEl.textContent = 'READY';
+                dashEl.className = 'text-xs font-black text-cyan-300';
+            } else {
+                dashEl.textContent = `${player.dashCooldown.toFixed(1)}s`;
+                dashEl.className = 'text-xs font-bold text-slate-500';
+            }
+
+            document.getElementById('hud-bomb').textContent = `x${player.bombs}`;
+
+            // 콤보 표시
+            const comboBox = document.getElementById('combo-display');
+            if (stats.combo >= 2) {
+                comboBox.style.opacity = '1';
+                document.getElementById('combo-count').textContent = stats.combo;
+                const mult = (1 + Math.min(3.0, Math.floor(stats.combo / 5) * 0.2)).toFixed(1);
+                document.getElementById('combo-mult').textContent = mult;
+            } else {
+                comboBox.style.opacity = '0';
+            }
+        }
+
+        // --- 10. 메인 애니메이션 루프 ---
+        function gameLoop(timestamp) {
+            if (!lastTimestamp) lastTimestamp = timestamp;
+            const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+            lastTimestamp = timestamp;
+
+            update(dt);
+            draw();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.onload = function () {
+            resizeCanvas();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
