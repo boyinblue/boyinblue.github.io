@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>블록 월드 도움말</title>
+<style>
+  :root { --bg-1: #0e1a2b; --bg-2: #152a3f; --card: #f4f1e8; --ink: #1a1a1a; --accent: #f26f3a; --accent-2: #1fa59b; --muted: #5c5c5c; --line: #d8d2c6; --blue: #3b6fd8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Trebuchet MS", "Segoe UI", sans-serif; color: var(--ink); line-height: 1.55;
+    background: radial-gradient(1200px 600px at 10% 10%, #204265 0%, transparent 55%), linear-gradient(130deg, var(--bg-1), var(--bg-2)); min-height: 100vh; padding: 24px 16px 60px; }
+  .wrap { width: min(880px, 100%); margin: 0 auto; }
+  header { text-align: center; color: #fff; margin-bottom: 22px; }
+  header h1 { font-size: clamp(30px, 6vw, 46px); margin: 0; }
+  header p { margin: 6px 0 18px; color: #cfe0f2; font-size: 17px; }
+  .top-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .btn { display: inline-block; border-radius: 14px; padding: 13px 22px; font-weight: bold; font-size: 18px; text-decoration: none; color: #fff; background: var(--accent-2); box-shadow: 0 5px 0 #157a72; }
+  .btn.ghost { background: #ffffff22; box-shadow: none; border: 2px solid #ffffff55; }
+  nav.toc { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 18px 0 0; }
+  nav.toc a { color: #fff; background: #ffffff18; border-radius: 999px; padding: 6px 12px; text-decoration: none; font-size: 14px; }
+  nav.toc a:hover { background: #ffffff30; }
+
+  section.card { background: var(--card); border-radius: 22px; padding: 22px 24px; margin: 18px 0; box-shadow: 0 18px 40px rgba(0,0,0,.3); }
+  .card h2 { margin: 0 0 4px; font-size: 26px; display: flex; align-items: center; gap: 10px; }
+  .card h2 .num { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 20px; flex: 0 0 auto; }
+  .card .lead { color: var(--muted); margin: 0 0 16px; font-size: 16px; }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .step { background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 16px; text-align: center; }
+  .step .pic { min-height: 110px; display: grid; place-items: center; margin-bottom: 8px; }
+  .step > b { display: block; font-size: 19px; margin-bottom: 2px; }
+  .step span { color: var(--muted); font-size: 15px; }
+
+  /* 키캡 그림 */
+  .keys { display: inline-grid; gap: 5px; }
+  .kc { display: inline-grid; place-items: center; min-width: 46px; height: 46px; padding: 0 10px; border-radius: 9px; background: linear-gradient(#fff, #e9e5da); border: 2px solid #b9b2a3; box-shadow: 0 4px 0 #9d968a; font-weight: bold; font-size: 18px; color: #333; }
+  .kc.hl { background: linear-gradient(#ffd9c7, #f7a27a); border-color: #d9622f; box-shadow: 0 4px 0 #b84e20; color: #6b2306; }
+  .kc.wide { min-width: 170px; }
+  .kc.mid { min-width: 80px; font-size: 15px; }
+  .wasd { grid-template-columns: repeat(3, 46px); }
+  .wasd .kc:first-child { grid-column: 2; }
+  .wasd .kc:nth-child(2) { grid-column: 1; grid-row: 2; }
+  .wasd .kc:nth-child(3) { grid-column: 2; grid-row: 2; }
+  .wasd .kc:nth-child(4) { grid-column: 3; grid-row: 2; }
+
+  /* 블록 칸 그림 */
+  .bar { display: inline-flex; gap: 4px; padding: 5px; background: #00000070; border-radius: 10px; }
+  .bar i { width: 30px; height: 30px; border-radius: 5px; border: 2px solid #ffffff40; }
+  .bar i.sel { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); transform: translateY(-3px); }
+
+  .tip { background: #fff7d6; border: 2px dashed #e6c45a; border-radius: 14px; padding: 12px 16px; margin-top: 16px; font-size: 16px; }
+  .tip b { color: #a06b00; }
+  .ideas { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .idea { background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 14px; }
+  .idea .e { font-size: 36px; }
+  .idea b { display: block; font-size: 18px; }
+  .idea span { font-size: 14px; color: var(--muted); }
+  .idea .lv { display: inline-block; margin-top: 6px; font-size: 13px; color: #fff; background: var(--accent-2); border-radius: 999px; padding: 1px 9px; }
+  .idea .lv.m { background: var(--accent); } .idea .lv.h { background: #8e44ad; }
+  ul.faq { padding-left: 20px; margin: 0; } ul.faq li { margin: 8px 0; font-size: 16px; }
+  .bottom { text-align: center; margin-top: 26px; }
+  @media (max-width: 520px) { section.card { padding: 18px 16px; } .kc.wide { min-width: 130px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>📖 블록 월드 도움말</h1>
+    <p>블록을 부수고, 쌓고, 하늘을 날며 나만의 세상을 만들어요!</p>
+    <div class="top-btns">
+      <a class="btn" href="block_world.html">▶ 게임하러 가기</a>
+      <a class="btn ghost" href="index.html">← 허브</a>
+    </div>
+    <nav class="toc">
+      <a href="#start">1. 시작하기</a><a href="#move">2. 걷고 둘러보기</a><a href="#build">3. 부수고 쌓기</a>
+      <a href="#pick">4. 블록 고르기</a><a href="#fly">5. 하늘 날기</a><a href="#touch">📱 태블릿</a>
+      <a href="#ideas">🏠 만들어 볼 것</a><a href="#faq">❓ 이럴 땐?</a>
+    </nav>
+  </header>
+
+  <section class="card" id="start">
+    <h2><span class="num">1</span> 시작하기</h2>
+    <p class="lead">처음 하면 게임이 화면 위에 <b>연습 미션</b>을 하나씩 알려 줘요. 따라 하기만 하면 돼요!</p>
+    <div class="steps">
+      <div class="step">
+        <div class="pic"><span class="kc wide" style="background:linear-gradient(#3fc4b9,#1fa59b);color:#fff;border-color:#157a72;box-shadow:0 4px 0 #0f5d57">▶ 시작하기</span></div>
+        <b>시작하기 누르기</b><span>초록 버튼을 눌러요</span>
+      </div>
+      <div class="step">
+        <div class="pic" style="font-size:64px">🖱️💨</div>
+        <b>화살표가 사라져요</b><span>고장 난 게 아니에요! 이제 마우스로 게임 속을 둘러볼 수 있어요</span>
+      </div>
+      <div class="step">
+        <div class="pic"><span class="kc mid hl">Esc</span></div>
+        <b>멈추고 싶을 땐 Esc</b><span>메뉴가 나오고, 마우스 화살표가 돌아와요. <b>계속하기</b>를 누르면 다시 시작!</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="move">
+    <h2><span class="num">2</span> 걷고 둘러보기</h2>
+    <p class="lead">한 손은 키보드, 한 손은 마우스! 게임하는 자세예요.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="pic">
+          <svg width="80" height="110" viewBox="0 0 80 110"><rect x="6" y="6" width="68" height="98" rx="34" fill="#fff" stroke="#9d968a" stroke-width="4"/><line x1="40" y1="8" x2="40" y2="44" stroke="#9d968a" stroke-width="3"/><line x1="8" y1="44" x2="72" y2="44" stroke="#9d968a" stroke-width="3"/><text x="40" y="84" text-anchor="middle" font-size="26">↔</text></svg>
+        </div>
+        <b>마우스 움직이기</b><span>보고 싶은 쪽으로 마우스를 밀어요</span>
+      </div>
+      <div class="step">
+        <div class="pic"><div class="keys wasd"><span class="kc hl">W</span><span class="kc">A</span><span class="kc">S</span><span class="kc">D</span></div></div>
+        <b>W 꾹 누르기 = 앞으로</b><span>A 왼쪽 · S 뒤로 · D 오른쪽</span>
+      </div>
+      <div class="step">
+        <div class="pic"><span class="kc wide hl">스페이스바</span></div>
+        <b>점프!</b><span>블록 한 칸 높이는 점프해서 올라가요</span>
+      </div>
+    </div>
+    <div class="tip">💡 <b>팁</b>: <span class="kc mid" style="height:30px;min-width:60px;font-size:13px">Shift</span> 를 누른 채 걸으면 더 빨리 달려요.</div>
+  </section>
+
+  <section class="card" id="build">
+    <h2><span class="num">3</span> 부수고 쌓기</h2>
+    <p class="lead">화면 한가운데 있는 <b>➕ 표시</b>로 블록을 겨눠요. 겨눈 블록에는 까만 테두리가 생겨요.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="pic">
+          <svg width="80" height="110" viewBox="0 0 80 110"><rect x="6" y="6" width="68" height="98" rx="34" fill="#fff" stroke="#9d968a" stroke-width="4"/><path d="M40 8 A32 32 0 0 0 8 40 L8 44 L40 44 Z" fill="#f7a27a"/><line x1="40" y1="8" x2="40" y2="44" stroke="#9d968a" stroke-width="3"/><line x1="8" y1="44" x2="72" y2="44" stroke="#9d968a" stroke-width="3"/><text x="40" y="84" text-anchor="middle" font-size="28">⛏</text></svg>
+        </div>
+        <b>왼쪽 클릭 = 부수기</b><span>꾹 누르고 있으면 계속 부숴요</span>
+      </div>
+      <div class="step">
+        <div class="pic">
+          <svg width="80" height="110" viewBox="0 0 80 110"><rect x="6" y="6" width="68" height="98" rx="34" fill="#fff" stroke="#9d968a" stroke-width="4"/><path d="M40 8 A32 32 0 0 1 72 40 L72 44 L40 44 Z" fill="#7dd3c9"/><line x1="40" y1="8" x2="40" y2="44" stroke="#9d968a" stroke-width="3"/><line x1="8" y1="44" x2="72" y2="44" stroke="#9d968a" stroke-width="3"/><text x="40" y="84" text-anchor="middle" font-size="28">🧱</text></svg>
+        </div>
+        <b>오른쪽 클릭 = 놓기</b><span>겨눈 블록의 바로 옆(겨눈 면 쪽)에 새 블록이 붙어요</span>
+      </div>
+      <div class="step">
+        <div class="pic" style="font-size:60px">⬇️🧱</div>
+        <b>발밑에 쌓아 올라가기</b><span>아래를 보고 점프하면서 오른쪽 클릭! 탑을 쌓으며 올라갈 수 있어요</span>
+      </div>
+    </div>
+    <div class="tip">💡 <b>팁</b>: 너무 멀리 있는 블록은 안 닿아요. 가까이(6칸 안) 다가가세요. 맨 아래 까만 <b>기반암</b>은 부술 수 없어요.</div>
+  </section>
+
+  <section class="card" id="pick">
+    <h2><span class="num">4</span> 블록 고르기</h2>
+    <p class="lead">화면 맨 아래 칸에서 쓸 블록을 골라요. 블록은 15가지예요!</p>
+    <div class="steps">
+      <div class="step">
+        <div class="pic"><div class="keys" style="grid-template-columns:repeat(4,46px)"><span class="kc hl">1</span><span class="kc">2</span><span class="kc">3</span><span class="kc">…</span></div></div>
+        <b>숫자 키</b><span>1번 칸부터 0번(10번째) 칸까지 바로 골라요</span>
+      </div>
+      <div class="step">
+        <div class="pic" style="font-size:58px">🖱️🔄</div>
+        <b>마우스 휠 굴리기</b><span>11번째 이후 블록은 휠로 골라요</span>
+      </div>
+      <div class="step">
+        <div class="pic"><div class="bar"><i style="background:#5c9e3a"></i><i style="background:#86603f"></i><i class="sel" style="background:#a54232"></i><i style="background:#d7eef9"></i><i style="background:#ffd36e"></i></div></div>
+        <b>하얀 테두리 = 지금 고른 블록</b><span>고르면 블록 이름도 잠깐 보여요</span>
+      </div>
+    </div>
+    <div class="tip">💡 <b>팁</b>: 마우스 <b>가운데 버튼(휠 누르기)</b>으로 블록을 클릭하면 그 블록이 바로 골라져요. <b>조명</b> 블록은 그늘 속에서도 환하게 빛나요. <b>유리</b>는 투명해서 창문 만들기에 딱!</div>
+  </section>
+
+  <section class="card" id="fly">
+    <h2><span class="num">5</span> 하늘 날기</h2>
+    <p class="lead">높은 곳에 집을 짓거나, 세상을 위에서 구경하고 싶을 땐 날아요!</p>
+    <div class="steps">
+      <div class="step">
+        <div class="pic"><span class="kc mid hl">F</span></div>
+        <b>F = 날기 켜기/끄기</b><span>한 번 더 누르면 다시 걸어요. 땅에 내려앉아도 걷기로 바뀌어요</span>
+      </div>
+      <div class="step">
+        <div class="pic"><span class="kc wide hl">스페이스바</span></div>
+        <b>위로 올라가기</b><span>날고 있을 때 눌러요</span>
+      </div>
+      <div class="step">
+        <div class="pic"><span class="kc mid hl">Shift</span></div>
+        <b>아래로 내려가기</b><span>날고 있을 때 눌러요</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="touch">
+    <h2><span class="num">📱</span> 태블릿·휴대폰에서 하기</h2>
+    <p class="lead">손가락으로도 할 수 있어요. 처음 하면 연습 미션이 알려 줘요.</p>
+    <div class="steps">
+      <div class="step"><div class="pic" style="font-size:56px">👈🕹️</div><b>왼쪽 화면 밀기</b><span>누른 채 밀면 그쪽으로 걸어가요</span></div>
+      <div class="step"><div class="pic" style="font-size:56px">👉👀</div><b>오른쪽 화면 밀기</b><span>주변을 둘러봐요</span></div>
+      <div class="step"><div class="pic" style="font-size:44px">⛏ 🧱 ⤒ ✈</div><b>오른쪽 버튼들</b><span>⛏ 부수기 · 🧱 놓기 · ⤒ 점프 · ✈ 날기 · ☰ 메뉴</span></div>
+    </div>
+  </section>
+
+  <section class="card" id="ideas">
+    <h2><span class="num">🏠</span> 이런 걸 만들어 봐요!</h2>
+    <p class="lead">쉬운 것부터 하나씩 도전!</p>
+    <div class="ideas">
+      <div class="idea"><div class="e">🗼</div><b>높은 탑</b><span>발밑에 블록을 쌓으며 하늘까지 올라가기</span><br><span class="lv">쉬움</span></div>
+      <div class="idea"><div class="e">🌈</div><b>무지개 길</b><span>빨강·노랑·파랑 블록으로 알록달록 길 만들기</span><br><span class="lv">쉬움</span></div>
+      <div class="idea"><div class="e">🏠</div><b>내 집</b><span>판자로 벽, 유리로 창문, 조명으로 불 켜기</span><br><span class="lv m">보통</span></div>
+      <div class="idea"><div class="e">🌉</div><b>산과 산을 잇는 다리</b><span>날기 모드로 높은 곳에 다리 놓기</span><br><span class="lv m">보통</span></div>
+      <div class="idea"><div class="e">🏰</div><b>벽돌 성</b><span>벽돌과 조약돌로 높은 성벽과 탑 쌓기</span><br><span class="lv h">어려움</span></div>
+      <div class="idea"><div class="e">⛏</div><b>비밀 동굴</b><span>산 속을 파고 들어가 조명으로 밝힌 나만의 방</span><br><span class="lv h">어려움</span></div>
+    </div>
+  </section>
+
+  <section class="card" id="faq">
+    <h2><span class="num">❓</span> 이럴 땐 어떻게 해요?</h2>
+    <ul class="faq">
+      <li><b>마우스 화살표가 없어졌어요!</b> → 게임 중에는 원래 안 보여요. <b>Esc</b>를 누르면 돌아와요.</li>
+      <li><b>Esc를 눌렀더니 멈췄어요.</b> → 메뉴의 <b>계속하기</b>를 누르면 돼요. 바로 누르면 안 될 때가 있으니 1초 쉬고 눌러요.</li>
+      <li><b>블록이 안 부서져요.</b> → ➕ 표시로 블록을 정확히 겨눴는지, 너무 멀지 않은지 봐요.</li>
+      <li><b>블록이 안 놓여요.</b> → 내가 서 있는 자리에는 블록을 놓을 수 없어요. 한 발 물러서서 해 봐요.</li>
+      <li><b>구덩이에 빠져서 못 나가요.</b> → 발밑에 블록을 놓으며 점프하거나, <b>F</b>로 날아서 나와요.</li>
+      <li><b>화면이 너무 빨리/느리게 돌아가요.</b> → 메뉴의 <b>조작키 한눈에 보기 · 설정</b>에서 마우스 감도를 바꿔요.</li>
+      <li><b>연습을 다시 하고 싶어요.</b> → 메뉴의 <b>🎯 연습 다시 하기</b>를 눌러요.</li>
+    </ul>
+    <div class="tip">👨‍👩‍👧 <b>보호자분께</b>: 만든 세계는 이 브라우저에 자동 저장돼요(메뉴를 열 때, 30초마다, 창을 닫을 때). 다른 컴퓨터나 다른 브라우저에서는 이어지지 않아요. <b>새 세계 만들기</b>는 두 번 눌러야 실행되고, 지금 세계는 지워져요.</div>
+  </section>
+
+  <div class="bottom"><a class="btn" href="block_world.html">▶ 게임하러 가기</a></div>
+</div>
+</body>
+</html>
