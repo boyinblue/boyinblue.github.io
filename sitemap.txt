@@ -6,7 +6,7 @@ boyinblue.github.io/games/spot_the_difference/
 boyinblue.github.io/games/soccer/
 boyinblue.github.io/games/photo_puzzle/
 boyinblue.github.io/games/noun_word_chain/
-boyinblue.github.io/games/neon_geometry_dash/
+boyinblue.github.io/games/neon_portal_dash/
 boyinblue.github.io/games/neon_dash/
 boyinblue.github.io/games/micro_survivor_80el/
 boyinblue.github.io/games/memory_game/
