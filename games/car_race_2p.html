@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>듀얼 레이서 (2인용)</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #14202e; font-family: "Trebuchet MS", "Segoe UI", sans-serif; user-select: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .overlay { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(10,18,30,.6); backdrop-filter: blur(3px); z-index: 10; overflow-y: auto; padding: 16px; }
+  .overlay.hidden { display: none; }
+  .panel { width: min(640px, 100%); background: #f4f1e8; border-radius: 22px; padding: 22px 26px; box-shadow: 0 30px 70px rgba(0,0,0,.45); color: #1a1a1a; }
+  .panel h1 { margin: 0; font-size: 34px; }
+  .panel .sub { margin: 4px 0 18px; color: #5c5c5c; }
+  .players { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  @media (max-width: 560px) { .players { grid-template-columns: 1fr; } }
+  .pcard { background: #fff; border: 3px solid #d8d2c6; border-radius: 16px; padding: 14px; }
+  .pcard.p1 { border-color: #e5533d; } .pcard.p2 { border-color: #3b7ddd; }
+  .pcard h2 { margin: 0 0 10px; font-size: 20px; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 16px; height: 16px; border-radius: 50%; display: inline-block; border: 2px solid #1d2433; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg button { flex: 1; border: 2px solid #c9c2b4; background: #f4f1e8; border-radius: 10px; padding: 9px 8px; font: inherit; font-weight: bold; font-size: 14px; cursor: pointer; color: #333; }
+  .seg button.on { background: #1d2433; border-color: #1d2433; color: #fff; }
+  .keys { margin-top: 10px; font-size: 13px; color: #555; line-height: 1.6; }
+  .kc { display: inline-block; min-width: 24px; padding: 1px 6px; border: 2px solid #b9b2a3; border-bottom-width: 4px; border-radius: 6px; background: #fff; font-weight: bold; font-size: 12px; text-align: center; color: #333; }
+  .status { margin-top: 8px; font-size: 13px; padding: 6px 8px; border-radius: 8px; background: #fff3d6; color: #8a5a00; }
+  .status.ok { background: #d7f5e9; color: #146b4a; }
+  .opt { margin: 0 0 14px; }
+  .opt .lbl { font-weight: bold; font-size: 14px; margin-bottom: 6px; color: #444; }
+  .btn { border: 0; border-radius: 14px; padding: 13px 20px; font: inherit; font-weight: bold; font-size: 17px; cursor: pointer; background: #1fa59b; color: #fff; text-decoration: none; display: inline-block; }
+  .btn.big { width: 100%; font-size: 24px; padding: 16px; box-shadow: 0 6px 0 #157a72; margin-top: 4px; }
+  .btn.ghost { background: #d8d2c6; color: #1a1a1a; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  #msg { color: #c0392b; font-weight: bold; min-height: 20px; margin-top: 8px; font-size: 14px; }
+  .result h1 { text-align: center; font-size: 40px; }
+  .times { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+  .times div { background: #fff; border-radius: 12px; padding: 10px 12px; border: 2px solid #d8d2c6; font-size: 14px; line-height: 1.6; }
+  .hint { font-size: 13px; color: #666; margin-top: 10px; text-align: center; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="overlay" id="menu">
+  <div class="panel">
+    <h1>🏎️ 듀얼 레이서</h1>
+    <p class="sub">둘이서 같은 서킷을 달려요. 정해진 바퀴를 먼저 도는 사람이 승리!</p>
+    <div class="players">
+      <div class="pcard p1">
+        <h2><span class="dot" style="background:#e5533d"></span>1P 빨강</h2>
+        <div class="seg" id="p1mode">
+          <button data-v="keyboard">⌨️ 키보드</button>
+          <button data-v="gamepad">🎮 게임패드</button>
+        </div>
+        <div class="keys" id="p1keys"></div>
+        <div class="status" id="padstatus" style="display:none"></div>
+      </div>
+      <div class="pcard p2">
+        <h2><span class="dot" style="background:#3b7ddd"></span>2P 파랑</h2>
+        <div class="seg"><button class="on" disabled>⌨️ 키보드 방향키</button></div>
+        <div class="keys">
+          <span class="kc">↑</span> 가속 · <span class="kc">↓</span> 브레이크/후진<br>
+          <span class="kc">←</span> <span class="kc">→</span> 핸들 돌리기
+        </div>
+      </div>
+    </div>
+    <div class="opt">
+      <div class="lbl">🗺️ 코스</div>
+      <div class="seg" id="track"></div>
+    </div>
+    <div class="opt">
+      <div class="lbl">🔁 바퀴 수</div>
+      <div class="seg" id="laps">
+        <button data-v="1">1바퀴</button><button data-v="3">3바퀴</button><button data-v="5">5바퀴</button>
+      </div>
+    </div>
+    <button class="btn big" id="start">▶ 경주 시작</button>
+    <div id="msg"></div>
+    <div class="row"><a class="btn ghost" href="index.html">← 허브</a></div>
+    <p class="hint">경주 중 <span class="kc">Esc</span> 또는 <span class="kc">P</span>: 일시정지 · 잔디에 들어가면 느려져요!</p>
+  </div>
+</div>
+
+<div class="overlay hidden" id="pause">
+  <div class="panel" style="text-align:center">
+    <h1>⏸ 일시정지</h1>
+    <div class="row" style="justify-content:center">
+      <button class="btn" id="resume">계속하기</button>
+      <button class="btn ghost" id="quit">메뉴로</button>
+    </div>
+    <p class="hint">Esc / P / 게임패드 START 로도 계속할 수 있어요</p>
+  </div>
+</div>
+
+<div class="overlay hidden" id="result">
+  <div class="panel result">
+    <h1 id="winner"></h1>
+    <div class="times"><div id="t1"></div><div id="t2"></div></div>
+    <div class="row" style="justify-content:center">
+      <button class="btn" id="again">🔁 다시 하기</button>
+      <button class="btn ghost" id="tomenu">메뉴로</button>
+    </div>
+    <p class="hint">Enter 또는 게임패드 A 버튼: 다시 하기</p>
+  </div>
+</div>
+
+<script>
+'use strict';
+const VW = 1600, VH = 900;      // 가상 화면 크기 (실제 화면에 맞춰 늘리거나 줄임)
+const INK = '#1d2433';
+
+// ───────────── 코스 ─────────────
+const TRACKS = [
+  { name: '🟢 초록 오벌', width: 130, grass: '#5fae4f', pts: (() => { const p = []; for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; p.push([800 + Math.cos(a) * 600, 450 + Math.sin(a) * 290]); } return p; })() },
+  { name: '🌲 구불구불 숲길', width: 115, grass: '#4f9a45', pts: [[260, 190], [700, 140], [1000, 250], [1340, 150], [1470, 360], [1400, 600], [1250, 760], [920, 790], [660, 610], [420, 770], [170, 620], [270, 420]] },
+  { name: '🏙️ 도시 서킷', width: 110, grass: '#7a8a6a', pts: [[220, 140], [800, 120], [1380, 140], [1470, 260], [1470, 740], [1360, 800], [1000, 800], [900, 700], [900, 540], [800, 470], [700, 540], [700, 700], [600, 800], [220, 800], [130, 700], [130, 250]] },
+];
+
+function buildTrack(t) {
+  // 닫힌 캐트멀-롬 곡선 → 일정 간격(8px) 점들로 다시 나눔
+  const P = t.pts, n = P.length, raw = [];
+  for (let i = 0; i < n; i++) {
+    const p0 = P[(i - 1 + n) % n], p1 = P[i], p2 = P[(i + 1) % n], p3 = P[(i + 2) % n];
+    for (let s = 0; s < 30; s++) {
+      const u = s / 30, u2 = u * u, u3 = u2 * u;
+      const f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * u + (2 * a - 5 * b + 4 * c - d) * u2 + (-a + 3 * b - 3 * c + d) * u3);
+      raw.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+    }
+  }
+  const cum = [0];
+  for (let i = 1; i <= raw.length; i++) { const a = raw[i - 1], b = raw[i % raw.length]; cum.push(cum[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
+  const L = cum[raw.length], N = Math.floor(L / 8), pts = [];
+  let j = 0;
+  for (let k = 0; k < N; k++) {
+    const d = k / N * L;
+    while (cum[j + 1] < d) j++;
+    const a = raw[j], b = raw[(j + 1) % raw.length], f = (d - cum[j]) / (cum[j + 1] - cum[j] || 1);
+    pts.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
+  }
+  t.path = pts; t.N = N;
+}
+TRACKS.forEach(buildTrack);
+
+function nearest(t, x, y) {
+  let best = 0, bd = Infinity;
+  for (let i = 0; i < t.N; i++) { const p = t.path[i], d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < bd) { bd = d; best = i; } }
+  return { i: best, d: Math.sqrt(bd) };
+}
+function dirAt(t, i) { const a = t.path[(i - 2 + t.N) % t.N], b = t.path[(i + 2) % t.N]; return Math.atan2(b[1] - a[1], b[0] - a[0]); }
+
+// ───────────── 화면 ─────────────
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let scale = 1, offX = 0, offY = 0, dpr = 1, staticLayer = null;
+function resize() {
+  dpr = Math.min(devicePixelRatio || 1, 2);
+  cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+  scale = Math.min(cv.width / VW, cv.height / VH);
+  offX = (cv.width - VW * scale) / 2; offY = (cv.height - VH * scale) / 2;
+  staticLayer = null;
+}
+addEventListener('resize', resize); resize();
+
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+function renderStatic(t) {
+  // 움직이지 않는 배경(잔디, 도로, 나무)은 한 번만 그려 둔다
+  const c = document.createElement('canvas'); c.width = Math.ceil(VW * scale); c.height = Math.ceil(VH * scale);
+  const g = c.getContext('2d'); g.scale(scale, scale);
+  g.fillStyle = t.grass; g.fillRect(0, 0, VW, VH);
+  const r = mulberry(7);
+  g.fillStyle = 'rgba(255,255,255,.07)';
+  for (let i = 0; i < 260; i++) g.fillRect(r() * VW, r() * VH, 3, 9);
+  const path = new Path2D(); t.path.forEach((p, i) => i ? path.lineTo(p[0], p[1]) : path.moveTo(p[0], p[1])); path.closePath();
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = t.width + 34; g.stroke(path);
+  g.strokeStyle = '#fff'; g.lineWidth = t.width + 18; g.stroke(path);
+  g.setLineDash([22, 22]); g.strokeStyle = '#e5533d'; g.stroke(path); g.setLineDash([]);
+  g.strokeStyle = '#4a4f5a'; g.lineWidth = t.width; g.stroke(path);
+  g.setLineDash([26, 26]); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 4; g.stroke(path); g.setLineDash([]);
+  // 출발선 (체크무늬)
+  const p0 = t.path[0], a = dirAt(t, 0), nx = -Math.sin(a), ny = Math.cos(a), sq = 12, cols = Math.ceil(t.width / sq);
+  g.save(); g.translate(p0[0], p0[1]); g.rotate(a);
+  for (let row = 0; row < 2; row++) for (let k = 0; k < cols; k++) {
+    g.fillStyle = (row + k) % 2 ? '#111' : '#fff';
+    g.fillRect(-sq + row * sq, -t.width / 2 + k * (t.width / cols), sq, t.width / cols);
+  }
+  g.restore();
+  // 나무와 덤불 (도로에서 충분히 떨어진 곳에만)
+  for (let i = 0; i < 70; i++) {
+    const x = 30 + r() * (VW - 60), y = 30 + r() * (VH - 60);
+    if (nearest(t, x, y).d < t.width / 2 + 45) continue;
+    const s = 14 + r() * 14;
+    g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(x + 5, y + 6, s, s * 0.8, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = r() < 0.5 ? '#2f7d32' : '#3d9140'; g.strokeStyle = INK; g.lineWidth = 2.5;
+    g.beginPath(); g.arc(x, y, s, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.arc(x - s * .3, y - s * .3, s * .4, 0, Math.PI * 2); g.fill();
+  }
+  return c;
+}
+
+// ───────────── 자동차 ─────────────
+const CAR_R = 17;
+function makeCar(id, color) { return { id, color, x: 0, y: 0, a: 0, v: 0, total: 0, lastI: 0, laps: 0, lapStart: 0, lapTimes: [], finished: false, off: false, bump: 0 }; }
+const cars = [makeCar(1, '#e5533d'), makeCar(2, '#3b7ddd')];
+
+function placeCars(t) {
+  const i = (t.N - 10) % t.N, p = t.path[i], a = dirAt(t, i), nx = -Math.sin(a), ny = Math.cos(a);
+  cars.forEach((c, k) => {
+    const side = (k === 0 ? -1 : 1) * t.width * 0.22;
+    Object.assign(c, { x: p[0] + nx * side, y: p[1] + ny * side, a, v: 0, total: -10, lastI: i, laps: 0, lapStart: 0, lapTimes: [], finished: false, off: false, lost: false, bump: 0 });
+  });
+}
+
+function stepCar(c, inp, t, dt) {
+  const ACC = 430, BRAKE = 700, REV = -130, DRAG = 160;
+  const near = nearest(t, c.x, c.y);
+  c.off = near.d > t.width / 2 + 4;
+  const maxV = c.off ? 140 : 340;
+  if (inp.up) c.v += ACC * dt;
+  else if (inp.down) c.v -= (c.v > 0 ? BRAKE : ACC * 0.6) * dt;
+  else c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), DRAG * dt);
+  if (c.v > maxV) c.v = Math.max(maxV, c.v - 500 * dt);   // 잔디에 들어가면 서서히 느려짐
+  if (c.v < REV) c.v = REV;
+  const steer = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
+  const grip = Math.max(-1, Math.min(1, c.v / 110));
+  c.a += steer * 2.7 * grip * dt;
+  c.x += Math.cos(c.a) * c.v * dt; c.y += Math.sin(c.a) * c.v * dt;
+  // 화면 밖으로 나가지 않게
+  if (c.x < CAR_R || c.x > VW - CAR_R || c.y < CAR_R || c.y > VH - CAR_R) {
+    c.x = Math.max(CAR_R, Math.min(VW - CAR_R, c.x)); c.y = Math.max(CAR_R, Math.min(VH - CAR_R, c.y)); c.v *= -0.3;
+  }
+  // 진행 거리 (거꾸로 달리면 줄어듦 → 지름길/역주행으로는 바퀴가 안 올라감)
+  // 지금 위치 근처(앞뒤 40칸)에서만 가장 가까운 도로 점을 찾는다 → 잔디로 가로지르는 지름길은 인정 안 됨
+  let ni = c.lastI, bd = Infinity;
+  for (let k = -40; k <= 40; k++) {
+    const i = (c.lastI + k + t.N) % t.N, p = t.path[i], dd = (p[0] - c.x) ** 2 + (p[1] - c.y) ** 2;
+    if (dd < bd) { bd = dd; ni = i; }
+  }
+  c.lost = Math.sqrt(bd) > t.width * 1.2 && near.d < t.width / 2;
+  let d = ni - c.lastI; if (d > t.N / 2) d -= t.N; if (d < -t.N / 2) d += t.N;
+  c.total += d; c.lastI = ni;
+  if (c.bump > 0) c.bump -= dt;
+}
+
+function collideCars() {
+  const [a, b] = cars, dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = CAR_R * 2;
+  if (d > 0 && d < min) {
+    const push = (min - d) / 2, nx = dx / d, ny = dy / d;
+    a.x -= nx * push; a.y -= ny * push; b.x += nx * push; b.y += ny * push;
+    if (a.bump <= 0) { a.v *= 0.8; b.v *= 0.8; beep(140, 0.06, 'square', 0.05); a.bump = b.bump = 0.4; }
+  }
+}
+
+function drawCar(g, c) {
+  g.save(); g.translate(c.x, c.y); g.rotate(c.a);
+  g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.roundRect(-18, -9, 40, 24, 7); g.fill();
+  g.fillStyle = INK;
+  for (const [x, y] of [[-12, -12], [8, -12], [-12, 8], [8, 8]]) g.fillRect(x, y, 10, 4);
+  g.fillStyle = c.color; g.strokeStyle = INK; g.lineWidth = 2.5;
+  g.beginPath(); g.roundRect(-20, -11, 40, 22, 7); g.fill(); g.stroke();
+  g.fillStyle = '#bfe6ff'; g.beginPath(); g.roundRect(2, -8, 9, 16, 3); g.fill(); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.roundRect(-14, -8, 12, 16, 3); g.fill();
+  g.fillStyle = INK; g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.save(); g.translate(-8, 0); g.rotate(Math.PI / 2); g.fillText(c.id, 0, 1); g.restore();
+  g.fillStyle = '#fff59d'; g.fillRect(17, -9, 3, 5); g.fillRect(17, 4, 3, 5);
+  g.restore();
+}
+
+// ───────────── 입력 ─────────────
+const keys = {};
+addEventListener('keydown', (e) => {
+  keys[e.code] = true;
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+  if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) togglePause();
+  if (e.code === 'Enter' && state === 'result') startRace();
+});
+addEventListener('keyup', (e) => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+let p1mode = localStorage.getItem('duelracer_p1mode') || 'keyboard';
+function getPad() { const ps = navigator.getGamepads ? navigator.getGamepads() : []; for (const p of ps) if (p && p.connected) return p; return null; }
+function padInput(p) {
+  const b = (i) => !!(p.buttons[i] && p.buttons[i].pressed);
+  const ax = p.axes[0] || 0, ay = p.axes[1] || 0;
+  // 방향 버튼(십자키)으로 조작. 아날로그 스틱과 A(가속)/B(브레이크)도 함께 받는다
+  return { up: b(12) || ay < -0.5 || b(0) || b(7), down: b(13) || ay > 0.5 || b(1) || b(6), left: b(14) || ax < -0.4, right: b(15) || ax > 0.4 };
+}
+function input1() {
+  if (p1mode === 'gamepad') { const p = getPad(); return p ? padInput(p) : { up: false, down: false, left: false, right: false }; }
+  return { up: !!keys.KeyW, down: !!keys.KeyS, left: !!keys.KeyA, right: !!keys.KeyD };
+}
+function input2() { return { up: !!keys.ArrowUp, down: !!keys.ArrowDown, left: !!keys.ArrowLeft, right: !!keys.ArrowRight }; }
+
+// 게임패드 버튼을 "막 누른 순간"만 잡기 (START로 일시정지, A로 다시 하기)
+let padPrev = [];
+function pollPadButtons() {
+  if (p1mode !== 'gamepad') return;
+  const p = getPad(); if (!p) { padPrev = []; return; }
+  const now = p.buttons.map(b => b.pressed), hit = (i) => now[i] && !padPrev[i];
+  if (hit(9)) togglePause();
+  if (hit(0)) { if (state === 'result') startRace(); else if (state === 'menu' && !menuEl.classList.contains('hidden')) startRace(); else if (state === 'paused') togglePause(); }
+  padPrev = now;
+}
+
+// ───────────── 소리 ─────────────
+let audio = null;
+function beep(freq, dur, type = 'sine', vol = 0.12) {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = type; o.frequency.value = freq; g.gain.value = vol;
+    g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + dur);
+    o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + dur);
+  } catch (e) { /* 소리가 안 나도 게임은 계속 */ }
+}
+
+// ───────────── 메뉴 ─────────────
+const menuEl = document.getElementById('menu'), pauseEl = document.getElementById('pause'), resultEl = document.getElementById('result');
+let trackIdx = +(localStorage.getItem('duelracer_track') || 0), lapsTotal = +(localStorage.getItem('duelracer_laps') || 3);
+function segSelect(el, val) { [...el.children].forEach(b => b.classList.toggle('on', b.dataset.v === String(val))); }
+const trackSeg = document.getElementById('track');
+TRACKS.forEach((t, i) => { const b = document.createElement('button'); b.dataset.v = i; b.textContent = t.name; trackSeg.appendChild(b); });
+trackSeg.onclick = (e) => { if (!e.target.dataset.v) return; trackIdx = +e.target.dataset.v; segSelect(trackSeg, trackIdx); localStorage.setItem('duelracer_track', trackIdx); previewTrack(); };
+const lapSeg = document.getElementById('laps');
+lapSeg.onclick = (e) => { if (!e.target.dataset.v) return; lapsTotal = +e.target.dataset.v; segSelect(lapSeg, lapsTotal); localStorage.setItem('duelracer_laps', lapsTotal); };
+const modeSeg = document.getElementById('p1mode');
+modeSeg.onclick = (e) => { if (!e.target.dataset.v) return; p1mode = e.target.dataset.v; localStorage.setItem('duelracer_p1mode', p1mode); updateModeUI(); };
+function updateModeUI() {
+  segSelect(modeSeg, p1mode);
+  document.getElementById('p1keys').innerHTML = p1mode === 'keyboard'
+    ? '<span class="kc">W</span> 가속 · <span class="kc">S</span> 브레이크/후진<br><span class="kc">A</span> <span class="kc">D</span> 핸들 돌리기'
+    : '십자키 <span class="kc">↑</span> 가속 · <span class="kc">↓</span> 브레이크/후진<br>십자키 <span class="kc">←</span> <span class="kc">→</span> 핸들 (스틱, A/B 버튼도 돼요)';
+  updatePadStatus();
+}
+function updatePadStatus() {
+  const el = document.getElementById('padstatus');
+  if (p1mode !== 'gamepad') { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  const p = getPad();
+  if (p) { el.className = 'status ok'; el.textContent = '✅ 연결됨: ' + p.id.replace(/\(.*?\)/g, '').trim().slice(0, 40); }
+  else { el.className = 'status'; el.textContent = '🎮 게임패드를 연결하고 아무 버튼이나 한 번 눌러 주세요'; }
+}
+setInterval(() => { if (!menuEl.classList.contains('hidden')) updatePadStatus(); }, 300);
+addEventListener('gamepadconnected', updatePadStatus); addEventListener('gamepaddisconnected', updatePadStatus);
+
+segSelect(trackSeg, trackIdx); segSelect(lapSeg, lapsTotal); updateModeUI();
+document.getElementById('start').onclick = startRace;
+document.getElementById('resume').onclick = togglePause;
+document.getElementById('quit').onclick = toMenu;
+document.getElementById('again').onclick = startRace;
+document.getElementById('tomenu').onclick = toMenu;
+
+// ───────────── 경주 진행 ─────────────
+let state = 'menu', track = TRACKS[trackIdx], clock = 0, countdown = 0, lastBeep = 0;
+function previewTrack() { track = TRACKS[trackIdx]; staticLayer = null; placeCars(track); }
+function startRace() {
+  const msg = document.getElementById('msg'); msg.textContent = '';
+  if (p1mode === 'gamepad' && !getPad()) { menuEl.classList.remove('hidden'); msg.textContent = '게임패드가 아직 안 보여요. 게임패드 버튼을 한 번 누른 뒤 다시 시작해 주세요.'; return; }
+  track = TRACKS[trackIdx]; staticLayer = null; placeCars(track);
+  menuEl.classList.add('hidden'); resultEl.classList.add('hidden'); pauseEl.classList.add('hidden');
+  state = 'countdown'; countdown = 3; clock = 0; lastBeep = 4;
+}
+function toMenu() { state = 'menu'; pauseEl.classList.add('hidden'); resultEl.classList.add('hidden'); menuEl.classList.remove('hidden'); previewTrack(); }
+let pausedFrom = null;
+function togglePause() {
+  if (state === 'race' || state === 'countdown') { pausedFrom = state; state = 'paused'; pauseEl.classList.remove('hidden'); }
+  else if (state === 'paused') { state = pausedFrom; pauseEl.classList.add('hidden'); }
+}
+const fmt = (s) => `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, '0')}`;
+
+function update(dt) {
+  pollPadButtons();
+  if (state === 'countdown') {
+    countdown -= dt;
+    const n = Math.ceil(countdown);
+    if (n < lastBeep && n > 0) { beep(440, 0.18); lastBeep = n; }
+    if (countdown <= 0) { state = 'race'; beep(880, 0.35); cars.forEach(c => c.lapStart = 0); }
+    return;
+  }
+  if (state !== 'race') return;
+  clock += dt;
+  const ins = [input1(), input2()];
+  const steps = 2;
+  for (let s = 0; s < steps; s++) { cars.forEach((c, k) => stepCar(c, ins[k], track, dt / steps)); collideCars(); }
+  for (const c of cars) {
+    const laps = Math.max(0, Math.floor(c.total / track.N));
+    if (laps > c.laps) {
+      c.laps = laps; c.lapTimes.push(clock - c.lapStart); c.lapStart = clock;
+      if (c.laps >= lapsTotal) { finish(c); return; }
+      beep(660, 0.12); beep(990, 0.2);
+    }
+  }
+}
+function finish(w) {
+  state = 'result';
+  beep(523, 0.15); setTimeout(() => beep(659, 0.15), 150); setTimeout(() => beep(784, 0.3), 300);
+  document.getElementById('winner').innerHTML = `🏆 <span style="color:${w.color}">${w.id}P ${w.id === 1 ? '빨강' : '파랑'}</span> 승리!`;
+  cars.forEach((c, k) => {
+    const best = c.lapTimes.length ? Math.min(...c.lapTimes) : null;
+    document.getElementById('t' + (k + 1)).innerHTML =
+      `<b style="color:${c.color}">${c.id}P ${c === w ? '🥇' : '🥈'}</b><br>완주한 바퀴: ${Math.min(c.laps, lapsTotal)} / ${lapsTotal}<br>` +
+      `가장 빠른 바퀴: ${best ? fmt(best) : '-'}<br>${c === w ? '총 시간: ' + fmt(clock) : ''}`;
+  });
+  resultEl.classList.remove('hidden');
+}
+
+// ───────────── 그리기 ─────────────
+function rank() { return cars[0].total >= cars[1].total ? [1, 2] : [2, 1]; }
+function hud(g, c, x, align) {
+  const place = rank()[0] === c.id ? 1 : 2, w = 270;
+  const left = align === 'left' ? x : x - w;
+  g.fillStyle = 'rgba(16,24,36,.78)'; g.beginPath(); g.roundRect(left, 14, w, 74, 14); g.fill();
+  g.fillStyle = c.color; g.beginPath(); g.roundRect(left, 14, 10, 74, [14, 0, 0, 14]); g.fill();
+  g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  g.font = 'bold 22px sans-serif'; g.fillText(`${c.id}P  ${place}위`, left + 22, 44);
+  g.font = 'bold 18px sans-serif'; g.fillStyle = '#ffd54a';
+  g.fillText(`바퀴 ${Math.min(c.laps + 1, lapsTotal)} / ${lapsTotal}`, left + 140, 44);
+  g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(left + 22, 58, w - 40, 10);
+  g.fillStyle = c.off ? '#ff8a2a' : '#35e0a0'; g.fillRect(left + 22, 58, (w - 40) * Math.max(0, Math.min(1, c.v / 340)), 10);
+  g.fillStyle = 'rgba(255,255,255,.75)'; g.font = '13px sans-serif';
+  g.fillText(c.lost ? '↩ 코스를 따라 달려요!' : c.off ? '잔디! 도로로 돌아가요' : `${Math.round(Math.max(0, c.v) * 0.6)} km/h`, left + 22, 82);
+}
+function draw() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#14202e'; ctx.fillRect(0, 0, cv.width, cv.height);
+  if (!staticLayer) staticLayer = renderStatic(track);
+  ctx.drawImage(staticLayer, offX, offY);
+  ctx.setTransform(scale, 0, 0, scale, offX, offY);
+  // 앞서는 차를 나중에 그려서 위에 보이게
+  const order = rank();
+  [order[1], order[0]].forEach(id => drawCar(ctx, cars[id - 1]));
+  if (state !== 'menu') { hud(ctx, cars[0], 16, 'left'); hud(ctx, cars[1], VW - 16, 'right'); }
+  if (state === 'countdown') {
+    const n = Math.ceil(countdown);
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, 0, VW, VH);
+    ctx.font = 'bold 200px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 12; ctx.strokeStyle = INK; ctx.strokeText(n, VW / 2, VH / 2);
+    ctx.fillStyle = ['#35e0a0', '#ffd54a', '#ff8a2a', '#e5533d'][n] || '#fff'; ctx.fillText(n, VW / 2, VH / 2);
+  }
+  if (state === 'race' && clock < 0.8) {
+    ctx.font = 'bold 160px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.globalAlpha = 1 - clock / 0.8; ctx.lineWidth = 12; ctx.strokeStyle = INK; ctx.strokeText('GO!', VW / 2, VH / 2);
+    ctx.fillStyle = '#35e0a0'; ctx.fillText('GO!', VW / 2, VH / 2); ctx.globalAlpha = 1;
+  }
+  if (state === 'race' || state === 'paused') {
+    ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = 'rgba(16,24,36,.7)'; ctx.beginPath(); ctx.roundRect(VW / 2 - 70, 14, 140, 36, 10); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillText('⏱ ' + fmt(clock), VW / 2, 39);
+  }
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.033, (now - last) / 1000); last = now;
+  if (state === 'menu' || state === 'paused' || state === 'result') pollPadButtons(); else update(dt);
+  draw();
+  requestAnimationFrame(frame);
+}
+previewTrack();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
