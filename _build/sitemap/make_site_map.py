@@ -131,6 +131,11 @@ def write_url(url, fp_xml, fp_txt, lastmod=None):
 
     fp_txt.write(encoded_url+"\n")
 
+def is_redirect_stub(path):
+    """옛 주소를 새 주소로 넘겨주기만 하는 페이지인지 (sitemap에서 제외)"""
+    with open(path, encoding="utf-8", errors="ignore") as f:
+        return 'http-equiv="refresh"' in f.read(2000)
+
 def iterate_directory(dir, fp_xml, fp_txt):
     """디렉토리를 순회한다."""
     print("iterate_directory :", dir)
@@ -156,6 +161,9 @@ def iterate_directory(dir, fp_xml, fp_txt):
             else:
                 write_url(HOMEPAGE_URL + permalink, fp_xml, fp_txt, lastmod)
         elif file.endswith(".html") and is_html_include_dir(dir):
+            if is_redirect_stub(path):
+                print("  Redirect stub :", path)
+                continue
             lastmod = get_lastmod(path)
             write_url(HOMEPAGE_URL + path_to_url_path(path), fp_xml, fp_txt, lastmod)
 

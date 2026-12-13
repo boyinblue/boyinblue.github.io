@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>월드 런너 2KM (World Runner 2KM)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #0f172a;
+            color: #f8fafc;
+        }
+        .font-display {
+            font-family: 'Black Han Sans', sans-serif;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .arcade-btn {
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+        }
+        .arcade-btn:active {
+            transform: translateY(3px);
+        }
+        .key-cap {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 28px;
+            height: 28px;
+            padding: 0 6px;
+            background: #1e293b;
+            border: 1px solid #475569;
+            border-bottom-width: 3px;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 0.75rem;
+            color: #38bdf8;
+        }
+        /* Custom Scrollbar for stage selection on small screens */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="w-screen h-screen flex flex-col justify-between relative">
+
+    <!-- Game Canvas -->
+    <canvas id="gameCanvas" class="absolute inset-0 w-full h-full z-0"></canvas>
+
+    <!-- Top HUD (Visible during gameplay) -->
+    <div id="hud" class="hidden relative z-10 w-full p-3 sm:p-4 pointer-events-none flex flex-col gap-2">
+        <div class="max-w-6xl w-full mx-auto flex flex-wrap items-center justify-between gap-2 bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-2xl px-4 py-2.5 shadow-xl">
+            <!-- Stage & Controls -->
+            <div class="flex items-center gap-3 pointer-events-auto">
+                <button id="btnBackMenu" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-bold px-3 py-1.5 rounded-xl border border-slate-600 transition">
+                    ◀ 스테이지
+                </button>
+                <div>
+                    <div class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">STAGE</div>
+                    <div id="hudStageName" class="text-base sm:text-lg font-black text-amber-400 leading-tight">한국</div>
+                </div>
+            </div>
+
+            <!-- Timer -->
+            <div class="flex flex-col items-center">
+                <div class="text-[11px] text-slate-400 font-bold">남은 시간 (제한 10:00)</div>
+                <div id="hudTimer" class="text-xl sm:text-2xl font-black font-mono text-white tracking-wider">10:00.0</div>
+            </div>
+
+            <!-- Speed & Distance -->
+            <div class="flex items-center gap-4 sm:gap-6">
+                <div class="text-right">
+                    <div class="text-[11px] text-slate-400 font-bold">현재 속도</div>
+                    <div class="text-base sm:text-lg font-black text-cyan-400"><span id="hudSpeed">0</span> <span class="text-xs font-normal">km/h</span></div>
+                </div>
+                <div class="text-right">
+                    <div class="text-[11px] text-slate-400 font-bold">남은 거리</div>
+                    <div class="text-base sm:text-lg font-black text-emerald-400"><span id="hudDistLeft">2,000</span> <span class="text-xs font-normal">m</span></div>
+                </div>
+                <button id="btnMute" class="pointer-events-auto bg-slate-800 hover:bg-slate-700 p-2 rounded-xl border border-slate-600 text-slate-200" title="소리 켜기/끄기">
+                    🔊
+                </button>
+            </div>
+        </div>
+
+        <!-- 2KM Progress Bar -->
+        <div class="max-w-6xl w-full mx-auto bg-slate-900/80 border border-slate-700/80 rounded-full h-4 p-0.5 shadow-lg relative overflow-hidden">
+            <div id="progressBar" class="h-full bg-gradient-to-r from-cyan-500 via-emerald-400 to-amber-400 rounded-full transition-all duration-75" style="width: 0%;"></div>
+            <div class="absolute inset-0 flex items-center justify-between px-3 text-[10px] font-bold text-white drop-shadow">
+                <span>START (0m)</span>
+                <span id="hudProgressText">0m / 2,000m (0.0%)</span>
+                <span>FINISH (2,000m) 🏁</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Key Guide & Mobile Touch Pad (Visible during gameplay) -->
+    <div id="controlsOverlay" class="hidden relative z-10 w-full p-3 sm:p-4 mt-auto pointer-events-none">
+        <div class="max-w-6xl w-full mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+            <!-- Key Guide Badge -->
+            <div class="bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-2xl px-4 py-2.5 text-xs text-slate-300 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 shadow-lg">
+                <div class="flex items-center gap-1.5">
+                    <span class="key-cap">↑</span>/<span class="key-cap">C</span>
+                    <span>위 레인</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <span class="key-cap">↓</span>/<span class="key-cap">D</span>
+                    <span>아래 레인</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <span class="key-cap">→</span>/<span class="key-cap">F</span>
+                    <span class="text-cyan-400 font-bold">가속 (질주)</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <span class="key-cap">←</span>/<span class="key-cap">E</span>
+                    <span class="text-amber-400 font-bold">감속 (브레이크)</span>
+                </div>
+            </div>
+
+            <!-- Interactive On-Screen Keypad (Supports Click & Touch) -->
+            <div class="pointer-events-auto flex items-center gap-2 bg-slate-900/85 backdrop-blur-md border border-slate-700/80 p-2 rounded-2xl shadow-lg">
+                <button id="padLeft" class="arcade-btn w-12 h-12 rounded-xl bg-slate-800 active:bg-amber-600 border border-slate-600 flex flex-col items-center justify-center text-white font-bold">
+                    <span class="text-sm leading-none">◀</span>
+                    <span class="text-[10px] text-amber-400 mt-0.5">E / 감속</span>
+                </button>
+                <div class="flex flex-col gap-1.5">
+                    <button id="padUp" class="arcade-btn w-12 h-10 rounded-xl bg-slate-800 active:bg-cyan-600 border border-slate-600 flex flex-col items-center justify-center text-white font-bold">
+                        <span class="text-xs leading-none">▲</span>
+                        <span class="text-[10px] text-cyan-400">C</span>
+                    </button>
+                    <button id="padDown" class="arcade-btn w-12 h-10 rounded-xl bg-slate-800 active:bg-cyan-600 border border-slate-600 flex flex-col items-center justify-center text-white font-bold">
+                        <span class="text-[10px] text-cyan-400">D</span>
+                        <span class="text-xs leading-none">▼</span>
+                    </button>
+                </div>
+                <button id="padRight" class="arcade-btn w-12 h-12 rounded-xl bg-slate-800 active:bg-emerald-600 border border-slate-600 flex flex-col items-center justify-center text-white font-bold">
+                    <span class="text-sm leading-none">▶</span>
+                    <span class="text-[10px] text-emerald-400 mt-0.5">F / 가속</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stage Select Screen (Main Menu) -->
+    <div id="menuScreen" class="relative z-20 w-full h-full flex flex-col items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm overflow-y-auto">
+        <div class="max-w-4xl w-full bg-slate-900/95 border border-slate-700 rounded-3xl p-5 sm:p-8 shadow-2xl my-auto">
+            <div class="text-center mb-6">
+                <div class="inline-block px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 text-xs font-bold mb-2">
+                    2,000M TIME ATTACK RUNNER
+                </div>
+                <h1 class="font-display text-3xl sm:text-5xl text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-emerald-300 to-amber-400 tracking-wide">
+                    월드 런너 2KM
+                </h1>
+                <p class="text-slate-300 text-xs sm:text-sm mt-2">
+                    제한 시간 <span class="text-amber-400 font-bold">10분</span> 안에 <span class="text-emerald-400 font-bold">2km(2,000m)</span> 결승선에 도착하세요! 장애물에 부딪히면 <span class="text-rose-400 font-bold">완전 정지</span>합니다.
+                </p>
+            </div>
+
+            <!-- Controls Summary -->
+            <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-3 mb-6 flex flex-wrap items-center justify-center gap-4 text-xs sm:text-sm">
+                <span class="font-bold text-slate-400">조작키:</span>
+                <span><span class="key-cap">↑</span> / <span class="key-cap">C</span> 위쪽 이동</span>
+                <span><span class="key-cap">↓</span> / <span class="key-cap">D</span> 아래쪽 이동</span>
+                <span><span class="key-cap">→</span> / <span class="key-cap">F</span> 오른쪽(가속)</span>
+                <span><span class="key-cap">←</span> / <span class="key-cap">E</span> 왼쪽(감속)</span>
+            </div>
+
+            <!-- 9 Stages Grid -->
+            <div class="mb-2 flex items-center justify-between">
+                <h2 class="text-sm sm:text-base font-bold text-slate-200">스테이지 선택 (총 9개 지역)</h2>
+                <span class="text-xs text-slate-400">원하는 국가를 클릭하여 바로 출발</span>
+            </div>
+            <div id="stageGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Result Modal (Win / Game Over) -->
+    <div id="resultModal" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+        <div class="max-w-md w-full bg-slate-900 border border-slate-700 rounded-3xl p-6 sm:p-8 text-center shadow-2xl">
+            <div id="resultBadge" class="inline-block px-3 py-1 rounded-full text-xs font-bold mb-3">STAGE CLEAR</div>
+            <h2 id="resultTitle" class="font-display text-3xl sm:text-4xl text-white mb-2">결승선 통과!</h2>
+            <p id="resultDesc" class="text-slate-300 text-sm mb-6">2km 완주에 성공했습니다!</p>
+
+            <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-4 mb-6 space-y-2 text-sm">
+                <div class="flex justify-between">
+                    <span class="text-slate-400">스테이지</span>
+                    <span id="resStage" class="font-bold text-amber-400">-</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-400">달린 거리</span>
+                    <span id="resDist" class="font-bold text-emerald-400">2,000 m</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-400">소요 시간</span>
+                    <span id="resTime" class="font-bold text-cyan-400">00:00.0</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-400">장애물 충돌 횟수</span>
+                    <span id="resCrash" class="font-bold text-rose-400">0 회</span>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3">
+                <button id="btnRetry" class="arcade-btn flex-1 bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 px-4 rounded-xl border border-slate-500">
+                    다시 도전
+                </button>
+                <button id="btnNextStage" class="arcade-btn flex-1 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-black py-3 px-4 rounded-xl">
+                    다음 스테이지 ▶
+                </button>
+            </div>
+            <button id="btnResultMenu" class="mt-3 w-full text-xs text-slate-400 hover:text-white py-2 underline">
+                스테이지 목록으로 돌아가기
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Sound Synthesizer using Web Audio API (No external assets)
+         */
+        class SoundFX {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+            toggleMute() {
+                this.muted = !this.muted;
+                return this.muted;
+            }
+            playLaneSwitch() {
+                if (this.muted) return;
+                this.init();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(320, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(580, this.ctx.currentTime + 0.08);
+                gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.08);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.08);
+            }
+            playCrash() {
+                if (this.muted) return;
+                this.init();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(140, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(35, this.ctx.currentTime + 0.35);
+                gain.gain.setValueAtTime(0.28, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.35);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.35);
+            }
+            playStep() {
+                if (this.muted) return;
+                this.init();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(110, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(55, this.ctx.currentTime + 0.04);
+                gain.gain.setValueAtTime(0.05, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.04);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.04);
+            }
+            playWin() {
+                if (this.muted) return;
+                this.init();
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    const start = this.ctx.currentTime + idx * 0.1;
+                    osc.frequency.setValueAtTime(freq, start);
+                    gain.gain.setValueAtTime(0.18, start);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.35);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(start);
+                    osc.stop(start + 0.35);
+                });
+            }
+            playGameOver() {
+                if (this.muted) return;
+                this.init();
+                const notes = [392.00, 349.23, 329.63, 261.63];
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    const start = this.ctx.currentTime + idx * 0.15;
+                    osc.frequency.setValueAtTime(freq, start);
+                    gain.gain.setValueAtTime(0.14, start);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.3);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(start);
+                    osc.stop(start + 0.3);
+                });
+            }
+        }
+
+        const sfx = new SoundFX();
+
+        /**
+         * 9 Stages Configuration
+         * Includes 북한, 이탈리아, 러시아, 한국, 프랑스, 리비아(사막), 이집트, 알제리, 모나코
+         */
+        const STAGES = [
+            {
+                id: 'nk',
+                name: '북한',
+                en: 'NORTH KOREA',
+                flag: '🇰🇵',
+                desc: '백두산 천지와 웅장한 기념탑 산악 도로',
+                skyTop: '#1e3a5f',
+                skyBottom: '#93c5fd',
+                farColor: '#334155',
+                midColor: '#475569',
+                roadColor: '#374151',
+                laneLine: '#e2e8f0',
+                landmark: 'mountain_tower',
+                obstacles: [
+                    { type: 'barricade', label: '바리케이드', color: '#dc2626', accent: '#f8fafc' },
+                    { type: 'rock', label: '산악 바위', color: '#64748b', accent: '#94a3b8' }
+                ],
+                density: 1.0
+            },
+            {
+                id: 'italy',
+                name: '이탈리아',
+                en: 'ITALY',
+                flag: '🇮🇹',
+                desc: '콜로세움과 피사의 사탑이 보이는 로마 가도',
+                skyTop: '#0284c7',
+                skyBottom: '#fef08a',
+                farColor: '#d97706',
+                midColor: '#b45309',
+                roadColor: '#57534e',
+                laneLine: '#fde047',
+                landmark: 'colosseum',
+                obstacles: [
+                    { type: 'pillar', label: '로마 석주', color: '#e7e5e4', accent: '#a8a29e' },
+                    { type: 'vespa', label: '스쿠터', color: '#ef4444', accent: '#1e293b' }
+                ],
+                density: 1.05
+            },
+            {
+                id: 'russia',
+                name: '러시아',
+                en: 'RUSSIA',
+                flag: '🇷🇺',
+                desc: '성 바실리 대성당과 눈 덮인 붉은 광장',
+                skyTop: '#1e1b4b',
+                skyBottom: '#cbd5e1',
+                farColor: '#94a3b8',
+                midColor: '#e2e8f0',
+                roadColor: '#475569',
+                laneLine: '#38bdf8',
+                landmark: 'kremlin',
+                snow: true,
+                obstacles: [
+                    { type: 'snowdrift', label: '눈더미', color: '#f8fafc', accent: '#bae6fd' },
+                    { type: 'barricade', label: '방한 펜스', color: '#2563eb', accent: '#f8fafc' }
+                ],
+                density: 1.1
+            },
+            {
+                id: 'korea',
+                name: '한국',
+                en: 'SOUTH KOREA',
+                flag: '🇰🇷',
+                desc: '남산 서울타워와 경복궁이 어우러진 한강대로',
+                skyTop: '#0369a1',
+                skyBottom: '#bae6fd',
+                farColor: '#1e293b',
+                midColor: '#0f766e',
+                roadColor: '#1f2937',
+                laneLine: '#facc15',
+                landmark: 'namsan',
+                obstacles: [
+                    { type: 'cone', label: '라바콘', color: '#f97316', accent: '#ffffff' },
+                    { type: 'barricade', label: '공사 펜스', color: '#eab308', accent: '#18181b' }
+                ],
+                density: 1.1
+            },
+            {
+                id: 'france',
+                name: '프랑스',
+                en: 'FRANCE',
+                flag: '🇫🇷',
+                desc: '에펠탑과 개선문이 빛나는 샹젤리제 거리',
+                skyTop: '#312e81',
+                skyBottom: '#fbcfe8',
+                farColor: '#4c1d95',
+                midColor: '#6d28d9',
+                roadColor: '#334155',
+                laneLine: '#f8fafc',
+                landmark: 'eiffel',
+                obstacles: [
+                    { type: 'cafe', label: '노천 테이블', color: '#be123c', accent: '#fde68a' },
+                    { type: 'bollard', label: '거리 볼라드', color: '#1e293b', accent: '#f59e0b' }
+                ],
+                density: 1.15
+            },
+            {
+                id: 'libya',
+                name: '리비아(사막)',
+                en: 'LIBYA DESERT',
+                flag: '🇱🇾',
+                desc: '끝없는 사하라 사막의 모래언덕과 오아시스',
+                skyTop: '#ea580c',
+                skyBottom: '#fef08a',
+                farColor: '#f59e0b',
+                midColor: '#d97706',
+                roadColor: '#b45309',
+                laneLine: '#fef3c7',
+                landmark: 'dunes',
+                obstacles: [
+                    { type: 'cactus', label: '사막 선인장', color: '#15803d', accent: '#86efac' },
+                    { type: 'rock', label: '사막 바위', color: '#92400e', accent: '#f59e0b' }
+                ],
+                density: 1.15
+            },
+            {
+                id: 'egypt',
+                name: '이집트',
+                en: 'EGYPT',
+                flag: '🇪🇬',
+                desc: '기자 대피라미드와 스핑크스가 지키는 고대 유적로',
+                skyTop: '#b45309',
+                skyBottom: '#fde047',
+                farColor: '#eab308',
+                midColor: '#ca8a04',
+                roadColor: '#78350f',
+                laneLine: '#fde68a',
+                landmark: 'pyramid',
+                obstacles: [
+                    { type: 'pot', label: '고대 항아리', color: '#9a3412', accent: '#fdba74' },
+                    { type: 'pillar', label: '신전 석상', color: '#d6d3d1', accent: '#78716c' }
+                ],
+                density: 1.2
+            },
+            {
+                id: 'algeria',
+                name: '알제리',
+                en: 'ALGERIA',
+                flag: '🇩🇿',
+                desc: '지중해 해안 카스바 성채와 사하라 관문 도로',
+                skyTop: '#0284c7',
+                skyBottom: '#fed7aa',
+                farColor: '#ea580c',
+                midColor: '#f8fafc',
+                roadColor: '#44403c',
+                laneLine: '#34d399',
+                landmark: 'kasbah',
+                obstacles: [
+                    { type: 'crate', label: '시장 나무상자', color: '#a16207', accent: '#fde047' },
+                    { type: 'rock', label: '해안 암석', color: '#57534e', accent: '#a8a29e' }
+                ],
+                density: 1.2
+            },
+            {
+                id: 'monaco',
+                name: '모나코',
+                en: 'MONACO',
+                flag: '🇲🇨',
+                desc: '몬테카를로 요트 항구와 F1 서킷 해안 코스',
+                skyTop: '#0369a1',
+                skyBottom: '#67e8f9',
+                farColor: '#0284c7',
+                midColor: '#f1f5f9',
+                roadColor: '#1e293b',
+                laneLine: '#ef4444',
+                landmark: 'monaco',
+                obstacles: [
+                    { type: 'tire', label: 'F1 타이어 방호벽', color: '#111827', accent: '#ef4444' },
+                    { type: 'barricade', label: '서킷 가드레일', color: '#dc2626', accent: '#ffffff' }
+                ],
+                density: 1.3
+            }
+        ];
+
+        /**
+         * Game Constants & State
+         */
+        const GOAL_DISTANCE = 2000; // 2km = 2000m
+        const TIME_LIMIT = 600;     // 10 minutes = 600 seconds
+        const LANES = 4;            // 4 horizontal lanes
+
+        const state = {
+            mode: 'MENU', // 'MENU', 'PLAYING', 'WON', 'GAMEOVER'
+            stageIndex: 3, // Default: 한국
+            distance: 0,
+            timeLeft: TIME_LIMIT,
+            speed: 0, // meters per second (m/s)
+            baseCruiseSpeed: 8.5, // ~30.6 km/h automatic running pace
+            maxSpeed: 18.0,       // ~64.8 km/h sprinting pace
+            minSpeed: 3.5,        // ~12.6 km/h braking pace
+            stunTimer: 0,         // > 0 when stopped due to obstacle collision
+            lane: 1,              // 0 to 3
+            visualLane: 1,        // smoothly interpolated lane position
+            playerXRatio: 0.18,   // horizontal position on screen (adjusted slightly by left/right keys)
+            crashCount: 0,
+            obstacles: [],
+            particles: [],
+            snowflakes: [],
+            nextObstacleDist: 45,
+            stepTimer: 0,
+            keys: {
+                left: false,
+                right: false
+            }
+        };
+
+        // DOM Elements
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const hud = document.getElementById('hud');
+        const controlsOverlay = document.getElementById('controlsOverlay');
+        const menuScreen = document.getElementById('menuScreen');
+        const stageGrid = document.getElementById('stageGrid');
+        const resultModal = document.getElementById('resultModal');
+
+        // HUD Elements
+        const hudStageName = document.getElementById('hudStageName');
+        const hudTimer = document.getElementById('hudTimer');
+        const hudSpeed = document.getElementById('hudSpeed');
+        const hudDistLeft = document.getElementById('hudDistLeft');
+        const progressBar = document.getElementById('progressBar');
+        const hudProgressText = document.getElementById('hudProgressText');
+
+        // Build Stage Selection Grid
+        function buildStageGrid() {
+            stageGrid.innerHTML = '';
+            STAGES.forEach((st, idx) => {
+                const card = document.createElement('button');
+                card.className = 'arcade-btn text-left bg-slate-800/90 hover:bg-slate-700/90 border border-slate-600 hover:border-cyan-400 rounded-2xl p-3.5 flex flex-col justify-between transition group';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between w-full mb-1.5">
+                        <div class="flex items-center gap-2">
+                            <span class="text-2xl">${st.flag}</span>
+                            <div>
+                                <div class="font-black text-base text-white group-hover:text-cyan-300 transition">${idx + 1}. ${st.name}</div>
+                                <div class="text-[10px] font-bold text-slate-400 tracking-wider">${st.en}</div>
+                            </div>
+                        </div>
+                        <span class="text-xs font-bold px-2 py-0.5 rounded-lg bg-slate-900 text-cyan-400 border border-slate-700">2KM</span>
+                    </div>
+                    <p class="text-xs text-slate-300 line-clamp-1">${st.desc}</p>
+                `;
+                card.addEventListener('click', () => {
+                    sfx.init();
+                    startGame(idx);
+                });
+                stageGrid.appendChild(card);
+            });
+        }
+
+        // Resize Canvas Properly
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Start a specific stage
+        function startGame(stageIdx) {
+            state.stageIndex = stageIdx;
+            state.mode = 'PLAYING';
+            state.distance = 0;
+            state.timeLeft = TIME_LIMIT;
+            state.speed = 4.0; // Initial start boost
+            state.stunTimer = 0;
+            state.lane = 1;
+            state.visualLane = 1;
+            state.playerXRatio = 0.18;
+            state.crashCount = 0;
+            state.obstacles = [];
+            state.particles = [];
+            state.nextObstacleDist = 35;
+            state.keys.left = false;
+            state.keys.right = false;
+
+            const st = STAGES[stageIdx];
+            hudStageName.textContent = `${st.flag} ${st.name}`;
+
+            // Initialize snow if Russia
+            state.snowflakes = [];
+            if (st.snow) {
+                for (let i = 0; i < 80; i++) {
+                    state.snowflakes.push({
+                        x: Math.random() * canvas.width,
+                        y: Math.random() * canvas.height,
+                        r: 1.5 + Math.random() * 2.5,
+                        vy: 40 + Math.random() * 60,
+                        vx: -20 - Math.random() * 30
+                    });
+                }
+            }
+
+            menuScreen.classList.add('hidden');
+            resultModal.classList.add('hidden');
+            hud.classList.remove('hidden');
+            controlsOverlay.classList.remove('hidden');
+            updateHUD();
+        }
+
+        function returnToMenu() {
+            state.mode = 'MENU';
+            hud.classList.add('hidden');
+            controlsOverlay.classList.add('hidden');
+            resultModal.classList.add('hidden');
+            menuScreen.classList.remove('hidden');
+        }
+
+        // Lane Switch Helpers
+        function moveUp() {
+            if (state.mode !== 'PLAYING') return;
+            if (state.lane > 0) {
+                state.lane--;
+                sfx.playLaneSwitch();
+            }
+        }
+
+        function moveDown() {
+            if (state.mode !== 'PLAYING') return;
+            if (state.lane < LANES - 1) {
+                state.lane++;
+                sfx.playLaneSwitch();
+            }
+        }
+
+        // Keyboard Controls: Standard Arrow Keys + Custom Keypad (e: Left, f: Right, c: Up, d: Down)
+        window.addEventListener('keydown', (e) => {
+            const key = e.key.toLowerCase();
+
+            // Prevent scrolling on arrow keys
+            if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) {
+                e.preventDefault();
+            }
+
+            if (state.mode !== 'PLAYING') return;
+
+            // Up: ArrowUp or 'c'
+            if (key === 'arrowup' || key === 'c') {
+                if (!e.repeat) moveUp();
+            }
+            // Down: ArrowDown or 'd'
+            else if (key === 'arrowdown' || key === 'd') {
+                if (!e.repeat) moveDown();
+            }
+            // Left (Decelerate / Move Left): ArrowLeft or 'e'
+            else if (key === 'arrowleft' || key === 'e') {
+                state.keys.left = true;
+            }
+            // Right (Accelerate / Move Right): ArrowRight or 'f'
+            else if (key === 'arrowright' || key === 'f') {
+                state.keys.right = true;
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            const key = e.key.toLowerCase();
+            if (key === 'arrowleft' || key === 'e') {
+                state.keys.left = false;
+            } else if (key === 'arrowright' || key === 'f') {
+                state.keys.right = false;
+            }
+        });
+
+        // On-screen Touch/Mouse Keypad Bindings
+        function bindHoldButton(btnId, onDown, onUp) {
+            const btn = document.getElementById(btnId);
+            const start = (e) => {
+                e.preventDefault();
+                sfx.init();
+                onDown();
+            };
+            const end = (e) => {
+                e.preventDefault();
+                if (onUp) onUp();
+            };
+            btn.addEventListener('mousedown', start);
+            btn.addEventListener('mouseup', end);
+            btn.addEventListener('mouseleave', end);
+            btn.addEventListener('touchstart', start, { passive: false });
+            btn.addEventListener('touchend', end, { passive: false });
+        }
+
+        bindHoldButton('padUp', () => moveUp(), null);
+        bindHoldButton('padDown', () => moveDown(), null);
+        bindHoldButton('padLeft', () => { state.keys.left = true; }, () => { state.keys.left = false; });
+        bindHoldButton('padRight', () => { state.keys.right = true; }, () => { state.keys.right = false; });
+
+        // UI Button Listeners
+        document.getElementById('btnBackMenu').addEventListener('click', returnToMenu);
+        document.getElementById('btnResultMenu').addEventListener('click', returnToMenu);
+        document.getElementById('btnRetry').addEventListener('click', () => startGame(state.stageIndex));
+        document.getElementById('btnNextStage').addEventListener('click', () => {
+            const next = (state.stageIndex + 1) % STAGES.length;
+            startGame(next);
+        });
+        document.getElementById('btnMute').addEventListener('click', (e) => {
+            const muted = sfx.toggleMute();
+            e.target.textContent = muted ? '🔇' : '🔊';
+        });
+
+        // Spawn Obstacles Ahead
+        function spawnObstacle(atDist) {
+            const st = STAGES[state.stageIndex];
+            const template = st.obstacles[Math.floor(Math.random() * st.obstacles.length)];
+            // Pick 1 or occasionally 2 lanes (always leaving at least 2 lanes open)
+            const lane1 = Math.floor(Math.random() * LANES);
+            state.obstacles.push({
+                dist: atDist,
+                lane: lane1,
+                type: template.type,
+                label: template.label,
+                color: template.color,
+                accent: template.accent,
+                hit: false
+            });
+
+            if (Math.random() < 0.35 * st.density && atDist > 120 && atDist < GOAL_DISTANCE - 60) {
+                let lane2 = (lane1 + 1 + Math.floor(Math.random() * (LANES - 1))) % LANES;
+                const template2 = st.obstacles[Math.floor(Math.random() * st.obstacles.length)];
+                state.obstacles.push({
+                    dist: atDist,
+                    lane: lane2,
+                    type: template2.type,
+                    label: template2.label,
+                    color: template2.color,
+                    accent: template2.accent,
+                    hit: false
+                });
+            }
+        }
+
+        // Spawn Impact Particles
+        function spawnCrashParticles(x, y, color) {
+            for (let i = 0; i < 18; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const spd = 80 + Math.random() * 220;
+                state.particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * spd,
+                    vy: Math.sin(angle) * spd - 60,
+                    life: 0.4 + Math.random() * 0.3,
+                    maxLife: 0.7,
+                    color: i % 2 === 0 ? color : '#facc15',
+                    size: 4 + Math.random() * 5
+                });
+            }
+        }
+
+        // Format seconds as MM:SS.d
+        function formatTime(sec) {
+            const clamped = Math.max(0, sec);
+            const mins = Math.floor(clamped / 60);
+            const secs = Math.floor(clamped % 60);
+            const tenths = Math.floor((clamped * 10) % 10);
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${tenths}`;
+        }
+
+        // Update Top HUD
+        function updateHUD() {
+            const remainDist = Math.max(0, Math.ceil(GOAL_DISTANCE - state.distance));
+            const pct = Math.min(100, (state.distance / GOAL_DISTANCE) * 100);
+            const kmh = Math.round(state.speed * 3.6);
+
+            hudTimer.textContent = formatTime(state.timeLeft);
+            if (state.timeLeft <= 60) {
+                hudTimer.classList.add('text-rose-400', 'animate-pulse');
+                hudTimer.classList.remove('text-white');
+            } else {
+                hudTimer.classList.remove('text-rose-400', 'animate-pulse');
+                hudTimer.classList.add('text-white');
+            }
+
+            hudSpeed.textContent = kmh;
+            hudDistLeft.textContent = remainDist.toLocaleString();
+            progressBar.style.width = `${pct}%`;
+            hudProgressText.textContent = `${Math.floor(state.distance).toLocaleString()}m / 2,000m (${pct.toFixed(1)}%)`;
+        }
+
+        // Trigger End of Run (Win or Time Over)
+        function finishGame(won) {
+            state.mode = won ? 'WON' : 'GAMEOVER';
+            const st = STAGES[state.stageIndex];
+            const elapsed = TIME_LIMIT - state.timeLeft;
+
+            const badge = document.getElementById('resultBadge');
+            const title = document.getElementById('resultTitle');
+            const desc = document.getElementById('resultDesc');
+
+            if (won) {
+                sfx.playWin();
+                badge.textContent = 'STAGE CLEAR! 🎉';
+                badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold mb-3 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+                title.textContent = '2KM 결승선 돌파!';
+                desc.textContent = `${st.name} 코스를 제한 시간 내에 완주했습니다!`;
+            } else {
+                sfx.playGameOver();
+                badge.textContent = 'TIME OVER ⏰';
+                badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold mb-3 bg-rose-500/20 text-rose-300 border border-rose-500/40';
+                title.textContent = '시간 초과!';
+                desc.textContent = `10분 안에 2km 결승선에 도착하지 못했습니다.`;
+            }
+
+            document.getElementById('resStage').textContent = `${st.flag} ${st.name}`;
+            document.getElementById('resDist').textContent = `${Math.min(GOAL_DISTANCE, Math.floor(state.distance)).toLocaleString()} m`;
+            document.getElementById('resTime').textContent = formatTime(elapsed);
+            document.getElementById('resCrash').textContent = `${state.crashCount} 회`;
+
+            resultModal.classList.remove('hidden');
+        }
+
+        // Main Physics & Logic Update
+        function update(dt) {
+            if (state.mode !== 'PLAYING') return;
+
+            // Countdown timer
+            state.timeLeft -= dt;
+            if (state.timeLeft <= 0) {
+                state.timeLeft = 0;
+                updateHUD();
+                finishGame(false);
+                return;
+            }
+
+            // Smooth lane interpolation
+            state.visualLane += (state.lane - state.visualLane) * Math.min(1, dt * 16);
+
+            // Stun / Stop recovery logic
+            if (state.stunTimer > 0) {
+                state.stunTimer -= dt;
+                state.speed = 0; // Complete stop when hitting an obstacle!
+            } else {
+                // Target speed calculation based on Left(e) / Right(f) keys
+                let targetSpeed = state.baseCruiseSpeed;
+                let targetXRatio = 0.18;
+
+                if (state.keys.right && !state.keys.left) {
+                    targetSpeed = state.maxSpeed;
+                    targetXRatio = 0.25;
+                } else if (state.keys.left && !state.keys.right) {
+                    targetSpeed = state.minSpeed;
+                    targetXRatio = 0.12;
+                }
+
+                // Smooth acceleration / deceleration
+                const accelRate = targetSpeed > state.speed ? 10.5 : 16.0;
+                state.speed += (targetSpeed - state.speed) * Math.min(1, dt * accelRate * 0.35);
+                state.playerXRatio += (targetXRatio - state.playerXRatio) * Math.min(1, dt * 6);
+            }
+
+            // Advance distance
+            const deltaDist = state.speed * dt;
+            state.distance += deltaDist;
+
+            // Footstep sound rhythm
+            if (state.speed > 1.5) {
+                state.stepTimer += deltaDist;
+                if (state.stepTimer >= 3.2) {
+                    state.stepTimer = 0;
+                    sfx.playStep();
+                }
+            }
+
+            // Spawn obstacles ahead up to 1960m (leave final 40m clear for finish line sprint)
+            const st = STAGES[state.stageIndex];
+            while (state.nextObstacleDist < state.distance + 90 && state.nextObstacleDist < GOAL_DISTANCE - 45) {
+                spawnObstacle(state.nextObstacleDist);
+                const gap = (18 + Math.random() * 18) / st.density;
+                state.nextObstacleDist += gap;
+            }
+
+            // Collision detection with obstacles
+            const hitBoxFront = 1.1; // meters
+            const hitBoxBack = 0.9;
+            for (let i = state.obstacles.length - 1; i >= 0; i--) {
+                const obs = state.obstacles[i];
+
+                // Check collision if not already hit
+                if (!obs.hit && obs.lane === state.lane && Math.abs(state.visualLane - obs.lane) < 0.35) {
+                    const relDist = obs.dist - state.distance;
+                    if (relDist <= hitBoxFront && relDist >= -hitBoxBack) {
+                        obs.hit = true;
+                        state.speed = 0;          // Complete stop on impact
+                        state.stunTimer = 0.75;   // 0.75s stop/recovery stun
+                        state.crashCount++;
+                        sfx.playCrash();
+
+                        // Visual explosion particles at player position
+                        const px = canvas.width * state.playerXRatio;
+                        const py = getLaneY(state.visualLane);
+                        spawnCrashParticles(px + 20, py - 20, obs.color);
+                    }
+                }
+
+                // Remove passed obstacles
+                if (obs.dist < state.distance - 15) {
+                    state.obstacles.splice(i, 1);
+                }
+            }
+
+            // Update particles
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const p = state.particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.vy += 400 * dt;
+                p.life -= dt;
+                if (p.life <= 0) state.particles.splice(i, 1);
+            }
+
+            // Update snow if active
+            if (state.snowflakes.length > 0) {
+                for (const s of state.snowflakes) {
+                    s.x += (s.vx - state.speed * 12) * dt;
+                    s.y += s.vy * dt;
+                    if (s.x < 0) s.x += canvas.width;
+                    if (s.y > canvas.height) {
+                        s.y = -5;
+                        s.x = Math.random() * canvas.width;
+                    }
+                }
+            }
+
+            // Check Finish Line (2,000m)
+            if (state.distance >= GOAL_DISTANCE) {
+                state.distance = GOAL_DISTANCE;
+                updateHUD();
+                finishGame(true);
+                return;
+            }
+
+            updateHUD();
+        }
+
+        // Helper: Get vertical screen Y coordinate for a given lane (0..3)
+        function getLaneY(laneIndex) {
+            const roadTop = canvas.height * 0.54;
+            const roadHeight = canvas.height * 0.34;
+            const laneHeight = roadHeight / LANES;
+            return roadTop + laneHeight * (laneIndex + 0.72);
+        }
+
+        // Render Stage-Specific Landmarks in Background
+        function drawLandmarks(st, w, h, roadTop) {
+            const scrollSlow = (state.distance * 4) % 1200;
+            const scrollMid = (state.distance * 14) % 900;
+
+            // Far Horizon Silhouette
+            ctx.fillStyle = st.farColor;
+            for (let x = -scrollSlow; x < w + 400; x += 300) {
+                if (st.landmark === 'pyramid') {
+                    // Pyramids
+                    ctx.beginPath();
+                    ctx.moveTo(x, roadTop);
+                    ctx.lineTo(x + 110, roadTop - 130);
+                    ctx.lineTo(x + 220, roadTop);
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.moveTo(x + 170, roadTop);
+                    ctx.lineTo(x + 240, roadTop - 85);
+                    ctx.lineTo(x + 310, roadTop);
+                    ctx.fill();
+                } else if (st.landmark === 'dunes') {
+                    // Desert Sand Dunes
+                    ctx.beginPath();
+                    ctx.moveTo(x, roadTop);
+                    ctx.quadraticCurveTo(x + 150, roadTop - 95, x + 300, roadTop);
+                    ctx.fill();
+                } else {
+                    // Mountains / Hills
+                    ctx.beginPath();
+                    ctx.moveTo(x, roadTop);
+                    ctx.lineTo(x + 140, roadTop - 110);
+                    ctx.lineTo(x + 300, roadTop);
+                    ctx.fill();
+                }
+            }
+
+            // Midground Iconic Landmarks
+            ctx.fillStyle = st.midColor;
+            for (let x = -scrollMid + 120; x < w + 600; x += 450) {
+                switch (st.landmark) {
+                    case 'namsan': // Korea: N Seoul Tower
+                        ctx.fillRect(x + 42, roadTop - 150, 12, 150);
+                        ctx.fillRect(x + 30, roadTop - 125, 36, 18);
+                        ctx.fillRect(x + 46, roadTop - 185, 4, 35);
+                        break;
+                    case 'eiffel': // France: Eiffel Tower
+                        ctx.beginPath();
+                        ctx.moveTo(x + 10, roadTop);
+                        ctx.lineTo(x + 45, roadTop - 175);
+                        ctx.lineTo(x + 55, roadTop - 175);
+                        ctx.lineTo(x + 90, roadTop);
+                        ctx.lineTo(x + 70, roadTop);
+                        ctx.lineTo(x + 50, roadTop - 70);
+                        ctx.lineTo(x + 30, roadTop);
+                        ctx.fill();
+                        break;
+                    case 'colosseum': // Italy: Colosseum & Leaning Tower
+                        ctx.fillRect(x, roadTop - 75, 130, 75);
+                        ctx.fillStyle = st.skyBottom;
+                        for (let ax = 12; ax < 115; ax += 26) {
+                            ctx.fillRect(x + ax, roadTop - 55, 14, 20);
+                            ctx.fillRect(x + ax, roadTop - 25, 14, 20);
+                        }
+                        ctx.fillStyle = st.midColor;
+                        break;
+                    case 'kremlin': // Russia: Onion Domes
+                        ctx.fillRect(x + 20, roadTop - 85, 60, 85);
+                        ctx.beginPath();
+                        ctx.arc(x + 50, roadTop - 95, 22, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.fillRect(x + 48, roadTop - 135, 4, 25);
+                        break;
+                    case 'mountain_tower': // North Korea: Juche Tower / Baekdu Peak
+                        ctx.fillRect(x + 38, roadTop - 145, 18, 145);
+                        ctx.beginPath();
+                        ctx.arc(x + 47, roadTop - 155, 12, 0, Math.PI * 2);
+                        ctx.fill();
+                        break;
+                    case 'kasbah': // Algeria: Coastal White Buildings
+                        ctx.fillRect(x + 10, roadTop - 65, 85, 65);
+                        ctx.fillRect(x + 105, roadTop - 90, 55, 90);
+                        break;
+                    case 'monaco': // Monaco: Yachts & Monte Carlo Buildings
+                        ctx.fillRect(x + 10, roadTop - 70, 110, 70);
+                        // Yacht mast
+                        ctx.fillRect(x + 150, roadTop - 55, 4, 55);
+                        ctx.beginPath();
+                        ctx.moveTo(x + 154, roadTop - 50);
+                        ctx.lineTo(x + 185, roadTop - 15);
+                        ctx.lineTo(x + 154, roadTop - 15);
+                        ctx.fill();
+                        break;
+                }
+            }
+        }
+
+        // Render Obstacle Graphic
+        function drawObstacle(obs, x, y) {
+            ctx.save();
+            // Shadow
+            ctx.fillStyle = 'rgba(0,0,0,0.35)';
+            ctx.beginPath();
+            ctx.ellipse(x, y + 4, 22, 7, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (obs.type === 'cone') {
+                // Traffic Cone
+                ctx.fillStyle = obs.color;
+                ctx.beginPath();
+                ctx.moveTo(x - 16, y + 2);
+                ctx.lineTo(x - 5, y - 34);
+                ctx.lineTo(x + 5, y - 34);
+                ctx.lineTo(x + 16, y + 2);
+                ctx.fill();
+                ctx.fillStyle = obs.accent;
+                ctx.fillRect(x - 9, y - 18, 18, 6);
+            } else if (obs.type === 'cactus') {
+                // Desert Cactus
+                ctx.fillStyle = obs.color;
+                ctx.beginPath();
+                ctx.roundRect(x - 8, y - 42, 16, 44, 8);
+                ctx.roundRect(x - 20, y - 28, 14, 8, 4);
+                ctx.roundRect(x - 20, y - 36, 8, 14, 4);
+                ctx.roundRect(x + 6, y - 22, 14, 8, 4);
+                ctx.roundRect(x + 12, y - 32, 8, 16, 4);
+                ctx.fill();
+            } else if (obs.type === 'tire') {
+                // F1 Tire Stack
+                ctx.fillStyle = obs.color;
+                ctx.beginPath();
+                ctx.roundRect(x - 18, y - 34, 36, 36, 8);
+                ctx.fill();
+                ctx.strokeStyle = obs.accent;
+                ctx.lineWidth = 3;
+                ctx.strokeRect(x - 14, y - 28, 28, 10);
+                ctx.strokeRect(x - 14, y - 14, 28, 10);
+            } else if (obs.type === 'rock' || obs.type === 'snowdrift') {
+                // Boulder / Snowdrift
+                ctx.fillStyle = obs.color;
+                ctx.beginPath();
+                ctx.moveTo(x - 22, y + 2);
+                ctx.lineTo(x - 14, y - 26);
+                ctx.lineTo(x + 4, y - 34);
+                ctx.lineTo(x + 22, y - 16);
+                ctx.lineTo(x + 24, y + 2);
+                ctx.fill();
+            } else {
+                // Barricade / Crate / Pillar / Cafe Table
+                ctx.fillStyle = obs.color;
+                ctx.beginPath();
+                ctx.roundRect(x - 18, y - 36, 36, 38, 6);
+                ctx.fill();
+                ctx.fillStyle = obs.accent;
+                ctx.fillRect(x - 15, y - 28, 30, 7);
+                ctx.fillRect(x - 15, y - 14, 30, 7);
+            }
+            ctx.restore();
+        }
+
+        // Render Animated Runner Character
+        function drawRunner(x, y) {
+            ctx.save();
+            // Ground Shadow
+            ctx.fillStyle = 'rgba(0,0,0,0.4)';
+            ctx.beginPath();
+            ctx.ellipse(x, y + 4, 20, 7, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Stun Flash Effect when hit
+            if (state.stunTimer > 0 && Math.floor(state.stunTimer * 16) % 2 === 0) {
+                ctx.globalAlpha = 0.5;
+            }
+
+            const runCycle = state.speed > 0.5 ? state.distance * 1.4 : 0;
+            const bounce = state.speed > 0.5 ? Math.abs(Math.sin(runCycle)) * 6 : 0;
+            const legSwing = state.speed > 0.5 ? Math.sin(runCycle) * 14 : 0;
+            const armSwing = -legSwing;
+            const lean = state.speed > 12 ? 0.18 : 0.06;
+
+            ctx.translate(x, y - bounce);
+            ctx.rotate(lean);
+
+            // Back Arm
+            ctx.strokeStyle = '#0284c7';
+            ctx.lineWidth = 6;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(0, -34);
+            ctx.lineTo(-armSwing, -20);
+            ctx.stroke();
+
+            // Back Leg
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 7;
+            ctx.beginPath();
+            ctx.moveTo(0, -18);
+            ctx.lineTo(-legSwing, 0);
+            ctx.stroke();
+
+            // Torso (Athletic Jersey)
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.roundRect(-9, -40, 18, 24, 6);
+            ctx.fill();
+
+            // Jersey Stripe
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(-9, -31, 18, 5);
+
+            // Head
+            ctx.fillStyle = '#fde68a';
+            ctx.beginPath();
+            ctx.arc(2, -50, 10, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Headband
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(-8, -55, 20, 4);
+
+            // Front Leg
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 7;
+            ctx.beginPath();
+            ctx.moveTo(0, -18);
+            ctx.lineTo(legSwing, 0);
+            ctx.stroke();
+
+            // Front Arm
+            ctx.strokeStyle = '#7dd3fc';
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.moveTo(0, -34);
+            ctx.lineTo(armSwing, -20);
+            ctx.stroke();
+
+            // Stun Stars if collided
+            if (state.stunTimer > 0) {
+                ctx.fillStyle = '#facc15';
+                ctx.font = 'bold 14px sans-serif';
+                ctx.fillText('💫 STOP!', -24, -68);
+            }
+
+            ctx.restore();
+        }
+
+        // Main Render Loop
+        function render() {
+            const w = canvas.width;
+            const h = canvas.height;
+            const st = STAGES[state.stageIndex];
+
+            // 1. Sky Gradient
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.6);
+            skyGrad.addColorStop(0, st.skyTop);
+            skyGrad.addColorStop(1, st.skyBottom);
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, w, h);
+
+            const roadTop = h * 0.54;
+            const roadHeight = h * 0.34;
+            const roadBottom = roadTop + roadHeight;
+
+            // 2. Background Landmarks
+            drawLandmarks(st, w, h, roadTop);
+
+            // 3. Track / Road Surface
+            ctx.fillStyle = st.roadColor;
+            ctx.fillRect(0, roadTop, w, roadHeight);
+
+            // Top & Bottom Road Curbs
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(0, roadTop - 5, w, 5);
+            ctx.fillRect(0, roadBottom, w, 6);
+
+            // Lane Dividers & Scrolling Distance Markers
+            const pxPerMeter = Math.max(18, w / 42);
+            const laneHeight = roadHeight / LANES;
+
+            ctx.strokeStyle = st.laneLine;
+            ctx.lineWidth = 2;
+            ctx.setLineDash([28, 22]);
+            ctx.lineDashOffset = (state.distance * pxPerMeter) % 50;
+
+            for (let l = 1; l < LANES; l++) {
+                const ly = roadTop + laneHeight * l;
+                ctx.beginPath();
+                ctx.moveTo(0, ly);
+                ctx.lineTo(w, ly);
+                ctx.stroke();
+            }
+            ctx.setLineDash([]);
+
+            // Ground / Grass below road
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, roadBottom + 6, w, h - (roadBottom + 6));
+
+            // Distance Posts every 100m along top curb
+            const firstMarker = Math.floor(state.distance / 100) * 100;
+            for (let m = firstMarker; m <= state.distance + 80; m += 100) {
+                if (m <= 0 || m >= GOAL_DISTANCE) continue;
+                const mx = w * state.playerXRatio + (m - state.distance) * pxPerMeter;
+                if (mx >= -50 && mx <= w + 50) {
+                    ctx.fillStyle = '#1e293b';
+                    ctx.fillRect(mx - 2, roadTop - 28, 4, 24);
+                    ctx.fillStyle = '#38bdf8';
+                    ctx.fillRect(mx - 24, roadTop - 44, 48, 18);
+                    ctx.fillStyle = '#0f172a';
+                    ctx.font = 'bold 11px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(`${m}m`, mx, roadTop - 31);
+                }
+            }
+
+            // 4. Finish Line Banner at 2,000m
+            const finishX = w * state.playerXRatio + (GOAL_DISTANCE - state.distance) * pxPerMeter;
+            if (finishX < w + 150) {
+                // Checkered ground line
+                const sqSize = 12;
+                for (let ry = roadTop; ry < roadBottom; ry += sqSize) {
+                    for (let cx = 0; cx < sqSize * 2; cx += sqSize) {
+                        const isWhite = ((Math.floor(ry / sqSize) + Math.floor(cx / sqSize)) % 2) === 0;
+                        ctx.fillStyle = isWhite ? '#ffffff' : '#0f172a';
+                        ctx.fillRect(finishX + cx, ry, sqSize, Math.min(sqSize, roadBottom - ry));
+                    }
+                }
+                // Overhead Finish Arch
+                ctx.fillStyle = '#ef4444';
+                ctx.fillRect(finishX - 4, roadTop - 70, 8, 70);
+                ctx.fillRect(finishX + 16, roadTop - 70, 8, 70);
+                ctx.fillStyle = '#facc15';
+                ctx.fillRect(finishX - 28, roadTop - 86, 80, 22);
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '900 12px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('FINISH 2KM', finishX + 12, roadTop - 71);
+            }
+
+            // 5. Depth-sorted rendering of Runner and Obstacles
+            const renderables = [];
+
+            // Player entity
+            const playerX = w * state.playerXRatio;
+            const playerY = getLaneY(state.visualLane);
+            renderables.push({
+                y: playerY,
+                draw: () => drawRunner(playerX, playerY)
+            });
+
+            // Obstacles
+            for (const obs of state.obstacles) {
+                const ox = playerX + (obs.dist - state.distance) * pxPerMeter;
+                if (ox >= -60 && ox <= w + 60) {
+                    const oy = getLaneY(obs.lane);
+                    renderables.push({
+                        y: oy,
+                        draw: () => drawObstacle(obs, ox, oy)
+                    });
+                }
+            }
+
+            renderables.sort((a, b) => a.y - b.y);
+            for (const item of renderables) {
+                item.draw();
+            }
+
+            // 6. Crash Particles
+            for (const p of state.particles) {
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+
+            // 7. Snow Effect (Russia stage)
+            if (state.snowflakes.length > 0) {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+                for (const s of state.snowflakes) {
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        }
+
+        // Animation Frame Loop
+        let lastTimestamp = 0;
+        function gameLoop(timestamp) {
+            if (!lastTimestamp) lastTimestamp = timestamp;
+            const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+            lastTimestamp = timestamp;
+
+            update(dt);
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Initialize on window load
+        window.onload = function () {
+            buildStageGrid();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>

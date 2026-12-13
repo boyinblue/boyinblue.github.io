@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>블록 월드</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #8ec5ff; font-family: "Trebuchet MS", "Segoe UI", sans-serif; user-select: none; -webkit-user-select: none; touch-action: none; }
+  canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #crosshair { position: fixed; left: 50%; top: 50%; width: 22px; height: 22px; transform: translate(-50%, -50%); pointer-events: none; }
+  #crosshair::before, #crosshair::after { content: ""; position: absolute; background: rgba(255,255,255,.9); box-shadow: 0 0 2px rgba(0,0,0,.8); }
+  #crosshair::before { left: 10px; top: 0; width: 2px; height: 22px; }
+  #crosshair::after { top: 10px; left: 0; width: 22px; height: 2px; }
+  #info { position: fixed; left: 10px; top: 10px; color: #fff; font-size: 13px; line-height: 1.5; text-shadow: 0 1px 2px #000; pointer-events: none; background: rgba(0,0,0,.25); padding: 6px 10px; border-radius: 8px; }
+  #hotbar { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 4px; padding: 5px; background: rgba(0,0,0,.45); border-radius: 10px; max-width: calc(100vw - 16px); overflow-x: auto; }
+  .slot { position: relative; width: 40px; height: 40px; flex: 0 0 auto; border: 2px solid rgba(255,255,255,.25); border-radius: 6px; background-repeat: no-repeat; image-rendering: pixelated; cursor: pointer; }
+  .slot.sel { border-color: #fff; box-shadow: 0 0 0 2px #f26f3a; transform: translateY(-3px); }
+  .slot .k { position: absolute; left: 2px; top: 0; font-size: 10px; color: #fff; text-shadow: 0 1px 1px #000; }
+  #blockname { position: fixed; left: 50%; bottom: 70px; transform: translateX(-50%); color: #fff; font-weight: bold; text-shadow: 0 1px 3px #000; pointer-events: none; transition: opacity .4s; }
+  #toast { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); background: rgba(0,0,0,.7); color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 14px; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  #overlay { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(10,20,35,.55); backdrop-filter: blur(3px); z-index: 10; overflow-y: auto; padding: 16px; }
+  #overlay.hidden { display: none; }
+  .panel { width: min(560px, 100%); background: #f4f1e8; border-radius: 20px; padding: 24px 26px; box-shadow: 0 30px 70px rgba(0,0,0,.4); color: #1a1a1a; }
+  .panel h1 { margin: 0 0 4px; font-size: 32px; letter-spacing: 1px; }
+  .panel .sub { margin: 0 0 18px; color: #5c5c5c; }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .btn { border: 0; border-radius: 12px; padding: 11px 18px; font-size: 15px; font-weight: bold; cursor: pointer; background: #1fa59b; color: #fff; font-family: inherit; text-decoration: none; }
+  .btn.alt { background: #f26f3a; }
+  .btn.ghost { background: #d8d2c6; color: #1a1a1a; }
+  .btn.danger { background: #c0392b; }
+  table.keys { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.keys td { padding: 4px 6px; border-top: 1px solid #d8d2c6; }
+  table.keys td:first-child { font-weight: bold; white-space: nowrap; width: 38%; }
+  .row { display: flex; align-items: center; gap: 10px; font-size: 13px; margin: 6px 0 14px; }
+  .row input { flex: 1; }
+  #msg { color: #c0392b; font-size: 13px; min-height: 18px; margin: -8px 0 8px; }
+  .btn.big { display: block; width: 100%; font-size: 24px; padding: 18px; border-radius: 16px; box-shadow: 0 6px 0 #157a72; }
+  .btn.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #157a72; }
+  .btn.help { background: #3b6fd8; }
+  .hint { margin: 10px 2px 16px; font-size: 14px; color: #444; }
+  details { margin-top: 4px; }
+  summary { cursor: pointer; font-weight: bold; font-size: 14px; color: #5c5c5c; padding: 6px 0; }
+  /* 연습 미션 */
+  #tut { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); width: min(460px, calc(100vw - 24px)); background: rgba(255,255,255,.95); border-radius: 16px; padding: 12px 16px; box-shadow: 0 8px 24px rgba(0,0,0,.3); display: none; align-items: center; gap: 12px; pointer-events: none; z-index: 5; }
+  #tut.show { display: flex; }
+  #tut .ic { font-size: 38px; line-height: 1; }
+  #tut .tx { flex: 1; font-size: 17px; font-weight: bold; color: #1a1a1a; line-height: 1.35; }
+  #tut .st { font-size: 12px; color: #888; font-weight: normal; margin-bottom: 2px; }
+  #tut .bar { height: 6px; background: #e5e0d4; border-radius: 3px; margin-top: 6px; overflow: hidden; }
+  #tut .bar i { display: block; height: 100%; background: #1fa59b; transition: width .4s; }
+  #tut.ok { animation: pop .5s; background: #d7f5e9; }
+  @keyframes pop { 0% { transform: translateX(-50%) scale(1); } 40% { transform: translateX(-50%) scale(1.08); } 100% { transform: translateX(-50%) scale(1); } }
+  body:has(#tut.show) #toast { top: 110px; }
+  /* 터치 조작 */
+  #touch { display: none; }
+  body.touch #touch { display: block; }
+  body.touch #info { font-size: 11px; }
+  #joy { position: fixed; width: 110px; height: 110px; border-radius: 50%; background: rgba(255,255,255,.15); border: 2px solid rgba(255,255,255,.4); display: none; pointer-events: none; }
+  #joy i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: rgba(255,255,255,.6); }
+  .tbtn { position: fixed; width: 58px; height: 58px; border-radius: 50%; border: 2px solid rgba(255,255,255,.6); background: rgba(0,0,0,.35); color: #fff; font-size: 22px; display: grid; place-items: center; }
+  .tbtn:active, .tbtn.on { background: rgba(242,111,58,.7); }
+  #tb-jump { right: 18px; bottom: 90px; }
+  #tb-down { right: 18px; bottom: 156px; display: none; }
+  #tb-break { right: 86px; bottom: 140px; }
+  #tb-place { right: 86px; bottom: 74px; }
+  #tb-fly { right: 18px; top: 60px; width: 46px; height: 46px; font-size: 18px; }
+  #tb-menu { right: 72px; top: 60px; width: 46px; height: 46px; font-size: 18px; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="crosshair"></div>
+<div id="info"></div>
+<div id="blockname"></div>
+<div id="hotbar"></div>
+<div id="toast"></div>
+<div id="tut"><div class="ic"></div><div class="tx"><div class="st"></div><div class="msg"></div><div class="bar"><i></i></div></div></div>
+
+<div id="touch">
+  <div id="joy"><i></i></div>
+  <div class="tbtn" id="tb-jump">⤒</div>
+  <div class="tbtn" id="tb-down">⤓</div>
+  <div class="tbtn" id="tb-break">⛏</div>
+  <div class="tbtn" id="tb-place">🧱</div>
+  <div class="tbtn" id="tb-fly">✈</div>
+  <div class="tbtn" id="tb-menu">☰</div>
+</div>
+
+<div id="overlay">
+  <div class="panel">
+    <h1>🧱 블록 월드</h1>
+    <p class="sub">3D 세상에서 블록을 쌓고 부수며 나만의 건물을 지어 보세요.</p>
+    <div id="msg"></div>
+    <button class="btn big" id="btn-play">▶ 시작하기</button>
+    <p class="hint" id="play-hint">누르면 마우스 화살표가 사라지고 게임 속으로 들어가요. 멈추고 싶으면 <b>Esc</b> 키!</p>
+    <div class="btns">
+      <a class="btn help" href="help.html">📖 도움말</a>
+      <button class="btn ghost" id="btn-tut">🎯 연습 다시 하기</button>
+      <button class="btn alt" id="btn-save">저장</button>
+      <button class="btn danger" id="btn-new">새 세계 만들기</button>
+      <a class="btn ghost" href="../index.html">← 허브</a>
+    </div>
+    <details>
+    <summary>⌨️ 조작키 한눈에 보기 · 설정</summary>
+    <div class="row">
+      <span>마우스 감도</span>
+      <input type="range" id="sens" min="0.5" max="3" step="0.1" value="1" />
+      <span id="sens-v">1.0</span>
+    </div>
+    <table class="keys">
+      <tr><td>W A S D</td><td>이동</td></tr>
+      <tr><td>마우스</td><td>둘러보기</td></tr>
+      <tr><td>왼쪽 클릭</td><td>블록 부수기 (누르고 있으면 연속)</td></tr>
+      <tr><td>오른쪽 클릭</td><td>블록 놓기</td></tr>
+      <tr><td>가운데 클릭</td><td>바라보는 블록 고르기</td></tr>
+      <tr><td>1~9, 0 / 휠</td><td>블록 선택</td></tr>
+      <tr><td>Space</td><td>점프 (비행 중: 올라가기)</td></tr>
+      <tr><td>Shift</td><td>달리기 (비행 중: 내려가기)</td></tr>
+      <tr><td>F</td><td>비행 모드 켜기/끄기</td></tr>
+      <tr><td>Esc</td><td>메뉴 (자동 저장)</td></tr>
+    </table>
+    </details>
+  </div>
+</div>
+
+<script>
+'use strict';
+// ───────────────────────── 기본 설정 ─────────────────────────
+const W = 96, H = 48, D = 96;          // 세계 크기 (블록)
+const CS = 16;                          // 청크 가로/세로 크기
+const CX = W / CS, CZ = D / CS;
+const SAVE_KEY = 'blockworld_save_v1';
+const SKY = [0.56, 0.77, 1.0];
+
+// 블록 종류: [이름, [윗면, 옆면, 아랫면 타일]]
+const B = { AIR: 0, GRASS: 1, DIRT: 2, STONE: 3, COBBLE: 4, SAND: 5, LOG: 6, LEAVES: 7, PLANKS: 8, BRICK: 9, GLASS: 10, LAMP: 11, SNOW: 12, RED: 13, BLUE: 14, YELLOW: 15, BEDROCK: 16 };
+const BLOCKS = [
+  null,
+  ['잔디', [0, 1, 2]], ['흙', [2, 2, 2]], ['돌', [3, 3, 3]], ['조약돌', [4, 4, 4]], ['모래', [5, 5, 5]],
+  ['원목', [7, 6, 7]], ['나뭇잎', [8, 8, 8]], ['판자', [9, 9, 9]], ['벽돌', [10, 10, 10]], ['유리', [11, 11, 11]],
+  ['조명', [12, 12, 12]], ['눈', [13, 13, 13]], ['빨강 블록', [14, 14, 14]], ['파랑 블록', [15, 15, 15]], ['노랑 블록', [16, 16, 16]],
+  ['기반암', [17, 17, 17]],
+];
+const TRANSPARENT = new Uint8Array(32); TRANSPARENT[B.LEAVES] = 1; TRANSPARENT[B.GLASS] = 1;
+const HOTBAR = [1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15];
+
+// ───────────────────────── 유틸 ─────────────────────────
+function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+function toast(text) { const t = document.getElementById('toast'); t.textContent = text; t.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.opacity = 0, 1600); }
+
+// ───────────────────────── 세계 데이터 ─────────────────────────
+let world = new Uint8Array(W * H * D);
+let seed = 1;
+const idx = (x, y, z) => (y * D + z) * W + x;
+function get(x, y, z) { if (x < 0 || y < 0 || z < 0 || x >= W || y >= H || z >= D) return 0; return world[idx(x, y, z)]; }
+function solidAt(x, y, z) { // 충돌용: 세계 밖 옆면/바닥은 벽으로 취급
+  if (y >= H) return false;
+  if (x < 0 || z < 0 || x >= W || z >= D || y < 0) return true;
+  return world[idx(x, y, z)] !== 0;
+}
+
+function hash2(x, z) {
+  let h = Math.imul(x, 374761393) + Math.imul(z, 668265263) + Math.imul(seed, 1442695041) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+function vnoise(x, z) {
+  const xi = Math.floor(x), zi = Math.floor(z), xf = x - xi, zf = z - zi;
+  const u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf);
+  const a = hash2(xi, zi), b = hash2(xi + 1, zi), c = hash2(xi, zi + 1), d = hash2(xi + 1, zi + 1);
+  return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v;
+}
+function fbm(x, z) { let s = 0, amp = 0.5, f = 1; for (let i = 0; i < 4; i++) { s += vnoise(x * f, z * f) * amp; amp *= 0.5; f *= 2; } return s / 0.9375; }
+
+function generate(newSeed) {
+  seed = newSeed;
+  world = new Uint8Array(W * H * D);
+  const heights = new Int16Array(W * D);
+  for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
+    const n = fbm(x / 48 + 50, z / 48 + 50);
+    const h = clamp(Math.floor(8 + n * n * 40), 3, H - 12);
+    heights[z * W + x] = h;
+    for (let y = 0; y <= h; y++) {
+      let b;
+      if (y === 0) b = B.BEDROCK;
+      else if (y === h) b = h <= 12 ? B.SAND : h >= 31 ? B.SNOW : B.GRASS;
+      else if (y >= h - 3) b = h <= 12 ? B.SAND : B.DIRT;
+      else b = B.STONE;
+      world[idx(x, y, z)] = b;
+    }
+  }
+  // 나무 심기
+  for (let z = 3; z < D - 3; z++) for (let x = 3; x < W - 3; x++) {
+    const h = heights[z * W + x];
+    if (world[idx(x, h, z)] !== B.GRASS) continue;
+    const r = hash2(x * 7 + 3, z * 13 + 1);
+    if (r > 0.014) continue;
+    const trunk = 4 + (r > 0.007 ? 1 : 0);
+    const top = h + trunk;
+    for (let y = h + 1; y <= top; y++) world[idx(x, y, z)] = B.LOG;
+    for (let y = top - 2; y <= top + 1; y++) {
+      const rad = y <= top - 1 ? 2 : 1;
+      for (let dz = -rad; dz <= rad; dz++) for (let dx = -rad; dx <= rad; dx++) {
+        if (Math.abs(dx) === rad && Math.abs(dz) === rad && hash2(x + dx * 31, y * 17 + dz) < 0.6) continue;
+        const X = x + dx, Z = z + dz;
+        if (get(X, y, Z) === 0 && y < H) world[idx(X, y, Z)] = B.LEAVES;
+      }
+    }
+  }
+}
+
+// ───────────────────────── 텍스처 아틀라스 (직접 그림) ─────────────────────────
+const atlas = document.createElement('canvas'); atlas.width = atlas.height = 128;
+(function paintAtlas() {
+  const ctx = atlas.getContext('2d'); const img = ctx.createImageData(128, 128);
+  function paint(tile, fn) {
+    const tx = (tile % 8) * 16, ty = Math.floor(tile / 8) * 16, rnd = mulberry(tile * 977 + 13);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const c = fn(x, y, rnd); const i = ((ty + y) * 128 + tx + x) * 4;
+      img.data[i] = clamp(c[0], 0, 255); img.data[i + 1] = clamp(c[1], 0, 255); img.data[i + 2] = clamp(c[2], 0, 255); img.data[i + 3] = c[3] === undefined ? 255 : c[3];
+    }
+  }
+  const vary = (c, rnd, a) => { const v = (rnd() - 0.5) * a; return [c[0] + v, c[1] + v, c[2] + v]; };
+  const r0 = mulberry(4242); const edge = Array.from({ length: 16 }, () => 3 + Math.floor(r0() * 3));
+  const DIRT = [134, 96, 67];
+  paint(0, (x, y, r) => r() < 0.1 ? vary([120, 185, 75], r, 20) : vary([92, 158, 58], r, 26));
+  paint(1, (x, y, r) => y < edge[x] ? vary([92, 158, 58], r, 24) : vary(DIRT, r, 22));
+  paint(2, (x, y, r) => r() < 0.08 ? vary([100, 70, 48], r, 10) : vary(DIRT, r, 22));
+  paint(3, (x, y, r) => r() < 0.08 ? vary([100, 100, 104], r, 10) : vary([128, 128, 132], r, 18));
+  const cob = mulberry(77); const cobV = Array.from({ length: 40 }, () => (cob() - 0.5) * 40);
+  paint(4, (x, y, r) => {
+    const row = Math.floor(y / 5), off = (row % 2) * 3, col = Math.floor((x + off) / 6);
+    if (y % 5 === 0 || (x + off) % 6 === 0) return vary([70, 70, 72], r, 10);
+    const v = cobV[(row * 4 + col) % 40]; return vary([130 + v, 130 + v, 134 + v], r, 14);
+  });
+  paint(5, (x, y, r) => vary([219, 203, 145], r, 14));
+  paint(6, (x, y, r) => x % 4 === 0 ? vary([84, 60, 34], r, 10) : vary([108, 78, 46], r, 14));
+  paint(7, (x, y, r) => {
+    const d = Math.hypot(x - 7.5, y - 7.5);
+    if (d > 6.6) return vary([96, 70, 40], r, 12);
+    return Math.floor(d * 1.2) % 2 ? vary([168, 133, 86], r, 10) : vary([142, 107, 64], r, 10);
+  });
+  paint(8, (x, y, r) => { const c = vary([58, 128, 48], r, 34); c[3] = r() < 0.17 ? 0 : 255; return c; });
+  paint(9, (x, y, r) => {
+    const row = Math.floor(y / 4);
+    if (y % 4 === 3 || x === (row * 5 + 3) % 16) return vary([128, 96, 56], r, 8);
+    return vary([178, 140, 88], r, 12);
+  });
+  paint(10, (x, y, r) => {
+    const row = Math.floor(y / 4);
+    if (y % 4 === 3 || (x + (row % 2) * 4) % 8 === 7) return vary([200, 195, 185], r, 10);
+    return vary([165, 66, 50], r, 18);
+  });
+  paint(11, (x, y) => {
+    if (x === 0 || y === 0 || x === 15 || y === 15) return [215, 238, 250, 255];
+    if ((x - y === 5 && x > 6 && x < 11) || (x - y === 2 && x > 3 && x < 7)) return [255, 255, 255, 230];
+    return [0, 0, 0, 0];
+  });
+  paint(12, (x, y, r) => {
+    if (x < 2 || y < 2 || x > 13 || y > 13) return vary([92, 72, 42], r, 10);
+    if (x === 8 || y === 8) return [230, 170, 70];
+    const d = Math.hypot(x - 7.5, y - 7.5); return vary([255, 205 + (8 - d) * 6, 100 + (8 - d) * 14], r, 8);
+  });
+  paint(13, (x, y, r) => vary([240, 246, 255], r, 10));
+  const wool = (c) => (x, y, r) => { const v = vary(c, r, 12); const k = (x + y) % 2 ? -6 : 0; return [v[0] + k, v[1] + k, v[2] + k]; };
+  paint(14, wool([196, 52, 52])); paint(15, wool([52, 92, 196])); paint(16, wool([232, 198, 50]));
+  paint(17, (x, y, r) => vary([62, 62, 66], r, 46));
+  ctx.putImageData(img, 0, 0);
+})();
+
+// ───────────────────────── WebGL 준비 ─────────────────────────
+const canvas = document.getElementById('gl');
+const gl = canvas.getContext('webgl2', { antialias: true });
+if (!gl) { document.getElementById('msg').textContent = '이 브라우저는 WebGL2를 지원하지 않아 실행할 수 없습니다.'; throw new Error('no webgl2'); }
+
+function shader(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+function program(vs, fs) { const p = gl.createProgram(); gl.attachShader(p, shader(gl.VERTEX_SHADER, vs)); gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; }
+
+const blockProg = program(`#version 300 es
+layout(location=0) in vec3 aPos; layout(location=1) in vec2 aUV; layout(location=2) in float aTile; layout(location=3) in float aShade;
+uniform mat4 uMVP; uniform vec3 uCam;
+out vec2 vUV; flat out float vTile; out float vShade; out float vDist;
+void main(){ vUV=aUV; vTile=aTile; vShade=aShade; vDist=length(aPos-uCam); gl_Position=uMVP*vec4(aPos,1.0); }`,
+`#version 300 es
+precision mediump float;
+in vec2 vUV; flat in float vTile; in float vShade; in float vDist;
+uniform sampler2D uAtlas; uniform vec3 uSky; uniform vec2 uFog;
+out vec4 o;
+void main(){
+  vec2 cell=vec2(mod(vTile,8.0), floor(vTile/8.0));
+  vec2 uv=(cell+clamp(vec2(vUV.x,1.0-vUV.y),0.002,0.998))/8.0;
+  vec4 t=texture(uAtlas,uv);
+  if(t.a<0.5) discard;
+  vec3 c=min(t.rgb*vShade, vec3(1.0));
+  float f=clamp((vDist-uFog.x)/(uFog.y-uFog.x),0.0,1.0);
+  o=vec4(mix(c,uSky,f),1.0);
+}`);
+const lineProg = program(`#version 300 es
+layout(location=0) in vec3 aPos; uniform mat4 uMVP; uniform vec3 uOff;
+void main(){ gl_Position=uMVP*vec4(aPos+uOff,1.0); }`,
+`#version 300 es
+precision mediump float; out vec4 o; void main(){ o=vec4(0.05,0.05,0.08,0.75); }`);
+
+const U = {
+  mvp: gl.getUniformLocation(blockProg, 'uMVP'), cam: gl.getUniformLocation(blockProg, 'uCam'),
+  atlas: gl.getUniformLocation(blockProg, 'uAtlas'), sky: gl.getUniformLocation(blockProg, 'uSky'), fog: gl.getUniformLocation(blockProg, 'uFog'),
+  lmvp: gl.getUniformLocation(lineProg, 'uMVP'), loff: gl.getUniformLocation(lineProg, 'uOff'),
+};
+
+const tex = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D, tex);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+// 선택 블록 외곽선
+const lineVAO = gl.createVertexArray();
+(function () {
+  const e = 0.004, a = -e, b = 1 + e, P = [];
+  const c = [[a, a, a], [b, a, a], [b, a, b], [a, a, b], [a, b, a], [b, b, a], [b, b, b], [a, b, b]];
+  [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]].forEach(([i, j]) => P.push(...c[i], ...c[j]));
+  gl.bindVertexArray(lineVAO);
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(P), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+  gl.bindVertexArray(null);
+})();
+
+// ───────────────────────── 청크 메시 ─────────────────────────
+// 각 면: 법선 n, 바깥에서 볼 때의 오른쪽 r / 위쪽 u, 시작 꼭짓점 o, 밝기, 텍스처 종류(0 윗면 1 옆면 2 아랫면)
+const FACES = [
+  { n: [1, 0, 0], r: [0, 0, -1], u: [0, 1, 0], o: [1, 0, 1], light: 0.8, kind: 1 },
+  { n: [-1, 0, 0], r: [0, 0, 1], u: [0, 1, 0], o: [0, 0, 0], light: 0.8, kind: 1 },
+  { n: [0, 1, 0], r: [1, 0, 0], u: [0, 0, -1], o: [0, 1, 1], light: 1.0, kind: 0 },
+  { n: [0, -1, 0], r: [1, 0, 0], u: [0, 0, 1], o: [0, 0, 0], light: 0.5, kind: 2 },
+  { n: [0, 0, 1], r: [1, 0, 0], u: [0, 1, 0], o: [0, 0, 1], light: 0.9, kind: 1 },
+  { n: [0, 0, -1], r: [-1, 0, 0], u: [0, 1, 0], o: [1, 0, 0], light: 0.68, kind: 1 },
+];
+const AO_MUL = [0.5, 0.66, 0.83, 1.0];
+const occludes = (b) => b !== 0 && b !== B.GLASS;
+function faceVisible(id, nb) { if (nb === 0) return true; if (!TRANSPARENT[nb]) return false; return nb !== id || id === B.LEAVES; }
+
+const chunks = []; // {vao, vbo, ibo, count, dirty}
+for (let i = 0; i < CX * CZ; i++) chunks.push({ vao: gl.createVertexArray(), vbo: gl.createBuffer(), ibo: gl.createBuffer(), count: 0, dirty: true });
+
+function buildChunk(ci) {
+  const ch = chunks[ci], cx = ci % CX, cz = Math.floor(ci / CX);
+  const v = [], ind = [];
+  const ao = [0, 0, 0, 0];
+  for (let y = 0; y < H; y++) for (let z = cz * CS; z < cz * CS + CS; z++) for (let x = cx * CS; x < cx * CS + CS; x++) {
+    const id = world[idx(x, y, z)];
+    if (id === 0) continue;
+    const tiles = BLOCKS[id][1];
+    for (const f of FACES) {
+      const nx = x + f.n[0], ny = y + f.n[1], nz = z + f.n[2];
+      if (!faceVisible(id, get(nx, ny, nz))) continue;
+      const r = f.r, u = f.u;
+      for (let c = 0; c < 4; c++) {
+        const sr = (c === 1 || c === 2) ? 1 : -1, su = c >= 2 ? 1 : -1;
+        const s1 = occludes(get(nx + sr * r[0], ny + sr * r[1], nz + sr * r[2])) ? 1 : 0;
+        const s2 = occludes(get(nx + su * u[0], ny + su * u[1], nz + su * u[2])) ? 1 : 0;
+        const cc = occludes(get(nx + sr * r[0] + su * u[0], ny + sr * r[1] + su * u[1], nz + sr * r[2] + su * u[2])) ? 1 : 0;
+        ao[c] = (s1 && s2) ? 0 : 3 - (s1 + s2 + cc);
+      }
+      const base = v.length / 7, tile = tiles[f.kind];
+      for (let c = 0; c < 4; c++) {
+        const ar = (c === 1 || c === 2) ? 1 : 0, au = c >= 2 ? 1 : 0;
+        const shade = id === B.LAMP ? 1.25 : f.light * AO_MUL[ao[c]];
+        v.push(x + f.o[0] + ar * r[0] + au * u[0], y + f.o[1] + ar * r[1] + au * u[1], z + f.o[2] + ar * r[2] + au * u[2], ar, au, tile, shade);
+      }
+      if (ao[0] + ao[2] < ao[1] + ao[3]) ind.push(base + 1, base + 2, base + 3, base + 1, base + 3, base);
+      else ind.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    }
+  }
+  gl.bindVertexArray(ch.vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, ch.vbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ch.ibo); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(ind), gl.STATIC_DRAW);
+  const S = 28;
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, S, 0);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, S, 12);
+  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, S, 20);
+  gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, S, 24);
+  gl.bindVertexArray(null);
+  ch.count = ind.length; ch.dirty = false;
+}
+function markDirty(x, z) {
+  const cx = Math.floor(x / CS), cz = Math.floor(z / CS);
+  const mark = (a, b) => { if (a >= 0 && b >= 0 && a < CX && b < CZ) chunks[b * CX + a].dirty = true; };
+  mark(cx, cz);
+  const lx = x - cx * CS, lz = z - cz * CS;
+  if (lx === 0) mark(cx - 1, cz); if (lx === CS - 1) mark(cx + 1, cz);
+  if (lz === 0) mark(cx, cz - 1); if (lz === CS - 1) mark(cx, cz + 1);
+  if (lx === 0 && lz === 0) mark(cx - 1, cz - 1); if (lx === CS - 1 && lz === 0) mark(cx + 1, cz - 1);
+  if (lx === 0 && lz === CS - 1) mark(cx - 1, cz + 1); if (lx === CS - 1 && lz === CS - 1) mark(cx + 1, cz + 1);
+}
+function setBlock(x, y, z, b) { world[idx(x, y, z)] = b; markDirty(x, z); worldDirty = true; }
+
+// ───────────────────────── 행렬 ─────────────────────────
+function perspective(fovy, aspect, near, far) {
+  const f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
+  return [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0];
+}
+function lookDir(eye, f) {
+  const up = [0, 1, 0];
+  let z = [-f[0], -f[1], -f[2]];
+  let x = [up[1] * z[2] - up[2] * z[1], up[2] * z[0] - up[0] * z[2], up[0] * z[1] - up[1] * z[0]];
+  const xl = Math.hypot(...x); x = x.map(a => a / xl);
+  const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, eye), -dot(y, eye), -dot(z, eye), 1];
+}
+function mul(a, b) { const o = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; }
+
+// ───────────────────────── 플레이어 ─────────────────────────
+const HW = 0.3, PH = 1.8, EYE = 1.62;
+const P = { pos: [W / 2 + 0.5, 30, D / 2 + 0.5], vel: [0, 0, 0], yaw: 0, pitch: -0.2, fly: false, onGround: false };
+let selected = 0, worldDirty = false, sens = 1;
+
+function spawn() {
+  // 중앙에서 가까운 잔디 위를 찾아 시작한다 (없으면 중앙)
+  const top = (x, z) => { let y = H - 1; while (y > 0 && get(x, y, z) === 0) y--; return y; };
+  let x = Math.floor(W / 2), z = Math.floor(D / 2);
+  search: for (let r = 0; r < W / 2 - 2; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+    if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+    const X = x + dx, Z = z + dz;
+    if (get(X, top(X, Z), Z) === B.GRASS) { x = X; z = Z; break search; }
+  }
+  const y = top(x, z);
+  P.pos = [x + 0.5, y + 1, z + 0.5]; P.vel = [0, 0, 0]; P.yaw = 0; P.pitch = -0.2; P.fly = false;
+}
+function aabbHitsBlock(px, py, pz, bx, by, bz) {
+  return px + HW > bx && px - HW < bx + 1 && py + PH > by && py < by + 1 && pz + HW > bz && pz - HW < bz + 1;
+}
+function collidesAt(px, py, pz) {
+  for (let y = Math.floor(py); y <= Math.floor(py + PH - 1e-6); y++)
+    for (let z = Math.floor(pz - HW); z <= Math.floor(pz + HW - 1e-6); z++)
+      for (let x = Math.floor(px - HW); x <= Math.floor(px + HW - 1e-6); x++) if (solidAt(x, y, z)) return true;
+  return false;
+}
+function moveAxis(axis, d) {
+  if (d === 0) return false;
+  P.pos[axis] += d;
+  const [px, py, pz] = P.pos;
+  let hit = false, best = d > 0 ? Infinity : -Infinity;
+  for (let y = Math.floor(py); y <= Math.floor(py + PH - 1e-6); y++)
+    for (let z = Math.floor(pz - HW); z <= Math.floor(pz + HW - 1e-6); z++)
+      for (let x = Math.floor(px - HW); x <= Math.floor(px + HW - 1e-6); x++) {
+        if (!solidAt(x, y, z)) continue;
+        hit = true; const c = axis === 0 ? x : axis === 1 ? y : z;
+        best = d > 0 ? Math.min(best, c) : Math.max(best, c);
+      }
+  if (!hit) return false;
+  const half = axis === 1 ? 0 : HW, size = axis === 1 ? PH : HW;
+  P.pos[axis] = d > 0 ? best - size - 1e-4 : best + 1 + half + (axis === 1 ? 0 : 1e-4);
+  P.vel[axis] = 0;
+  return true;
+}
+
+const keys = {};
+const touchMove = { x: 0, z: 0 }, touchBtn = { jump: false, down: false };
+function updatePlayer(dt) {
+  let fx = 0, fz = 0;
+  if (keys.KeyW) fz += 1; if (keys.KeyS) fz -= 1; if (keys.KeyD) fx += 1; if (keys.KeyA) fx -= 1;
+  fx += touchMove.x; fz += touchMove.z;
+  const len = Math.hypot(fx, fz); if (len > 1) { fx /= len; fz /= len; }
+  const sy = Math.sin(P.yaw), cy = Math.cos(P.yaw);
+  const up = keys.Space || touchBtn.jump, down = keys.ShiftLeft || keys.ShiftRight || touchBtn.down;
+  const speed = P.fly ? 10 : (down ? 6.5 : 4.3);
+  const tx = (-sy * fz + cy * fx) * speed, tz = (-cy * fz - sy * fx) * speed;
+  const k = Math.min(1, dt * (P.onGround || P.fly ? 14 : 4));
+  P.vel[0] += (tx - P.vel[0]) * k; P.vel[2] += (tz - P.vel[2]) * k;
+  if (P.fly) {
+    const ty = ((up ? 1 : 0) - (down ? 1 : 0)) * 8;
+    P.vel[1] += (ty - P.vel[1]) * Math.min(1, dt * 10);
+  } else {
+    P.vel[1] -= 28 * dt; if (P.vel[1] < -40) P.vel[1] = -40;
+    if (up && P.onGround) { P.vel[1] = 8.6; tutEvent('jump'); }
+  }
+  const ox = P.pos[0], oz = P.pos[2];
+  moveAxis(0, P.vel[0] * dt); moveAxis(2, P.vel[2] * dt);
+  tutMove(Math.hypot(P.pos[0] - ox, P.pos[2] - oz));
+  const vy = P.vel[1];
+  const hitY = moveAxis(1, vy * dt);
+  P.onGround = hitY && vy < 0;
+  if (P.fly && P.onGround) P.fly = false;
+  if (P.pos[1] < -10) spawn();
+}
+
+// ───────────────────────── 레이캐스트 (DDA) ─────────────────────────
+function viewDir() { const cp = Math.cos(P.pitch); return [-Math.sin(P.yaw) * cp, Math.sin(P.pitch), -Math.cos(P.yaw) * cp]; }
+function raycast(maxDist) {
+  const o = [P.pos[0], P.pos[1] + EYE, P.pos[2]], d = viewDir();
+  let x = Math.floor(o[0]), y = Math.floor(o[1]), z = Math.floor(o[2]);
+  const step = d.map(a => a > 0 ? 1 : -1);
+  const tD = d.map(a => a === 0 ? Infinity : Math.abs(1 / a));
+  const tM = [0, 1, 2].map(i => d[i] === 0 ? Infinity : (d[i] > 0 ? (Math.floor(o[i]) + 1 - o[i]) : (o[i] - Math.floor(o[i]))) * tD[i]);
+  let n = [0, 0, 0], t = 0;
+  for (let i = 0; i < 64 && t <= maxDist; i++) {
+    const b = get(x, y, z);
+    if (b !== 0) return { x, y, z, n, b };
+    if (tM[0] < tM[1] && tM[0] < tM[2]) { x += step[0]; t = tM[0]; tM[0] += tD[0]; n = [-step[0], 0, 0]; }
+    else if (tM[1] < tM[2]) { y += step[1]; t = tM[1]; tM[1] += tD[1]; n = [0, -step[1], 0]; }
+    else { z += step[2]; t = tM[2]; tM[2] += tD[2]; n = [0, 0, -step[2]]; }
+  }
+  return null;
+}
+let target = null;
+function breakBlock() {
+  if (!target) return;
+  if (target.b === B.BEDROCK) { toast('기반암은 부술 수 없어요'); return; }
+  setBlock(target.x, target.y, target.z, 0); tutEvent('break');
+}
+function placeBlock() {
+  if (!target) return;
+  const x = target.x + target.n[0], y = target.y + target.n[1], z = target.z + target.n[2];
+  if (x < 0 || z < 0 || y < 0 || x >= W || z >= D || y >= H) return;
+  if (get(x, y, z) !== 0) return;
+  if (aabbHitsBlock(P.pos[0], P.pos[1], P.pos[2], x, y, z)) return;
+  setBlock(x, y, z, HOTBAR[selected]); tutEvent('place');
+}
+function pickBlock() {
+  if (!target) return;
+  const i = HOTBAR.indexOf(target.b); if (i >= 0) selectSlot(i);
+}
+
+// ───────────────────────── 저장 / 불러오기 ─────────────────────────
+function rleEncode(a) {
+  const out = []; let i = 0;
+  while (i < a.length) { const v = a[i]; let n = 1; while (i + n < a.length && a[i + n] === v && n < 255) n++; out.push(n, v); i += n; }
+  return new Uint8Array(out);
+}
+function rleDecode(bytes, len) {
+  const a = new Uint8Array(len); let p = 0;
+  for (let i = 0; i + 1 < bytes.length; i += 2) { a.fill(bytes[i + 1], p, p + bytes[i]); p += bytes[i]; }
+  if (p !== len) throw new Error('size mismatch'); return a;
+}
+function toB64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+function fromB64(str) { const s = atob(str), u8 = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u8[i] = s.charCodeAt(i); return u8; }
+
+function saveWorld(silent) {
+  try {
+    const data = { v: 1, w: W, h: H, d: D, seed, selected, player: { pos: P.pos, yaw: P.yaw, pitch: P.pitch, fly: P.fly }, world: toB64(rleEncode(world)) };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+    worldDirty = false;
+    if (!silent) toast('저장했어요 💾');
+    return true;
+  } catch (e) { toast('저장 실패: 저장 공간이 부족해요'); return false; }
+}
+function loadWorld() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY); if (!raw) return false;
+    const s = JSON.parse(raw);
+    if (s.v !== 1 || s.w !== W || s.h !== H || s.d !== D) return false;
+    world = rleDecode(fromB64(s.world), W * H * D); seed = s.seed;
+    P.pos = s.player.pos.slice(); P.yaw = s.player.yaw; P.pitch = s.player.pitch; P.fly = !!s.player.fly; P.vel = [0, 0, 0];
+    selected = s.selected || 0;
+    return true;
+  } catch (e) { console.warn('불러오기 실패', e); return false; }
+}
+function rebuildAll() { chunks.forEach(c => c.dirty = true); }
+function newWorld() {
+  generate((Math.random() * 1e9) | 0); spawn(); rebuildAll(); saveWorld(true);
+  toast('새 세계를 만들었어요 🌍');
+}
+
+// ───────────────────────── UI ─────────────────────────
+const hotbarEl = document.getElementById('hotbar'), nameEl = document.getElementById('blockname');
+HOTBAR.forEach((id, i) => {
+  const el = document.createElement('div'); el.className = 'slot';
+  const t = BLOCKS[id][1][1];
+  el.style.backgroundImage = `url(${atlas.toDataURL()})`;
+  el.style.backgroundSize = '288px 288px';
+  el.style.backgroundPosition = `${-(t % 8) * 36}px ${-Math.floor(t / 8) * 36}px`;
+  el.title = BLOCKS[id][0];
+  if (i < 10) el.innerHTML = `<span class="k">${(i + 1) % 10}</span>`;
+  el.addEventListener('click', () => selectSlot(i));
+  el.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); selectSlot(i); }, { passive: false });
+  hotbarEl.appendChild(el);
+});
+function selectSlot(i) {
+  selected = (i + HOTBAR.length) % HOTBAR.length;
+  [...hotbarEl.children].forEach((el, j) => el.classList.toggle('sel', j === selected));
+  hotbarEl.children[selected].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  nameEl.textContent = BLOCKS[HOTBAR[selected]][0]; nameEl.style.opacity = 1;
+  clearTimeout(selectSlot.h); selectSlot.h = setTimeout(() => nameEl.style.opacity = 0, 1200);
+  tutEvent('select');
+}
+
+const overlay = document.getElementById('overlay'), msgEl = document.getElementById('msg');
+const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window && !matchMedia('(pointer: fine)').matches;
+if (isTouch) document.body.classList.add('touch');
+let playing = false;
+
+// ───────────────────────── 연습 미션 (처음 하는 아이들을 위한 단계별 안내) ─────────────────────────
+const TUT_KEY = 'blockworld_tutorial_done';
+const TUT = isTouch ? [
+  { ev: 'look', ic: '👉', msg: '화면 오른쪽을 손가락으로 밀어서 주변을 둘러봐요' },
+  { ev: 'move', ic: '🕹️', msg: '화면 왼쪽을 누른 채 밀면 걸어가요' },
+  { ev: 'jump', ic: '⤒', msg: '⤒ 버튼을 눌러 점프해요' },
+  { ev: 'break', ic: '⛏', msg: '가운데 + 표시로 블록을 겨누고 ⛏ 버튼! 블록을 부숴요' },
+  { ev: 'place', ic: '🧱', msg: '🧱 버튼을 누르면 블록이 생겨요' },
+  { ev: 'select', ic: '🎨', msg: '아래 칸에서 다른 블록을 골라 봐요' },
+  { ev: 'fly', ic: '✈', msg: '✈ 버튼을 누르면 하늘을 날 수 있어요' },
+] : [
+  { ev: 'look', ic: '🖱️', msg: '마우스를 움직여서 주변을 둘러봐요' },
+  { ev: 'move', ic: '⌨️', msg: 'W 키를 꾹 누르면 앞으로 걸어가요 (A·S·D는 왼쪽·뒤·오른쪽)' },
+  { ev: 'jump', ic: '⬆️', msg: '스페이스바를 눌러 점프해요' },
+  { ev: 'break', ic: '👆', msg: '가운데 + 표시로 블록을 겨누고 왼쪽 클릭! 블록을 부숴요' },
+  { ev: 'place', ic: '👉', msg: '이번엔 오른쪽 클릭! 블록을 놓아요' },
+  { ev: 'select', ic: '🎨', msg: '숫자 키(1~9)나 마우스 휠로 다른 블록을 골라요' },
+  { ev: 'fly', ic: '✈️', msg: 'F 키를 누르면 하늘을 날아요 (스페이스 위로, Shift 아래로)' },
+];
+let tutStep = localStorage.getItem(TUT_KEY) ? -1 : 0, tutLookAcc = 0, tutMoveAcc = 0, tutBusy = false;
+const tutEl = document.getElementById('tut');
+let tutHideT = 0;
+function tutShow() {
+  clearTimeout(tutHideT);
+  if (tutStep < 0 || !playing) { tutEl.classList.remove('show'); return; }
+  const s = TUT[tutStep];
+  tutEl.querySelector('.ic').textContent = s.ic;
+  tutEl.querySelector('.st').textContent = `연습 ${tutStep + 1} / ${TUT.length}`;
+  tutEl.querySelector('.msg').textContent = s.msg;
+  tutEl.querySelector('.bar i').style.width = (tutStep / TUT.length * 100) + '%';
+  tutEl.classList.add('show');
+}
+function tutEvent(ev) {
+  if (tutStep < 0 || !playing || tutBusy || TUT[tutStep].ev !== ev) return;
+  tutBusy = true; tutEl.classList.add('ok');
+  tutEl.querySelector('.ic').textContent = '⭐';
+  tutEl.querySelector('.msg').textContent = ['잘했어요!', '최고예요!', '멋져요!'][tutStep % 3];
+  tutEl.querySelector('.bar i').style.width = ((tutStep + 1) / TUT.length * 100) + '%';
+  setTimeout(() => {
+    tutEl.classList.remove('ok'); tutBusy = false; tutStep++;
+    if (tutStep >= TUT.length) {
+      tutStep = -1; localStorage.setItem(TUT_KEY, '1');
+      tutEl.querySelector('.ic').textContent = '🎉';
+      tutEl.querySelector('.st').textContent = '연습 끝!';
+      tutEl.querySelector('.msg').textContent = '이제 나만의 집이나 탑을 지어 봐요!';
+      tutHideT = setTimeout(() => tutEl.classList.remove('show'), 4000);
+      return;
+    }
+    tutShow();
+  }, 1100);
+}
+function tutLook(a) { if (tutStep >= 0) { tutLookAcc += a; if (tutLookAcc > 1.5) tutEvent('look'); } }
+function tutMove(d) { if (tutStep >= 0) { tutMoveAcc += d; if (tutMoveAcc > 4) tutEvent('move'); } }
+document.getElementById('btn-tut').onclick = () => {
+  localStorage.removeItem(TUT_KEY); tutStep = 0; tutLookAcc = tutMoveAcc = 0;
+  toast('연습을 처음부터 다시 해요'); startPlaying();
+};
+
+function startPlaying() {
+  msgEl.textContent = '';
+  if (isTouch) { playing = true; overlay.classList.add('hidden'); tutShow(); return; }
+  try {
+    const r = canvas.requestPointerLock();
+    if (r && r.catch) r.catch(() => { msgEl.textContent = '잠시 후 다시 눌러 주세요.'; });
+  } catch (e) { msgEl.textContent = '잠시 후 다시 눌러 주세요.'; }
+}
+function pause() {
+  playing = false; overlay.classList.remove('hidden');
+  document.getElementById('btn-play').textContent = '계속하기';
+  for (const k in keys) keys[k] = false;
+  mouseHeld = -1; tutShow();
+  if (worldDirty) saveWorld(true);
+}
+document.addEventListener('pointerlockchange', () => {
+  if (document.pointerLockElement === canvas) { playing = true; overlay.classList.add('hidden'); tutShow(); }
+  else if (playing) pause();
+});
+document.getElementById('btn-play').onclick = startPlaying;
+document.getElementById('btn-save').onclick = () => saveWorld(false);
+const btnNew = document.getElementById('btn-new');
+btnNew.onclick = () => {
+  if (!btnNew.dataset.armed) { btnNew.dataset.armed = '1'; btnNew.textContent = '정말 새로 만들까요? (지금 세계는 사라져요)'; setTimeout(() => { delete btnNew.dataset.armed; btnNew.textContent = '새 세계 만들기'; }, 4000); return; }
+  delete btnNew.dataset.armed; btnNew.textContent = '새 세계 만들기';
+  newWorld();
+};
+const sensEl = document.getElementById('sens');
+sens = parseFloat(localStorage.getItem('blockworld_sens') || '1'); sensEl.value = sens; document.getElementById('sens-v').textContent = sens.toFixed(1);
+sensEl.oninput = () => { sens = parseFloat(sensEl.value); document.getElementById('sens-v').textContent = sens.toFixed(1); localStorage.setItem('blockworld_sens', sens); };
+
+// 키보드 / 마우스
+window.addEventListener('keydown', (e) => {
+  if (!playing) return;
+  keys[e.code] = true;
+  if (e.code === 'KeyF' && !e.repeat) { P.fly = !P.fly; P.vel[1] = 0; toast(P.fly ? '비행 모드 ✈' : '걷기 모드'); tutEvent('fly'); }
+  if (/^Digit[0-9]$/.test(e.code)) { const n = +e.code.slice(5); selectSlot(n === 0 ? 9 : n - 1); }
+  if (e.code === 'Space') e.preventDefault();
+});
+window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+document.addEventListener('mousemove', (e) => {
+  if (!playing || document.pointerLockElement !== canvas) return;
+  P.yaw -= e.movementX * 0.0025 * sens; tutLook(Math.abs(e.movementX * 0.0025 * sens) + Math.abs(e.movementY * 0.0025 * sens));
+  P.pitch = clamp(P.pitch - e.movementY * 0.0025 * sens, -1.55, 1.55);
+});
+let mouseHeld = -1, repeatT = 0;
+canvas.addEventListener('mousedown', (e) => {
+  if (!playing || isTouch) return;
+  if (e.button === 0) { breakBlock(); mouseHeld = 0; repeatT = 0.3; }
+  else if (e.button === 2) { placeBlock(); mouseHeld = 2; repeatT = 0.3; }
+  else if (e.button === 1) { e.preventDefault(); pickBlock(); }
+});
+window.addEventListener('mouseup', () => { mouseHeld = -1; });
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+window.addEventListener('wheel', (e) => { if (playing) selectSlot(selected + (e.deltaY > 0 ? 1 : -1)); }, { passive: true });
+
+// 터치 조작
+(function setupTouch() {
+  if (!isTouch) return;
+  const joy = document.getElementById('joy'), knob = joy.firstElementChild;
+  let joyId = null, joyX = 0, joyY = 0, lookId = null, lookX = 0, lookY = 0;
+  canvas.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      if (t.clientX < innerWidth / 2 && joyId === null) {
+        joyId = t.identifier; joyX = t.clientX; joyY = t.clientY;
+        joy.style.display = 'block'; joy.style.left = (joyX - 55) + 'px'; joy.style.top = (joyY - 55) + 'px'; knob.style.transform = '';
+      } else if (lookId === null) { lookId = t.identifier; lookX = t.clientX; lookY = t.clientY; }
+    }
+  }, { passive: false });
+  canvas.addEventListener('touchmove', (e) => {
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      if (t.identifier === joyId) {
+        let dx = t.clientX - joyX, dy = t.clientY - joyY; const l = Math.hypot(dx, dy), m = 45;
+        if (l > m) { dx = dx / l * m; dy = dy / l * m; }
+        knob.style.transform = `translate(${dx}px, ${dy}px)`;
+        touchMove.x = dx / m; touchMove.z = -dy / m;
+      } else if (t.identifier === lookId) {
+        tutLook((Math.abs(t.clientX - lookX) + Math.abs(t.clientY - lookY)) * 0.006 * sens);
+        P.yaw -= (t.clientX - lookX) * 0.006 * sens; P.pitch = clamp(P.pitch - (t.clientY - lookY) * 0.006 * sens, -1.55, 1.55);
+        lookX = t.clientX; lookY = t.clientY;
+      }
+    }
+  }, { passive: false });
+  const end = (e) => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === joyId) { joyId = null; touchMove.x = touchMove.z = 0; joy.style.display = 'none'; }
+      if (t.identifier === lookId) lookId = null;
+    }
+  };
+  canvas.addEventListener('touchend', end); canvas.addEventListener('touchcancel', end);
+  const hold = (id, on, off) => {
+    const el = document.getElementById(id);
+    el.addEventListener('touchstart', (e) => { e.preventDefault(); el.classList.add('on'); on(); }, { passive: false });
+    const up = (e) => { e.preventDefault(); el.classList.remove('on'); off && off(); };
+    el.addEventListener('touchend', up); el.addEventListener('touchcancel', up);
+  };
+  hold('tb-jump', () => touchBtn.jump = true, () => touchBtn.jump = false);
+  hold('tb-down', () => touchBtn.down = true, () => touchBtn.down = false);
+  hold('tb-break', () => { breakBlock(); mouseHeld = 0; repeatT = 0.35; }, () => mouseHeld = -1);
+  hold('tb-place', () => { placeBlock(); mouseHeld = 2; repeatT = 0.35; }, () => mouseHeld = -1);
+  hold('tb-fly', () => { P.fly = !P.fly; P.vel[1] = 0; toast(P.fly ? '비행 모드 ✈' : '걷기 모드'); tutEvent('fly'); });
+  hold('tb-menu', () => pause());
+})();
+
+// ───────────────────────── 렌더 루프 ─────────────────────────
+function resize() {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  canvas.width = Math.floor(innerWidth * dpr); canvas.height = Math.floor(innerHeight * dpr);
+}
+window.addEventListener('resize', resize); resize();
+
+const infoEl = document.getElementById('info');
+let last = performance.now(), fpsAcc = 0, fpsN = 0, fps = 0, autoSaveT = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  let dt = Math.min(0.05, (now - last) / 1000); last = now;
+  fpsAcc += dt; fpsN++; if (fpsAcc >= 0.5) { fps = Math.round(fpsN / fpsAcc); fpsAcc = 0; fpsN = 0; }
+
+  if (playing) {
+    // 물리를 잘게 나눠 빠른 낙하에도 블록을 뚫지 않게 한다
+    let rest = dt; while (rest > 0) { const s = Math.min(rest, 1 / 60); updatePlayer(s); rest -= s; }
+    if (mouseHeld >= 0) { repeatT -= dt; if (repeatT <= 0) { repeatT = 0.22; mouseHeld === 0 ? breakBlock() : placeBlock(); } }
+    autoSaveT += dt; if (autoSaveT > 30) { autoSaveT = 0; if (worldDirty) saveWorld(true); }
+  }
+  target = raycast(6);
+  document.getElementById('tb-down').style.display = P.fly ? 'grid' : 'none';
+
+  // 바뀐 청크만 다시 만든다 (프레임당 최대 4개)
+  let built = 0; for (let i = 0; i < chunks.length && built < 4; i++) if (chunks[i].dirty) { buildChunk(i); built++; }
+
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.clearColor(SKY[0], SKY[1], SKY[2], 1);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
+
+  const eye = [P.pos[0], P.pos[1] + EYE, P.pos[2]];
+  const proj = perspective(70 * Math.PI / 180, canvas.width / canvas.height, 0.05, 250);
+  const mvp = mul(proj, lookDir(eye, viewDir()));
+
+  gl.useProgram(blockProg);
+  gl.uniformMatrix4fv(U.mvp, false, mvp); gl.uniform3fv(U.cam, eye);
+  gl.uniform3fv(U.sky, SKY); gl.uniform2f(U.fog, 45, 110);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(U.atlas, 0);
+  for (const ch of chunks) if (ch.count) { gl.bindVertexArray(ch.vao); gl.drawElements(gl.TRIANGLES, ch.count, gl.UNSIGNED_INT, 0); }
+
+  if (target) {
+    gl.useProgram(lineProg); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.uniformMatrix4fv(U.lmvp, false, mvp); gl.uniform3f(U.loff, target.x, target.y, target.z);
+    gl.bindVertexArray(lineVAO); gl.drawArrays(gl.LINES, 0, 24); gl.disable(gl.BLEND);
+  }
+  gl.bindVertexArray(null);
+
+  infoEl.innerHTML = `위치 ${P.pos[0].toFixed(1)}, ${P.pos[1].toFixed(1)}, ${P.pos[2].toFixed(1)}<br>` +
+    `${P.fly ? '✈ 비행' : '🚶 걷기'} · ${BLOCKS[HOTBAR[selected]][0]}<br>${fps} FPS`;
+}
+
+// ───────────────────────── 시작 ─────────────────────────
+if (loadWorld()) {
+  document.getElementById('btn-play').textContent = '이어하기';
+  if (collidesAt(P.pos[0], P.pos[1], P.pos[2])) spawn();
+} else {
+  generate((Math.random() * 1e9) | 0); spawn();
+}
+rebuildAll();
+selectSlot(selected);
+document.addEventListener('visibilitychange', () => { if (document.hidden && worldDirty) saveWorld(true); });
+window.addEventListener('pagehide', () => { if (worldDirty) saveWorld(true); });
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>그림 보고 영어 단어 맞추기</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Pretendard & Nunito (영문 알파벳 가독성 최적화) -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: linear-gradient(135deg, #f0f7ff 0%, #e0e7ff 100%);
+            min-height: 100vh;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .font-en {
+            font-family: 'Nunito', sans-serif;
+        }
+        
+        /* 애니메이션 정의 */
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            70% { transform: scale(1.15); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake 0.35s ease-in-out;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        /* 가상 키보드 버튼 입체감 */
+        .key-btn {
+            box-shadow: 0 3px 0 #cbd5e1;
+            transition: all 0.1s ease;
+        }
+        .key-btn:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 0px 0 #cbd5e1;
+        }
+        .key-btn-correct {
+            background-color: #10b981 !important;
+            color: white !important;
+            border-color: #059669 !important;
+            box-shadow: 0 2px 0 #047857 !important;
+        }
+        .key-btn-wrong {
+            background-color: #e2e8f0 !important;
+            color: #94a3b8 !important;
+            border-color: #cbd5e1 !important;
+            box-shadow: none !important;
+            transform: translateY(2px);
+        }
+
+        /* 폭죽 파티클 캔버스 */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-between py-4 px-3 sm:py-6 sm:px-6 text-slate-800">
+
+    <!-- 축하 효과 캔버스 -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- 상단 헤더: 타이틀 및 게임 상태 바 -->
+    <header class="w-full max-w-3xl mb-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-white/90 backdrop-blur-md px-4 py-3 rounded-2xl shadow-sm border border-indigo-100">
+            <div class="flex items-center gap-2">
+                <span class="text-2xl">🎨</span>
+                <h1 class="text-lg sm:text-xl font-black text-indigo-950 tracking-tight">그림 영어 퀴즈</h1>
+                <span id="stage-badge" class="ml-1 px-2.5 py-0.5 bg-indigo-100 text-indigo-700 text-xs sm:text-sm font-bold rounded-full">
+                    1 / 20
+                </span>
+            </div>
+
+            <!-- 상태 지표: 하트(목숨), 콤보, 점수 -->
+            <div class="flex items-center gap-3 sm:gap-5">
+                <!-- 목숨 (하트) -->
+                <div id="hearts-container" class="flex items-center gap-0.5 text-lg sm:text-xl" title="남은 기회">
+                    <!-- JS로 렌더링 -->
+                </div>
+
+                <!-- 콤보 배지 -->
+                <div id="combo-container" class="hidden sm:flex items-center gap-1 px-2.5 py-1 bg-amber-100 text-amber-800 rounded-xl text-xs font-extrabold">
+                    <span>🔥</span>
+                    <span id="combo-text">0 콤보</span>
+                </div>
+
+                <!-- 점수 -->
+                <div class="flex items-center gap-1.5 bg-slate-100 px-3 py-1 rounded-xl">
+                    <span class="text-xs text-slate-500 font-bold">점수</span>
+                    <span id="score-text" class="font-en text-base sm:text-lg font-black text-indigo-600">0</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 게임 카드 영역 -->
+    <main class="w-full max-w-3xl flex-1 flex flex-col justify-center">
+        <div id="game-card" class="bg-white rounded-3xl shadow-xl border border-indigo-50 p-4 sm:p-7 flex flex-col items-center relative overflow-hidden">
+            
+            <!-- 상단 보조 컨트롤 (카테고리, 발음 듣기, 힌트, 건너뛰기) -->
+            <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-3">
+                <span id="category-tag" class="px-3 py-1 bg-sky-50 text-sky-700 border border-sky-200 rounded-full text-xs sm:text-sm font-bold">
+                    카테고리
+                </span>
+
+                <div class="flex items-center gap-1.5 sm:gap-2">
+                    <!-- 발음 듣기 버튼 -->
+                    <button id="btn-speak" onclick="speakCurrentWord()" class="flex items-center gap-1 px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-700 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer" title="영어 발음 듣기">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
+                        <span>발음 듣기</span>
+                    </button>
+
+                    <!-- 힌트 버튼 -->
+                    <button id="btn-hint" onclick="useHint()" class="flex items-center gap-1 px-3 py-1.5 bg-amber-50 hover:bg-amber-100 active:scale-95 text-amber-700 border border-amber-200 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer" title="한국어 뜻 & 글자 힌트">
+                        <span>💡 힌트</span>
+                        <span id="hint-count-badge" class="bg-amber-200 text-amber-900 px-1.5 py-0.2 rounded-full text-xs">2</span>
+                    </button>
+
+                    <!-- 건너뛰기 버튼 -->
+                    <button id="btn-skip" onclick="skipWord()" class="flex items-center gap-1 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-600 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer" title="다음 문제로 건너뛰기">
+                        <span>패스 ⏭️</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 그림 디스플레이 영역 -->
+            <div class="w-44 h-44 sm:w-56 sm:h-56 bg-gradient-to-b from-slate-50 to-indigo-50/60 rounded-3xl border-2 border-dashed border-indigo-100 flex items-center justify-center p-4 my-1 shadow-inner relative">
+                <div id="illustration-box" class="w-full h-full flex items-center justify-center animate-float">
+                    <!-- 고품질 SVG 일러스트가 여기에 삽입됩니다 -->
+                </div>
+            </div>
+
+            <!-- 힌트 메시지 출력 영역 -->
+            <div class="min-h-[28px] mt-2 flex items-center justify-center">
+                <p id="hint-display" class="text-sm sm:text-base font-bold text-amber-600 bg-amber-50 px-3.5 py-1 rounded-full hidden">
+                    <!-- 힌트 텍스트 -->
+                </p>
+            </div>
+
+            <!-- 글자 수 안내 및 밑줄(빈칸) 영역 -->
+            <div class="mt-2 mb-2 flex flex-col items-center w-full">
+                <span id="letter-count-info" class="text-xs font-bold text-slate-400 mb-2 tracking-wide">
+                    총 5글자 단어
+                </span>
+                <div id="word-blanks-container" class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 px-2">
+                    <!-- 밑줄 및 맞춘 알파벳 슬롯이 여기에 생성됩니다 -->
+                </div>
+            </div>
+
+            <!-- 라운드 클리어 / 실패 오버레이 배너 (문제 맞췄을 때 카드 하단 또는 모달 형태) -->
+            <div id="round-result-banner" class="hidden w-full mt-4 p-4 rounded-2xl border flex flex-col sm:flex-row items-center justify-between gap-3 animate-pop">
+                <div class="flex items-center gap-3 text-center sm:text-left">
+                    <span id="result-emoji" class="text-3xl">🎉</span>
+                    <div>
+                        <h3 id="result-title" class="font-black text-base sm:text-lg">정답입니다!</h3>
+                        <p id="result-meaning" class="text-sm font-medium opacity-90">APPLE - 사과</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 w-full sm:w-auto justify-center">
+                    <button onclick="speakCurrentWord()" class="px-3.5 py-2.5 bg-white/80 hover:bg-white text-slate-800 rounded-xl font-bold text-sm shadow-sm transition cursor-pointer">
+                        🔊 다시 듣기
+                    </button>
+                    <button id="btn-next-word" onclick="nextWord()" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-sm shadow-md transition cursor-pointer flex items-center gap-1">
+                        <span>다음 문제</span>
+                        <span>➔</span>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- 하단 가상 QWERTY 키보드 영역 -->
+    <footer id="keyboard-section" class="w-full max-w-3xl mt-4">
+        <div class="bg-white/85 backdrop-blur-md p-2.5 sm:p-4 rounded-3xl shadow-lg border border-indigo-100">
+            <div id="virtual-keyboard" class="flex flex-col gap-1.5 sm:gap-2">
+                <!-- QWERTY 3줄이 JS로 렌더링됩니다 -->
+            </div>
+            <p class="text-center text-[11px] sm:text-xs text-slate-400 mt-2.5 font-medium">
+                💡 화면의 알파벳을 터치하거나 컴퓨터 키보드를 직접 입력해 보세요! (정답 후 Enter로 다음 문제)
+            </p>
+        </div>
+    </footer>
+
+    <!-- 최종 결과 모달 -->
+    <div id="final-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-40">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl animate-pop border border-indigo-100">
+            <div class="text-6xl mb-3">🏆</div>
+            <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mb-1">모든 문제 완료!</h2>
+            <p class="text-slate-500 text-sm mb-6">정말 대단해요! 끝까지 도전하셨습니다.</p>
+
+            <div class="grid grid-cols-2 gap-3 mb-6">
+                <div class="bg-indigo-50 p-4 rounded-2xl">
+                    <p class="text-xs text-indigo-600 font-bold mb-1">최종 점수</p>
+                    <p id="final-score" class="font-en text-2xl sm:text-3xl font-black text-indigo-900">0</p>
+                </div>
+                <div class="bg-emerald-50 p-4 rounded-2xl">
+                    <p class="text-xs text-emerald-600 font-bold mb-1">맞춘 단어</p>
+                    <p id="final-correct" class="font-en text-2xl sm:text-3xl font-black text-emerald-900">0 / 20</p>
+                </div>
+            </div>
+
+            <button onclick="restartGame()" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white font-black rounded-2xl shadow-lg shadow-indigo-200 transition text-base sm:text-lg cursor-pointer">
+                🔄 처음부터 다시하기
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 1. 20개의 풍부한 영어 단어 데이터 및 고품질 커스텀 SVG 일러스트 정의
+         */
+        const WORD_BANK = [
+            {
+                word: "APPLE",
+                meaning: "사과",
+                category: "과일 · 음식",
+                svg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+                    <path d="M60 32 C60 20, 68 14, 74 14" stroke="#78350f" stroke-width="5" stroke-linecap="round" fill="none"/>
+                    <path d="M62 26 C72 16, 88 18, 86 28 C84 36, 70 34, 62 26 Z" fill="#22c55e"/>
+                    <path d="M60 36 C42 26, 20 38, 22 66 C24 92, 44 106, 60 102 C76 106, 96 92, 98 66 C100 38, 78 26, 60 36 Z" fill="#ef4444"/>
+                    <path d="M36 46 C30 54, 30 68, 34 76" stroke="#fca5a5" stroke-width="5" stroke-linecap="round" fill="none" opacity="0.8"/>
+                </svg>`
+            },
+            {
+                word: "BANANA",
+                meaning: "바나나",
+                category: "과일 · 음식",
+                svg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+                    <path d="M26 88 C45 104, 88 94, 98 42 C100 32, 96 24, 92 22 L86 26 C86 58, 56 82, 24 80 Z" fill="#facc15" stroke="#eab308" stroke-width="2"/>
+                    <path d="M32 82 C54 88, 82 70, 88 34" stroke="#fef08a" stroke-width="4" stroke-linecap="round" fill="none"/>
+                    <path d="M90 21 L96 16 L99 21 L94 25 Z" fill="#78350f"/>
+                    <path d="M21 81 L26 88 L21 90 L18 85 Z" fill="#78350f"/>
+                </svg>`
+            },
+            {
+                word: "ROCKET",
+                meaning: "로켓 · 우주선",
+                category: "탈것 · 우주",
+                svg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+                    <path d="M50 92 L60 112 L70 92 Z" fill="#f97316"/>
+                    <path d="M54 92 L60 105 L66 92 Z" fill="#facc15"/>
+                    <path d="M38 68 L22 86 L38 86 Z" fill="#ef4444"/>
+                    <path d="M82 68 L98 86 L82 86 Z" fill="#ef4444"/>
+                    <path d="M60 14 C40 34, 38 66, 42 90 L78 90 C82 66, 80 34, 60 14 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+                    <path d="M60 14 C50 24, 46 34, 45 40 L75 40 C74 34, 70 24, 60 14 Z" fill="#ef4444"/>
+                    <circle cx="60" cy="58" r="12" fill="#38bdf8" stroke="#0284c7" stroke-width="3"/>
+                    <circle cx="56" cy="54" r="3" fill="#ffffff" opacity="0.8"/>
+                </svg>`
+            },
+            {
+                word: "PENGUIN",
+                meaning: "펭귄",
+                category: "동물",
+                svg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+                    <ellipse cx="44" cy="104" rx="12" ry="6" fill="#f97316"/>
+                    <ellipse cx="76" cy="104" rx="12" ry="6" fill="#f97316"/>
+                    <path d="M32 62 C18 70, 18 84, 28 84 C34 84, 36 74, 36 74 Z" fill="#1e293b"/>
+                    <path d="M88 62 C102 70, 102 84, 92 84 C86 84, 84 74, 84 74 Z" fill="#1e293b"/>
+                    <ellipse cx="60" cy="64" rx="28" ry="40" fill="#1e293b"/>
+                    <ellipse cx="60" cy="70" rx="20" ry="30" fill="#ffffff"/>
+                    <circle cx="50" cy="44" r="4" fill="#ffffff"/>
+                    <circle cx="51" cy="44" r="2" fill="#0f172a"/>
+                    <circle cx="70" cy="44" r="4" fill="#ffffff"/>
+                    <circle cx="69" cy="44" r="2" fill="#0f172a"/>
+                    <polygon points="53,51 67,51 60,60" fill="#f59e0b"/>
+                </svg>`
+            },
+            {
+                word: "CAMERA",
+                meaning: "카메라 · 사진기",
+                category: "사물 · 기기",
+                svg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+                    <rect x="26" y="30" width="18" height="10" rx="3" fill="#64748b"/>
+                    <path d="M44 36 L50 26 L70 26 L76 36 Z" fill="#475569"/>
+                    <rect x="18" y="36" width="84" height="58" rx="12" fill="#334155"/>
+                    <rect x="18" y="48" width="84" height="34" fill="#e2e8f0"/>
+                    <circle cx="60" cy="65" r="21" fill="#1e293b" stroke="#94a3b8" stroke-width="3"/>
+                    <circle cx="60" cy="65" r="14" fill="#0284c7"/>
+                    <circle cx="60" cy="65" r="7" fill="#0f172a"/>
+                    <circle cx="54" cy="59" r="3.5" fill="#ffffff" opacity="0.85"/>
+                    <circle cx="88" cy="43" r="4" fill="#ef4444"/>
+                </svg>`
+            },
+            {
+                word: "UMBRELLA",
+                meaning: "우산",
+                category: "사물 · 날씨",
+                svg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+                    <path d="M60 18 L60 94 C60 104, 46 104, 46 94" stroke="#78350f" stroke-width="5" stroke-linecap="round" fill="none"/>
+                    <path d="M16 62 C16 32, 36 20, 60 20 C84 20, 104 32, 104 62 C92 56, 82 56, 74 62 C66 56, 54 56, 46 62 C38 56, 28 56, 16 62 Z" fill="#6366f1"/>
+                    <path d="M60 20 C48 20, 44 36, 46 62 C54 56, 66 56, 74 62 C76 36, 72 20, 60 20 Z" fill="#a5b4fc"/>
+                    <circle cx="60" cy="17" r="3" fill="#4338ca"/>
+                </svg>`
+            },
+            {
+                word: "GUITAR",
+                meaning: "기타",
+                category: "악기 · 음악",
+                svg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+                    <g transform="rotate(-35 60 60)">
+                        <rect x="55" y="10" width="10" height="48" rx="2" fill="#78350f"/>
+                        <rect x="52" y="6" width="16" height="12" rx="3" fill="#451a03"/>
+                        <ellipse cx="60" cy="64" rx="18" ry="15" fill="#d97706"/>
+                        <ellipse cx="60" cy="86" rx="24" ry="20" fill="#d97706"/>
+                        <circle cx="60" cy="68" r="8" fill="#451a03" stroke="#fef3c7" stroke-width="2"/>
+                        <rect x="50" y="92" width="20" height="5" rx="2" fill="#451a03"/>
+                        <line x1="58" y1="16" x2="58" y2="92" stroke="#f8fafc" stroke-width="1"/>
+                        <line x1="62" y1="16" x2="62" y2="92" stroke="#f8fafc" stroke-width="1"/>
+                    </g>
+                </svg>`
+            },
+            {
+                word: "BICYCLE",
+                meaning: "자전거",
+                category: "탈것 · 스포츠",
+                svg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+                    <circle cx="30" cy="78" r="18" fill="none" stroke="#334155" stroke-width="5"/>
+                    <circle cx="30" cy="78" r="3" fill="#334155"/>
+                    <circle cx="90" cy="78" r="18" fill="none" stroke="#334155" stroke-width="5"/>
+                    <circle cx="90" cy="78" r="3" fill="#334155"/>
+                    <path d="M30 78 L54 78 L76 52 L46 52 Z" fill="none" stroke="#ef4444" stroke-width="4.5" stroke-linejoin="round"/>
+                    <path d="M54 78 L42 42 M35 42 L50 42" stroke="#1e293b" stroke-width="4.5" stroke-linecap="round"/>
+                    <path d="M90 78 L72 40 L84 40" fill="none" stroke="#1e293b" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>`
+            },
+            {
+                word: "VOLCANO",
+                meaning: "화산",
+                category: "자연 · 지형",
+                svg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+                    <path d="M46 42 C36 28, 48 16, 60 22 C72 16, 84 28, 74 42 Z" fill="#94a3b8" opacity="0.7"/>
+                    <polygon points="14,102 46,44 74,44 106,102" fill="#57534e"/>
+                    <path d="M46 44 L74 44 L78 58 L68 52 L60 66 L52 52 L42 58 Z" fill="#ef4444"/>
+                    <circle cx="52" cy="34" r="3" fill="#f97316"/>
+                    <circle cx="68" cy="30" r="4" fill="#ef4444"/>
+                </svg>`
+            },
+            {
+                word: "ELEPHANT",
+                meaning: "코끼리",
+                category: "동물",
+                svg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+                    <ellipse cx="32" cy="56" rx="18" ry="24" fill="#94a3b8"/>
+                    <ellipse cx="88" cy="56" rx="18" ry="24" fill="#94a3b8"/>
+                    <circle cx="60" cy="56" r="28" fill="#cbd5e1"/>
+                    <path d="M52 64 C52 84, 52 100, 68 100 C74 100, 74 92, 68 92 C62 92, 66 78, 68 64 Z" fill="#cbd5e1"/>
+                    <circle cx="49" cy="50" r="3.5" fill="#1e293b"/>
+                    <circle cx="71" cy="50" r="3.5" fill="#1e293b"/>
+                    <path d="M44 68 Q38 78 48 76" fill="none" stroke="#f8fafc" stroke-width="4" stroke-linecap="round"/>
+                    <path d="M76 68 Q82 78 72 76" fill="none" stroke="#f8fafc" stroke-width="4" stroke-linecap="round"/>
+                </svg>`
+            },
+            {
+                word: "RAINBOW",
+                meaning: "무지개",
+                category: "자연 · 날씨",
+                svg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+                    <path d="M16 84 A44 44 0 0 1 104 84" fill="none" stroke="#ef4444" stroke-width="7"/>
+                    <path d="M23 84 A37 37 0 0 1 97 84" fill="none" stroke="#f97316" stroke-width="7"/>
+                    <path d="M30 84 A30 30 0 0 1 90 84" fill="none" stroke="#facc15" stroke-width="7"/>
+                    <path d="M37 84 A23 23 0 0 1 83 84" fill="none" stroke="#22c55e" stroke-width="7"/>
+                    <path d="M44 84 A16 16 0 0 1 76 84" fill="none" stroke="#3b82f6" stroke-width="7"/>
+                    <circle cx="24" cy="86" r="12" fill="#ffffff"/>
+                    <circle cx="38" cy="88" r="10" fill="#ffffff"/>
+                    <circle cx="82" cy="88" r="10" fill="#ffffff"/>
+                    <circle cx="96" cy="86" r="12" fill="#ffffff"/>
+                </svg>`
+            },
+            {
+                word: "TURTLE",
+                meaning: "거북이",
+                category: "동물",
+                svg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+                    <ellipse cx="34" cy="86" rx="8" ry="10" fill="#4ade80"/>
+                    <ellipse cx="82" cy="86" rx="8" ry="10" fill="#4ade80"/>
+                    <path d="M88 68 C102 68, 108 60, 102 52 C96 46, 86 52, 84 62 Z" fill="#4ade80"/>
+                    <circle cx="98" cy="56" r="2.5" fill="#0f172a"/>
+                    <path d="M22 74 C22 42, 92 42, 92 74 Z" fill="#15803d"/>
+                    <path d="M34 72 C34 52, 80 52, 80 72" fill="none" stroke="#86efac" stroke-width="3"/>
+                    <rect x="18" y="72" width="78" height="8" rx="4" fill="#fde047"/>
+                </svg>`
+            },
+            {
+                word: "PIZZA",
+                meaning: "피자",
+                category: "과일 · 음식",
+                svg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+                    <path d="M60 18 L98 92 C74 102, 46 102, 22 92 Z" fill="#facc15"/>
+                    <path d="M20 90 C46 102, 74 102, 100 90 L96 82 C74 92, 46 92, 24 82 Z" fill="#d97706"/>
+                    <circle cx="60" cy="48" r="7" fill="#ef4444"/>
+                    <circle cx="48" cy="70" r="8" fill="#ef4444"/>
+                    <circle cx="72" cy="72" r="7" fill="#ef4444"/>
+                    <circle cx="60" cy="82" r="4" fill="#22c55e"/>
+                </svg>`
+            },
+            {
+                word: "CASTLE",
+                meaning: "성 · 궁전",
+                category: "건물 · 장소",
+                svg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+                    <rect x="24" y="44" width="20" height="58" fill="#cbd5e1"/>
+                    <rect x="76" y="44" width="20" height="58" fill="#cbd5e1"/>
+                    <rect x="44" y="56" width="32" height="46" fill="#e2e8f0"/>
+                    <polygon points="20,44 34,22 48,44" fill="#ef4444"/>
+                    <polygon points="72,44 86,22 100,44" fill="#ef4444"/>
+                    <path d="M50 102 L50 80 A10 10 0 0 1 70 80 L70 102 Z" fill="#78350f"/>
+                    <rect x="31" y="54" width="6" height="10" rx="3" fill="#475569"/>
+                    <rect x="83" y="54" width="6" height="10" rx="3" fill="#475569"/>
+                </svg>`
+            },
+            {
+                word: "DOLPHIN",
+                meaning: "돌고래",
+                category: "동물",
+                svg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+                    <path d="M24 76 C24 44, 66 34, 92 58 C98 62, 104 62, 104 66 C104 70, 94 70, 88 68 C72 64, 48 68, 36 86 L20 94 L26 80 L14 78 Z" fill="#38bdf8"/>
+                    <path d="M52 43 L46 28 L64 42 Z" fill="#0284c7"/>
+                    <circle cx="86" cy="60" r="2.5" fill="#0f172a"/>
+                </svg>`
+            },
+            {
+                word: "TROPHY",
+                meaning: "트로피 · 우승컵",
+                category: "사물 · 스포츠",
+                svg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+                    <path d="M36 30 C18 30, 18 56, 38 56" fill="none" stroke="#eab308" stroke-width="6"/>
+                    <path d="M84 30 C102 30, 102 56, 82 56" fill="none" stroke="#eab308" stroke-width="6"/>
+                    <path d="M36 22 L84 22 L78 58 C76 72, 44 72, 42 58 Z" fill="#facc15"/>
+                    <rect x="54" y="68" width="12" height="20" fill="#eab308"/>
+                    <rect x="40" y="88" width="40" height="14" rx="3" fill="#78350f"/>
+                    <polygon points="60,32 63,40 71,40 65,45 67,53 60,48 53,53 55,45 49,40 57,40" fill="#fef08a"/>
+                </svg>`
+            },
+            {
+                word: "DIAMOND",
+                meaning: "다이아몬드 · 보석",
+                category: "사물 · 보석",
+                svg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+                    <polygon points="36,26 84,26 104,50 60,98 16,50" fill="#38bdf8"/>
+                    <polygon points="36,26 60,50 16,50" fill="#7dd3fc"/>
+                    <polygon points="84,26 104,50 60,50" fill="#0284c7"/>
+                    <polygon points="36,26 84,26 60,50" fill="#bae6fd"/>
+                    <polygon points="16,50 60,50 60,98" fill="#0ea5e9"/>
+                </svg>`
+            },
+            {
+                word: "SUBMARINE",
+                meaning: "잠수함",
+                category: "탈것 · 바다",
+                svg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+                    <path d="M58 46 L58 26 L68 26" fill="none" stroke="#eab308" stroke-width="5" stroke-linecap="round"/>
+                    <rect x="44" y="42" width="28" height="16" rx="6" fill="#facc15"/>
+                    <ellipse cx="62" cy="70" rx="40" ry="18" fill="#facc15" stroke="#eab308" stroke-width="2"/>
+                    <rect x="14" y="60" width="8" height="20" rx="3" fill="#ef4444"/>
+                    <circle cx="46" cy="70" r="6" fill="#38bdf8" stroke="#ffffff" stroke-width="2"/>
+                    <circle cx="64" cy="70" r="6" fill="#38bdf8" stroke="#ffffff" stroke-width="2"/>
+                    <circle cx="82" cy="70" r="6" fill="#38bdf8" stroke="#ffffff" stroke-width="2"/>
+                </svg>`
+            },
+            {
+                word: "CACTUS",
+                meaning: "선인장",
+                category: "식물 · 자연",
+                svg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+                    <rect x="50" y="22" width="20" height="56" rx="10" fill="#22c55e"/>
+                    <path d="M50 52 L34 52 C28 52, 28 38, 34 38 L38 38 L38 46 L50 46 Z" fill="#22c55e"/>
+                    <path d="M70 46 L86 46 C92 46, 92 32, 86 32 L82 32 L82 40 L70 40 Z" fill="#22c55e"/>
+                    <polygon points="36,74 84,74 78,102 42,102" fill="#ea580c"/>
+                    <rect x="32" y="70" width="56" height="8" rx="3" fill="#f97316"/>
+                    <circle cx="60" cy="20" r="4" fill="#f43f5e"/>
+                </svg>`
+            },
+            {
+                word: "CLOCK",
+                meaning: "시계",
+                category: "사물 · 시간",
+                svg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+                    <circle cx="60" cy="60" r="42" fill="#ef4444"/>
+                    <circle cx="60" cy="60" r="34" fill="#ffffff"/>
+                    <line x1="60" y1="60" x2="60" y2="38" stroke="#1e293b" stroke-width="4.5" stroke-linecap="round"/>
+                    <line x1="60" y1="60" x2="76" y2="60" stroke="#ef4444" stroke-width="4" stroke-linecap="round"/>
+                    <circle cx="60" cy="60" r="4" fill="#1e293b"/>
+                    <circle cx="60" cy="31" r="2" fill="#94a3b8"/>
+                    <circle cx="89" cy="60" r="2" fill="#94a3b8"/>
+                    <circle cx="60" cy="89" r="2" fill="#94a3b8"/>
+                    <circle cx="31" cy="60" r="2" fill="#94a3b8"/>
+                </svg>`
+            }
+        ];
+
+        /**
+         * 2. 게임 상태 변수
+         */
+        let gameWords = [];
+        let currentIndex = 0;
+        let guessedLetters = new Set();
+        let wrongLetters = new Set();
+        let maxLives = 6;
+        let lives = 6;
+        let score = 0;
+        let combo = 0;
+        let correctWordsCount = 0;
+        let hintsRemaining = 2;
+        let hintStep = 0; // 0: 미사용, 1: 한국어 뜻 공개, 2: 첫 글자 공개
+        let isRoundOver = false;
+
+        const KEYBOARD_ROWS = [
+            ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
+            ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
+            ['Z', 'X', 'C', 'V', 'B', 'N', 'M']
+        ];
+
+        /**
+         * 3. 효과음 (Web Audio API로 외부 파일 없이 깔끔한 효과음 생성)
+         */
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playTone(type) {
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                const now = audioCtx.currentTime;
+                if (type === 'correct') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    osc.frequency.setValueAtTime(659.25, now + 0.08); // E5
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } else if (type === 'wrong') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(180, now);
+                    osc.frequency.linearRampToValueAtTime(130, now + 0.2);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                    osc.start(now);
+                    osc.stop(now + 0.22);
+                } else if (type === 'win') {
+                    osc.type = 'sine';
+                    [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+                    });
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+                    osc.start(now);
+                    osc.stop(now + 0.45);
+                }
+            } catch (e) {
+                // 오디오 차단 환경 예외 무시
+            }
+        }
+
+        /**
+         * 4. 원어민 영어 발음 듣기 (Web Speech API)
+         */
+        function speakCurrentWord() {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const currentObj = gameWords[currentIndex];
+            const utterance = new SpeechSynthesisUtterance(currentObj.word.toLowerCase());
+            utterance.lang = 'en-US';
+            utterance.rate = 0.9;
+            utterance.pitch = 1.05;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        /**
+         * 5. 배열 셔플 유틸리티
+         */
+        function shuffleArray(array) {
+            const copy = [...array];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        /**
+         * 6. 게임 초기화 및 라운드 로드
+         */
+        function initGame() {
+            gameWords = shuffleArray(WORD_BANK);
+            currentIndex = 0;
+            score = 0;
+            combo = 0;
+            correctWordsCount = 0;
+            document.getElementById('final-modal').classList.add('hidden');
+            document.getElementById('final-modal').classList.remove('flex');
+            buildKeyboard();
+            loadWord();
+        }
+
+        function loadWord() {
+            const currentObj = gameWords[currentIndex];
+            guessedLetters.clear();
+            wrongLetters.clear();
+            lives = maxLives;
+            hintsRemaining = 2;
+            hintStep = 0;
+            isRoundOver = false;
+
+            // UI 초기화
+            document.getElementById('stage-badge').textContent = `${currentIndex + 1} / ${gameWords.length}`;
+            document.getElementById('category-tag').textContent = currentObj.category;
+            document.getElementById('illustration-box').innerHTML = currentObj.svg;
+            document.getElementById('letter-count-info').textContent = `총 ${currentObj.word.length}글자 단어`;
+            
+            const hintDisplay = document.getElementById('hint-display');
+            hintDisplay.classList.add('hidden');
+            hintDisplay.textContent = '';
+
+            document.getElementById('hint-count-badge').textContent = hintsRemaining;
+            document.getElementById('btn-hint').disabled = false;
+            document.getElementById('btn-hint').classList.remove('opacity-50', 'cursor-not-allowed');
+
+            const banner = document.getElementById('round-result-banner');
+            banner.classList.add('hidden');
+
+            resetKeyboardVisuals();
+            updateStatusHeader();
+            renderWordBlanks();
+        }
+
+        /**
+         * 7. 상단 상태 바(하트, 콤보, 점수) 업데이트
+         */
+        function updateStatusHeader() {
+            // 하트 렌더링
+            const heartsContainer = document.getElementById('hearts-container');
+            let heartsHTML = '';
+            for (let i = 0; i < maxLives; i++) {
+                if (i < lives) {
+                    heartsHTML += `<span class="text-rose-500 transition-transform duration-200">❤️</span>`;
+                } else {
+                    heartsHTML += `<span class="text-slate-300 opacity-60 scale-90">🤍</span>`;
+                }
+            }
+            heartsContainer.innerHTML = heartsHTML;
+
+            // 콤보 렌더링
+            const comboContainer = document.getElementById('combo-container');
+            const comboText = document.getElementById('combo-text');
+            if (combo > 0) {
+                comboContainer.classList.remove('hidden');
+                comboContainer.classList.add('flex');
+                comboText.textContent = `${combo} 콤보`;
+            } else {
+                comboContainer.classList.add('hidden');
+            }
+
+            // 점수 렌더링
+            document.getElementById('score-text').textContent = score.toLocaleString();
+        }
+
+        /**
+         * 8. 밑줄(빈칸) 렌더링
+         */
+        function renderWordBlanks(revealAll = false) {
+            const container = document.getElementById('word-blanks-container');
+            const word = gameWords[currentIndex].word;
+            container.innerHTML = '';
+
+            // 글자 길이에 따른 반응형 크기 조절
+            const isLongWord = word.length >= 8;
+            const boxSizeClass = isLongWord 
+                ? 'w-8 h-11 sm:w-11 sm:h-14 text-xl sm:text-3xl' 
+                : 'w-10 h-12 sm:w-13 sm:h-16 text-2xl sm:text-4xl';
+
+            for (let i = 0; i < word.length; i++) {
+                const char = word[i];
+                const isGuessed = guessedLetters.has(char);
+                const slot = document.createElement('div');
+
+                if (isGuessed || revealAll) {
+                    const isMissed = revealAll && !isGuessed;
+                    slot.className = `${boxSizeClass} font-en font-black flex items-center justify-center rounded-xl border-b-4 transition-all ${
+                        isMissed 
+                            ? 'bg-rose-50 text-rose-600 border-rose-400' 
+                            : 'bg-indigo-50 text-indigo-700 border-indigo-500 animate-pop'
+                    }`;
+                    slot.textContent = char;
+                } else {
+                    // 아직 맞추지 못한 글자는 크고 선명한 밑줄(_) 표시
+                    slot.className = `${boxSizeClass} font-en font-black flex items-end justify-center pb-1.5 border-b-4 border-slate-400 bg-slate-50/70 rounded-t-xl text-slate-300`;
+                    slot.innerHTML = `<span class="w-4 sm:w-6 h-1 bg-slate-400 rounded-full mb-1"></span>`;
+                }
+                container.appendChild(slot);
+            }
+        }
+
+        /**
+         * 9. 가상 QWERTY 키보드 생성 및 제어
+         */
+        function buildKeyboard() {
+            const kbContainer = document.getElementById('virtual-keyboard');
+            kbContainer.innerHTML = '';
+
+            KEYBOARD_ROWS.forEach(row => {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'flex justify-center gap-1 sm:gap-1.5';
+
+                row.forEach(letter => {
+                    const btn = document.createElement('button');
+                    btn.id = `key-${letter}`;
+                    btn.textContent = letter;
+                    btn.type = 'button';
+                    btn.className = 'key-btn font-en font-extrabold text-sm sm:text-lg bg-white hover:bg-indigo-50 text-slate-700 border border-slate-200 rounded-xl flex-1 max-w-[44px] sm:max-w-[54px] h-11 sm:h-13 flex items-center justify-center cursor-pointer';
+                    btn.onclick = () => handleGuess(letter);
+                    rowDiv.appendChild(btn);
+                });
+
+                kbContainer.appendChild(rowDiv);
+            });
+        }
+
+        function resetKeyboardVisuals() {
+            KEYBOARD_ROWS.flat().forEach(letter => {
+                const btn = document.getElementById(`key-${letter}`);
+                if (btn) {
+                    btn.disabled = false;
+                    btn.classList.remove('key-btn-correct', 'key-btn-wrong');
+                }
+            });
+        }
+
+        /**
+         * 10. 알파벳 추측 처리 로직
+         */
+        function handleGuess(letter) {
+            if (isRoundOver) return;
+            letter = letter.toUpperCase();
+            if (!/^[A-Z]$/.test(letter)) return;
+            if (guessedLetters.has(letter) || wrongLetters.has(letter)) return;
+
+            const currentObj = gameWords[currentIndex];
+            const word = currentObj.word;
+            const keyBtn = document.getElementById(`key-${letter}`);
+
+            if (word.includes(letter)) {
+                // 정답 알파벳 포함
+                guessedLetters.add(letter);
+                if (keyBtn) {
+                    keyBtn.classList.add('key-btn-correct');
+                    keyBtn.disabled = true;
+                }
+                playTone('correct');
+                renderWordBlanks();
+                checkWinCondition();
+            } else {
+                // 오답 알파벳
+                wrongLetters.add(letter);
+                lives--;
+                combo = 0; // 틀리면 콤보 초기화
+                if (keyBtn) {
+                    keyBtn.classList.add('key-btn-wrong');
+                    keyBtn.disabled = true;
+                }
+                playTone('wrong');
+                updateStatusHeader();
+
+                // 카드 흔들림 피드백
+                const card = document.getElementById('game-card');
+                card.classList.remove('animate-shake');
+                void card.offsetWidth; // reflow
+                card.classList.add('animate-shake');
+
+                if (lives <= 0) {
+                    handleRoundFail();
+                }
+            }
+        }
+
+        /**
+         * 11. 라운드 승리 및 실패 처리
+         */
+        function checkWinCondition() {
+            const word = gameWords[currentIndex].word;
+            const isAllRevealed = word.split('').every(ch => guessedLetters.has(ch));
+
+            if (isAllRevealed) {
+                isRoundOver = true;
+                combo++;
+                correctWordsCount++;
+                const bonus = (lives * 10) + (combo * 20);
+                score += 100 + bonus;
+                updateStatusHeader();
+
+                playTone('win');
+                launchConfetti();
+                setTimeout(() => speakCurrentWord(), 300);
+
+                showRoundBanner(true);
+            }
+        }
+
+        function handleRoundFail() {
+            isRoundOver = true;
+            combo = 0;
+            updateStatusHeader();
+            renderWordBlanks(true); // 정답 공개
+            setTimeout(() => speakCurrentWord(), 300);
+
+            showRoundBanner(false);
+        }
+
+        function showRoundBanner(isSuccess) {
+            const currentObj = gameWords[currentIndex];
+            const banner = document.getElementById('round-result-banner');
+            const emoji = document.getElementById('result-emoji');
+            const title = document.getElementById('result-title');
+            const meaning = document.getElementById('result-meaning');
+            const nextBtn = document.getElementById('btn-next-word');
+
+            banner.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-900', 'bg-rose-50', 'border-rose-200', 'text-rose-900');
+
+            if (isSuccess) {
+                banner.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900');
+                emoji.textContent = '🎉';
+                title.textContent = combo >= 2 ? `정답입니다! (${combo}연속 콤보!)` : '정답입니다!';
+            } else {
+                banner.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-900');
+                emoji.textContent = '😅';
+                title.textContent = '아쉬워요! 기회를 모두 사용했어요.';
+            }
+
+            meaning.innerHTML = `<span class="font-en font-black text-base">${currentObj.word}</span> : ${currentObj.meaning}`;
+            
+            if (currentIndex >= gameWords.length - 1) {
+                nextBtn.innerHTML = `<span>최종 결과 보기</span> <span>🏆</span>`;
+            } else {
+                nextBtn.innerHTML = `<span>다음 문제</span> <span>➔</span>`;
+            }
+        }
+
+        /**
+         * 12. 힌트 및 건너뛰기 기능
+         */
+        function useHint() {
+            if (isRoundOver || hintsRemaining <= 0) return;
+
+            const currentObj = gameWords[currentIndex];
+            const hintDisplay = document.getElementById('hint-display');
+            hintStep++;
+            hintsRemaining--;
+
+            document.getElementById('hint-count-badge').textContent = hintsRemaining;
+            hintDisplay.classList.remove('hidden');
+
+            if (hintStep === 1) {
+                // 1단계 힌트: 한국어 뜻 공개
+                hintDisplay.textContent = `💡 한국어 뜻: "${currentObj.meaning}"`;
+            } else if (hintStep === 2) {
+                // 2단계 힌트: 아직 안 맞춘 글자 중 하나(첫 글자 우선) 자동 입력
+                const unguessed = currentObj.word.split('').find(ch => !guessedLetters.has(ch));
+                hintDisplay.textContent = `💡 한국어 뜻: "${currentObj.meaning}" + 글자 힌트 공개!`;
+                if (unguessed) {
+                    handleGuess(unguessed);
+                }
+            }
+
+            if (hintsRemaining <= 0) {
+                const btnHint = document.getElementById('btn-hint');
+                btnHint.disabled = true;
+                btnHint.classList.add('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        function skipWord() {
+            if (isRoundOver) {
+                nextWord();
+                return;
+            }
+            combo = 0;
+            updateStatusHeader();
+            nextWord();
+        }
+
+        function nextWord() {
+            if (currentIndex < gameWords.length - 1) {
+                currentIndex++;
+                loadWord();
+            } else {
+                showFinalModal();
+            }
+        }
+
+        function showFinalModal() {
+            document.getElementById('final-score').textContent = score.toLocaleString();
+            document.getElementById('final-correct').textContent = `${correctWordsCount} / ${gameWords.length}`;
+            const modal = document.getElementById('final-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            launchConfetti();
+        }
+
+        function restartGame() {
+            initGame();
+        }
+
+        /**
+         * 13. 물리 키보드 입력 이벤트 리스너
+         */
+        window.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+            // 라운드 종료 시 Enter 키로 다음 문제 이동
+            if (isRoundOver && e.key === 'Enter') {
+                e.preventDefault();
+                if (!document.getElementById('final-modal').classList.contains('hidden')) {
+                    restartGame();
+                } else {
+                    nextWord();
+                }
+                return;
+            }
+
+            const key = e.key.toUpperCase();
+            if (/^[A-Z]$/.test(key)) {
+                handleGuess(key);
+            }
+        });
+
+        /**
+         * 14. 정답 축하 폭죽(Confetti) 애니메이션
+         */
+        function launchConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#6366f1', '#ec4899', '#facc15', '#10b981', '#38bdf8'];
+            const particles = Array.from({ length: 55 }, () => ({
+                x: canvas.width / 2 + (Math.random() - 0.5) * 160,
+                y: canvas.height / 2,
+                vx: (Math.random() - 0.5) * 14,
+                vy: (Math.random() - 1.2) * 14,
+                size: Math.random() * 7 + 4,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                alpha: 1,
+                rotation: Math.random() * 360
+            }));
+
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let active = false;
+
+                particles.forEach(p => {
+                    if (p.alpha <= 0) return;
+                    active = true;
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.45; // 중력
+                    p.alpha -= 0.018;
+                    p.rotation += 6;
+
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, p.alpha);
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.rotation * Math.PI) / 180);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+                    ctx.restore();
+                });
+
+                if (active) {
+                    requestAnimationFrame(animate);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+            animate();
+        }
+
+        // 페이지 로드 시 게임 시작
+        window.onload = initGame;
+    </script>
+</body>
+</html>

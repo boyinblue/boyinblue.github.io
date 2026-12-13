@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>틀린 그림 찾기 - 홀리데이 에디션</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background: radial-gradient(circle at top, #1e293b 0%, #0f172a 100%);
+      color: #f8fafc;
+      user-select: none;
+      -webkit-user-select: none;
+      overflow-x: hidden;
+    }
+    .font-game {
+      font-family: 'Jua', sans-serif;
+    }
+    @keyframes popRing {
+      0% { transform: translate(-50%, -50%) scale(0.3); opacity: 0; }
+      70% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    }
+    @keyframes shakeX {
+      0%, 100% { transform: translate(-50%, -50%) rotate(0deg); }
+      25% { transform: translate(-50%, -50%) rotate(-12deg) scale(1.1); }
+      75% { transform: translate(-50%, -50%) rotate(12deg) scale(1.1); }
+    }
+    @keyframes floatUp {
+      0% { transform: translate(-50%, 0); opacity: 1; }
+      100% { transform: translate(-50%, -38px); opacity: 0; }
+    }
+    @keyframes hintPulse {
+      0%, 100% { transform: translate(-50%, -50%) scale(0.85); box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.85); }
+      50% { transform: translate(-50%, -50%) scale(1.2); box-shadow: 0 0 0 18px rgba(250, 204, 21, 0); }
+    }
+    .found-marker {
+      position: absolute;
+      width: 52px;
+      height: 52px;
+      border: 4px solid #22c55e;
+      box-shadow: 0 0 12px rgba(34, 197, 94, 0.8), inset 0 0 8px rgba(34, 197, 94, 0.5);
+      border-radius: 9999px;
+      pointer-events: none;
+      animation: popRing 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+    .wrong-marker {
+      position: absolute;
+      color: #ef4444;
+      font-weight: 900;
+      font-size: 28px;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.7);
+      pointer-events: none;
+      animation: shakeX 0.35s ease-in-out forwards;
+    }
+    .penalty-float {
+      position: absolute;
+      color: #fca5a5;
+      background: rgba(185, 28, 28, 0.9);
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-size: 13px;
+      font-weight: 700;
+      pointer-events: none;
+      white-space: nowrap;
+      animation: floatUp 0.85s ease-out forwards;
+    }
+    .hint-marker {
+      position: absolute;
+      width: 64px;
+      height: 64px;
+      border: 4px dashed #facc15;
+      border-radius: 9999px;
+      pointer-events: none;
+      animation: hintPulse 1.1s infinite;
+    }
+    .image-card {
+      position: relative;
+      aspect-ratio: 4 / 3;
+      width: 100%;
+      border-radius: 1rem;
+      overflow: hidden;
+      cursor: crosshair;
+      box-shadow: 0 12px 30px -5px rgba(0, 0, 0, 0.6);
+      border: 2px solid rgba(148, 163, 184, 0.25);
+      background: #0f172a;
+    }
+    .image-card canvas, .image-card img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+  <!-- 상단 헤더 & HUD -->
+  <header class="w-full max-w-6xl mx-auto px-4 pt-4 pb-2">
+    <div class="bg-slate-800/80 backdrop-blur-md border border-slate-700/80 rounded-2xl p-3 sm:p-4 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- 타이틀 & 스테이지 -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-slate-900 font-game text-xl shadow-md">
+            🔍
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="font-game text-xl sm:text-2xl text-amber-300 tracking-wide">틀린 그림 찾기</h1>
+              <span id="stage-badge" class="px-2.5 py-0.5 text-xs sm:text-sm font-bold rounded-full bg-indigo-600 text-white shadow">
+                스테이지 1 / 3
+              </span>
+            </div>
+            <p id="stage-title" class="text-xs sm:text-sm text-slate-300">진저브레드 과자 마을 전시회</p>
+          </div>
+        </div>
+
+        <!-- 점수 & 찾은 개수 & 컨트롤 버튼 -->
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div class="bg-slate-900/80 border border-slate-700 px-3 py-1.5 rounded-xl flex items-center gap-2">
+            <span class="text-xs text-slate-400">찾은 개수</span>
+            <span id="found-counter" class="font-game text-lg text-emerald-400">0 / 5</span>
+          </div>
+
+          <div class="bg-slate-900/80 border border-slate-700 px-3 py-1.5 rounded-xl flex items-center gap-2">
+            <span class="text-xs text-slate-400">점수</span>
+            <span id="score-display" class="font-game text-lg text-amber-300">0</span>
+          </div>
+
+          <button id="hint-btn" onclick="useHint()" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-bold text-xs sm:text-sm shadow-md transition flex items-center gap-1.5">
+            <span>💡 힌트</span>
+            <span id="hint-count" class="bg-slate-900/20 px-1.5 py-0.5 rounded-md text-xs">2</span>
+          </button>
+
+          <button onclick="openCustomModal()" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 active:scale-95 text-slate-100 font-semibold text-xs sm:text-sm border border-slate-600 transition">
+            ➕ 내 이미지 추가
+          </button>
+        </div>
+      </div>
+
+      <!-- 타이머 프로그레스 바 -->
+      <div class="mt-3">
+        <div class="flex justify-between items-center text-xs mb-1">
+          <span class="text-slate-400 font-semibold">남은 시간 (스테이지가 올라갈수록 시간이 줄어듭니다!)</span>
+          <span id="timer-text" class="font-game text-base text-sky-300">60.0초</span>
+        </div>
+        <div class="w-full h-3 bg-slate-900 rounded-full overflow-hidden p-0.5 border border-slate-700">
+          <div id="timer-bar" class="h-full rounded-full bg-gradient-to-r from-emerald-400 via-sky-400 to-indigo-500 transition-all duration-100" style="width: 100%;"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 게임 보드 (원본 vs 틀린 그림) -->
+  <main class="w-full max-w-6xl mx-auto px-4 py-2 flex-1 flex flex-col justify-center">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+      <!-- 왼쪽: 원본 이미지 -->
+      <div class="flex flex-col gap-1.5">
+        <div class="flex items-center justify-between px-1">
+          <span class="text-xs font-bold uppercase tracking-wider text-sky-400 bg-sky-950/70 border border-sky-800/60 px-2.5 py-0.5 rounded-full">원본 그림 (ORIGINAL)</span>
+          <span class="text-xs text-slate-400">어느 쪽을 클릭해도 정답 인정!</span>
+        </div>
+        <div id="board-left" class="image-card">
+          <canvas id="canvas-left" width="800" height="600"></canvas>
+          <img id="img-left" class="hidden" alt="원본 이미지" />
+          <div id="overlay-left" class="absolute inset-0 pointer-events-none"></div>
+        </div>
+      </div>
+
+      <!-- 오른쪽: 틀린 그림 -->
+      <div class="flex flex-col gap-1.5">
+        <div class="flex items-center justify-between px-1">
+          <span class="text-xs font-bold uppercase tracking-wider text-rose-400 bg-rose-950/70 border border-rose-800/60 px-2.5 py-0.5 rounded-full">틀린 그림 (DIFFERENT)</span>
+          <span class="text-xs text-slate-400">오답 클릭 시 <strong class="text-rose-400">-3초</strong> 감점</span>
+        </div>
+        <div id="board-right" class="image-card">
+          <canvas id="canvas-right" width="800" height="600"></canvas>
+          <img id="img-right" class="hidden" alt="틀린 그림" />
+          <div id="overlay-right" class="absolute inset-0 pointer-events-none"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 하단 정답 체크 슬롯 -->
+    <div class="mt-4 flex items-center justify-center gap-2 sm:gap-3" id="dot-indicators">
+      <!-- JS로 5개 슬롯 렌더링 -->
+    </div>
+  </main>
+
+  <!-- 푸터 -->
+  <footer class="w-full max-w-6xl mx-auto px-4 py-3 text-center text-xs text-slate-400">
+    팁: 양쪽 그림 중 다른 부분 5곳을 찾아 터치하거나 클릭하세요. 스테이지 1(60초) → 스테이지 2(45초) → 스테이지 3(30초)
+  </footer>
+
+  <!-- 스테이지 시작 / 클리어 / 게임오버 모달 -->
+  <div id="game-modal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl">
+      <div id="modal-emoji" class="text-5xl mb-3">🎄</div>
+      <h2 id="modal-title" class="font-game text-2xl sm:text-3xl text-amber-300 mb-2">틀린 그림 찾기</h2>
+      <p id="modal-desc" class="text-sm sm:text-base text-slate-300 leading-relaxed mb-5">
+        두 그림을 비교해 서로 다른 곳 <strong>5군데</strong>를 찾아보세요!<br/>
+        스테이지가 올라갈수록 제한 시간이 짧아집니다.
+      </p>
+
+      <div id="modal-stats" class="hidden bg-slate-900/90 border border-slate-700 rounded-2xl p-4 mb-5 grid grid-cols-2 gap-3 text-sm">
+        <div>
+          <div class="text-slate-400 text-xs">현재 점수</div>
+          <div id="modal-score" class="font-game text-xl text-amber-300">0점</div>
+        </div>
+        <div>
+          <div class="text-slate-400 text-xs">다음 스테이지 시간</div>
+          <div id="modal-next-time" class="font-game text-xl text-sky-400">45초</div>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2.5 justify-center">
+        <button id="modal-primary-btn" onclick="startStage()" class="w-full py-3 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-game text-lg shadow-lg transition active:scale-95">
+          게임 시작하기
+        </button>
+        <button id="modal-secondary-btn" onclick="resetFullGame()" class="hidden w-full py-3 px-6 rounded-2xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm transition">
+          처음부터 다시하기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 커스텀 이미지 업로드 & 정답 좌표 지정 모달 -->
+  <div id="custom-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl my-auto">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-3 mb-4">
+        <h3 class="font-game text-xl text-amber-300">🖼️ 내 이미지로 스테이지 만들기</h3>
+        <button onclick="closeCustomModal()" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
+      </div>
+
+      <p class="text-xs sm:text-sm text-slate-300 mb-4">
+        1. <strong>원본 이미지</strong>와 <strong>틀린 그림 이미지</strong>를 각각 선택하세요.<br/>
+        2. 아래 미리보기 이미지 위에서 <strong>틀린 부분 5곳을 차례대로 클릭</strong>해 좌표를 지정한 뒤 등록하세요!
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+        <div class="bg-slate-900/70 p-3 rounded-xl border border-slate-700">
+          <label class="block text-xs font-bold text-sky-400 mb-1.5">① 원본 이미지 선택</label>
+          <input type="file" id="upload-orig" accept="image/*" class="text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-sky-600 file:text-white file:font-semibold hover:file:bg-sky-500 w-full" />
+        </div>
+        <div class="bg-slate-900/70 p-3 rounded-xl border border-slate-700">
+          <label class="block text-xs font-bold text-rose-400 mb-1.5">② 틀린 그림 선택</label>
+          <input type="file" id="upload-diff" accept="image/*" class="text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-rose-600 file:text-white file:font-semibold hover:file:bg-rose-500 w-full" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 mb-4">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">스테이지 제목</label>
+          <input type="text" id="custom-title" value="나만의 진저브레드 하우스" class="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">제한 시간 (초)</label>
+          <input type="number" id="custom-time" value="40" min="15" max="180" class="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white" />
+        </div>
+      </div>
+
+      <!-- 좌표 설정 미리보기 영역 -->
+      <div class="mb-4">
+        <div class="flex items-center justify-between text-xs mb-1.5">
+          <span class="text-amber-300 font-bold">③ 틀린 곳 5곳 클릭 지정 (<span id="custom-point-count">0</span> / 5)</span>
+          <button onclick="clearCustomPoints()" class="text-slate-400 hover:text-rose-400 underline">좌표 초기화</button>
+        </div>
+        <div id="custom-preview-box" class="relative w-full aspect-[4/3] max-h-64 mx-auto bg-slate-900 rounded-xl overflow-hidden border-2 border-dashed border-slate-600 flex items-center justify-center cursor-crosshair">
+          <span id="custom-placeholder" class="text-xs text-slate-500">틀린 그림 이미지를 업로드하면 여기에 표시됩니다</span>
+          <img id="custom-preview-img" class="hidden w-full h-full object-contain" alt="미리보기" />
+          <div id="custom-markers" class="absolute inset-0 pointer-events-none"></div>
+        </div>
+      </div>
+
+      <div id="custom-error" class="hidden text-xs text-rose-400 font-bold mb-3 text-center"></div>
+
+      <div class="flex justify-end gap-2">
+        <button onclick="closeCustomModal()" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-sm font-semibold">취소</button>
+        <button onclick="saveCustomStage()" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm shadow">스테이지 추가 및 바로 플레이</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. Web Audio API 효과음 생성기 (외부 파일 불필요)
+    // ==========================================
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+
+    function playSound(type) {
+      try {
+        if (!audioCtx) audioCtx = new AudioCtx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+
+        if (type === 'found') {
+          [523.25, 659.25, 783.99].forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+            gain.gain.setValueAtTime(0.15, now + idx * 0.06);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.25);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.06);
+            osc.stop(now + idx * 0.06 + 0.26);
+          });
+        } else if (type === 'wrong') {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(160, now);
+          osc.frequency.linearRampToValueAtTime(110, now + 0.2);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.23);
+        } else if (type === 'clear') {
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+            gain.gain.setValueAtTime(0.18, now + idx * 0.09);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.4);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.09);
+            osc.stop(now + idx * 0.09 + 0.42);
+          });
+        }
+      } catch (e) {
+        // 오디오 차단 환경 무시
+      }
+    }
+
+    // ==========================================
+    // 2. 스테이지 데이터 & 고품질 Canvas 일러스트 렌더러
+    // ==========================================
+    // 좌표는 백분율(0~100) 기준으로 관리하여 어떤 화면 크기에서도 정확히 동작
+    const stages = [
+      {
+        title: "스테이지 1: 진저브레드 과자 마을 전시회",
+        timeLimit: 60,
+        type: "canvas",
+        renderer: renderStage1Gingerbread,
+        differences: [
+          { x: 24, y: 20, r: 6.5, found: false, label: "트리 빨간 오너먼트" },
+          { x: 50, y: 31, r: 6.5, found: false, label: "지붕 하트 쿠키 색상" },
+          { x: 27, y: 46, r: 6.5, found: false, label: "과자집 문 앞 눈사람" },
+          { x: 74, y: 58, r: 6.5, found: false, label: "울타리 옆 미니 트리" },
+          { x: 35, y: 79, r: 7.0, found: false, label: "앞쪽 지붕 굴뚝 위치/모양" }
+        ]
+      },
+      {
+        title: "스테이지 2: 눈 내리는 밤의 산타 공방",
+        timeLimit: 45,
+        type: "canvas",
+        renderer: renderStage2WinterVillage,
+        differences: [
+          { x: 80, y: 18, r: 6.5, found: false, label: "밤하늘 초승달 방향" },
+          { x: 31, y: 42, r: 6.5, found: false, label: "오두막 창문 불빛" },
+          { x: 54, y: 63, r: 6.5, found: false, label: "눈사람 목도리 색깔" },
+          { x: 18, y: 74, r: 6.5, found: false, label: "선물 상자 리본" },
+          { x: 82, y: 76, r: 6.5, found: false, label: "썰매 위 사탕 지팡이" }
+        ]
+      },
+      {
+        title: "스테이지 3: 달콤한 디저트 카페 쇼케이스",
+        timeLimit: 30,
+        type: "canvas",
+        renderer: renderStage3DessertCafe,
+        differences: [
+          { x: 22, y: 26, r: 6.0, found: false, label: "벽시계 바늘 각도" },
+          { x: 68, y: 24, r: 6.0, found: false, label: "가랜드 깃발 색상" },
+          { x: 28, y: 55, r: 6.0, found: false, label: "딸기 케이크 위 체리" },
+          { x: 53, y: 58, r: 6.0, found: false, label: "마카롱 접시 개수" },
+          { x: 78, y: 68, r: 6.5, found: false, label: "머그컵 스팀 연기" }
+        ]
+      }
+    ];
+
+    // --- 스테이지 1 그리기: 업로드된 진저브레드 전시관 모티브 ---
+    function renderStage1Gingerbread(ctx, isDiff) {
+      const w = 800, h = 600;
+      // 배경 벽면 및 유리 진열장
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillRect(0, 0, w, h);
+
+      // 초록색 진열장 프레임 라인
+      ctx.strokeStyle = "#15803d";
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(410, 0); ctx.lineTo(740, 320);
+      ctx.moveTo(615, 0); ctx.lineTo(565, 220);
+      ctx.stroke();
+
+      // 왼쪽 상단 크리스마스 트리
+      ctx.fillStyle = "#14532d";
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath();
+        ctx.moveTo(180, 20 + i * 40);
+        ctx.lineTo(60 - i * 15, 110 + i * 45);
+        ctx.lineTo(310 + i * 15, 110 + i * 45);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // 트리 전구 불빛
+      const lights = [[130, 85], [220, 95], [100, 145], [175, 155], [250, 140], [140, 200], [215, 205]];
+      lights.forEach(([lx, ly]) => {
+        ctx.fillStyle = "#fef08a";
+        ctx.beginPath(); ctx.arc(lx, ly, 4, 0, Math.PI * 2); ctx.fill();
+      });
+      // [틀린부분 1] 트리 빨간 방울 (원본: 있음 / 틀린그림: 없음)
+      ctx.fillStyle = "#dc2626";
+      ctx.beginPath(); ctx.arc(145, 70, 11, 0, Math.PI * 2); ctx.fill();
+      if (!isDiff) {
+        ctx.beginPath(); ctx.arc(192, 120, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#fca5a5";
+        ctx.beginPath(); ctx.arc(189, 117, 3, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // 하얀 눈 바닥 테이블
+      ctx.fillStyle = "#f8fafc";
+      ctx.beginPath();
+      ctx.moveTo(20, 170); ctx.lineTo(520, 160); ctx.lineTo(760, 410); ctx.lineTo(580, 580); ctx.lineTo(10, 570);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 3; ctx.stroke();
+
+      // 진저브레드 하우스 1 (상단 중앙 큰 집)
+      drawGingerHouse(ctx, 330, 140, 140, 95, "#9a5b25");
+      // [틀린부분 2] 상단 지붕 하트 쿠키 (원본: 분홍 하트 / 틀린그림: 파란 하트)
+      ctx.fillStyle = isDiff ? "#38bdf8" : "#f43f5e";
+      ctx.beginPath(); ctx.arc(400, 186, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3; ctx.stroke();
+
+      // 진저브레드 하우스 2 (왼쪽 중간 집)
+      drawGingerHouse(ctx, 145, 205, 130, 100, "#7c4318");
+      // [틀린부분 3] 왼쪽 집 앞 마시멜로 눈사람 (원본: 있음 / 틀린그림: 사라짐)
+      if (!isDiff) {
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.arc(216, 282, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(216, 267, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#f97316";
+        ctx.beginPath(); ctx.arc(218, 267, 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // 진저브레드 하우스 3 (오른쪽 마시멜로 지붕 집)
+      drawGingerHouse(ctx, 415, 250, 150, 105, "#854d1e");
+      // 알록달록 마시멜로 테두리
+      const candyColors = ["#f472b6", "#fde047", "#4ade80", "#60a5fa"];
+      for (let i = 0; i < 8; i++) {
+        ctx.fillStyle = candyColors[i % 4];
+        ctx.fillRect(420 + i * 17, 295, 12, 8);
+      }
+
+      // 초콜릿 울타리 & 미니 트리들
+      drawMiniTree(ctx, 110, 290, 45);
+      drawMiniTree(ctx, 355, 275, 42);
+      drawMiniTree(ctx, 330, 390, 48);
+      // [틀린부분 4] 오른쪽 울타리 옆 미니 트리 (원본: 1그루 / 틀린그림: 2그루)
+      drawMiniTree(ctx, 560, 355, 42);
+      if (isDiff) {
+        drawMiniTree(ctx, 595, 345, 38);
+      }
+
+      // 앞쪽 대형 진저브레드 하우스 (하단 좌측)
+      ctx.fillStyle = "#8c4f1c";
+      ctx.beginPath();
+      ctx.moveTo(150, 415); ctx.lineTo(310, 405); ctx.lineTo(355, 520); ctx.lineTo(130, 535);
+      ctx.closePath();
+      ctx.fill();
+      // 아이싱 격자 무늬
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(230, 410); ctx.lineTo(242, 528);
+      ctx.stroke();
+      // [틀린부분 5] 앞쪽 지붕 위 굴뚝 (원본: 굴뚝 있음 / 틀린그림: 굴뚝 없음)
+      if (!isDiff) {
+        ctx.fillStyle = "#5c300d";
+        ctx.fillRect(255, 452, 42, 34);
+        ctx.strokeStyle = "#fbcfe8"; ctx.lineWidth = 3;
+        ctx.strokeRect(255, 452, 42, 34);
+      }
+
+      // 앞쪽 사탕 기둥과 젤리 데코
+      for (let i = 0; i < 7; i++) {
+        ctx.fillStyle = candyColors[i % 4];
+        ctx.beginPath(); ctx.arc(90 + i * 32, 365, 8, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    function drawGingerHouse(ctx, x, y, w, h, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y + h * 0.35, w, h * 0.65);
+      // 지붕
+      ctx.fillStyle = "#6b3710";
+      ctx.beginPath();
+      ctx.moveTo(x - 10, y + h * 0.4);
+      ctx.lineTo(x + w / 2, y);
+      ctx.lineTo(x + w + 10, y + h * 0.4);
+      ctx.closePath();
+      ctx.fill();
+      // 하얀 생크림 아이싱
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 5;
+      ctx.stroke();
+    }
+
+    function drawMiniTree(ctx, x, y, size) {
+      ctx.fillStyle = "#166534";
+      ctx.beginPath();
+      ctx.moveTo(x, y - size);
+      ctx.lineTo(x - size * 0.45, y);
+      ctx.lineTo(x + size * 0.45, y);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // --- 스테이지 2 그리기: 눈 내리는 산타 공방 ---
+    function renderStage2WinterVillage(ctx, isDiff) {
+      const w = 800, h = 600;
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, "#0f172a");
+      grad.addColorStop(1, "#1e3a8a");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // 별들
+      ctx.fillStyle = "#fef08a";
+      [[100, 80], [240, 60], [420, 95], [530, 50], [160, 150]].forEach(([sx, sy]) => {
+        ctx.beginPath(); ctx.arc(sx, sy, 3, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // [틀린부분 1] 초승달 모양/위치 차이
+      ctx.fillStyle = "#fde047";
+      ctx.beginPath();
+      ctx.arc(640, 108, 34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(isDiff ? 625 : 655, 100, 30, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 눈 언덕
+      ctx.fillStyle = "#f1f5f9";
+      ctx.beginPath();
+      ctx.ellipse(400, 560, 520, 220, 0, Math.PI, 0);
+      ctx.fill();
+      ctx.fillRect(0, 420, w, 180);
+
+      // 산타 오두막
+      ctx.fillStyle = "#991b1b";
+      ctx.fillRect(140, 220, 220, 160);
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.moveTo(120, 225); ctx.lineTo(250, 130); ctx.lineTo(380, 225);
+      ctx.closePath(); ctx.fill();
+
+      // [틀린부분 2] 오두막 창문 불빛 (원본: 노란 불빛 / 틀린그림: 꺼진 창문)
+      ctx.fillStyle = isDiff ? "#334155" : "#facc15";
+      ctx.fillRect(225, 240, 48, 48);
+      ctx.strokeStyle = "#451a03"; ctx.lineWidth = 4;
+      ctx.strokeRect(225, 240, 48, 48);
+
+      // 눈사람
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(432, 395, 38, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(432, 340, 26, 0, Math.PI * 2); ctx.fill();
+      // 모자
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(412, 300, 40, 20);
+      ctx.fillRect(402, 318, 60, 5);
+      // [틀린부분 3] 눈사람 목도리 색상 (원본: 빨강 / 틀린그림: 초록)
+      ctx.fillStyle = isDiff ? "#22c55e" : "#ef4444";
+      ctx.fillRect(410, 362, 44, 12);
+      ctx.fillRect(440, 368, 12, 28);
+
+      // [틀린부분 4] 왼쪽 선물 상자 리본 (원본: 리본 있음 / 틀린그림: 리본 없음)
+      ctx.fillStyle = "#3b82f6";
+      ctx.fillRect(115, 420, 62, 55);
+      if (!isDiff) {
+        ctx.fillStyle = "#facc15";
+        ctx.fillRect(140, 420, 12, 55);
+        ctx.fillRect(115, 442, 62, 12);
+      }
+
+      // 오른쪽 썰매 & 사탕 지팡이
+      ctx.fillStyle = "#b45309";
+      ctx.fillRect(610, 445, 95, 35);
+      // [틀린부분 5] 사탕 지팡이 (원본: 빨강 줄무늬 / 틀린그림: 사라짐)
+      if (!isDiff) {
+        ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 9;
+        ctx.beginPath();
+        ctx.moveTo(656, 485); ctx.lineTo(656, 425);
+        ctx.arc(668, 425, 12, Math.PI, 0, false);
+        ctx.stroke();
+      }
+    }
+
+    // --- 스테이지 3 그리기: 디저트 카페 쇼케이스 ---
+    function renderStage3DessertCafe(ctx, isDiff) {
+      const w = 800, h = 600;
+      ctx.fillStyle = "#fef3c7";
+      ctx.fillRect(0, 0, w, h);
+
+      // 벽시계
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(176, 156, 42, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#78350f"; ctx.lineWidth = 6; ctx.stroke();
+      // [틀린부분 1] 시계 바늘 방향
+      ctx.beginPath();
+      ctx.moveTo(176, 156); ctx.lineTo(176, 128);
+      ctx.moveTo(176, 156); ctx.lineTo(isDiff ? 152 : 202, 156);
+      ctx.stroke();
+
+      // 상단 파티 가랜드 깃발
+      const flagColors = ["#f43f5e", "#f59e0b", "#10b981", "#3b82f6"];
+      for (let i = 0; i < 6; i++) {
+        // [틀린부분 2] 4번째 깃발 색상 변경
+        ctx.fillStyle = (isDiff && i === 3) ? "#a855f7" : flagColors[i % 4];
+        ctx.beginPath();
+        ctx.moveTo(410 + i * 52, 110);
+        ctx.lineTo(455 + i * 52, 110);
+        ctx.lineTo(432 + i * 52, 158);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 나무 테이블
+      ctx.fillStyle = "#92400e";
+      ctx.fillRect(40, 390, 720, 170);
+
+      // 1. 딸기 케이크 (좌측)
+      ctx.fillStyle = "#fff1f2";
+      ctx.fillRect(160, 315, 130, 75);
+      ctx.fillStyle = "#fb7185";
+      ctx.fillRect(160, 345, 130, 14);
+      // [틀린부분 3] 케이크 위 딸기/체리 토핑 (원본: 3개 / 틀린그림: 2개)
+      ctx.fillStyle = "#e11d48";
+      ctx.beginPath(); ctx.arc(190, 306, 10, 0, Math.PI * 2); ctx.fill();
+      if (!isDiff) {
+        ctx.beginPath(); ctx.arc(225, 306, 10, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.beginPath(); ctx.arc(260, 306, 10, 0, Math.PI * 2); ctx.fill();
+
+      // 2. 마카롱 접시 (중앙)
+      ctx.fillStyle = "#e2e8f0";
+      ctx.beginPath(); ctx.ellipse(425, 390, 75, 16, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#f472b6";
+      ctx.beginPath(); ctx.ellipse(405, 368, 22, 11, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#34d399";
+      ctx.beginPath(); ctx.ellipse(445, 368, 22, 11, 0, 0, Math.PI * 2); ctx.fill();
+      // [틀린부분 4] 위층 노란 마카롱 유무
+      if (!isDiff) {
+        ctx.fillStyle = "#fbbf24";
+        ctx.beginPath(); ctx.ellipse(425, 346, 22, 11, 0, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // 3. 핫초코 머그컵 (우측)
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(590, 395, 65, 65);
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.arc(655, 427, 16, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+      // [틀린부분 5] 머그컵 김 연기 (원본: 있음 / 틀린그림: 없음)
+      if (!isDiff) {
+        ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(612, 380); ctx.quadraticCurveTo(602, 365, 615, 350);
+        ctx.moveTo(632, 380); ctx.quadraticCurveTo(642, 365, 629, 350);
+        ctx.stroke();
+      }
+    }
+
+    // ==========================================
+    // 3. 게임 상태 관리 & 코어 로직
+    // ==========================================
+    let currentStageIdx = 0;
+    let timeLeft = 60;
+    let maxTime = 60;
+    let timerInterval = null;
+    let isPlaying = false;
+    let score = 0;
+    let hintsLeft = 2;
+
+    const canvasLeft = document.getElementById('canvas-left');
+    const canvasRight = document.getElementById('canvas-right');
+    const imgLeft = document.getElementById('img-left');
+    const imgRight = document.getElementById('img-right');
+    const overlayLeft = document.getElementById('overlay-left');
+    const overlayRight = document.getElementById('overlay-right');
+
+    function renderDotIndicators() {
+      const container = document.getElementById('dot-indicators');
+      const stage = stages[currentStageIdx];
+      container.innerHTML = '';
+      stage.differences.forEach((diff, idx) => {
+        const dot = document.createElement('div');
+        dot.className = `w-8 h-8 rounded-full flex items-center justify-center font-game text-sm border-2 transition-all duration-300 ${
+          diff.found
+            ? 'bg-emerald-500 border-emerald-300 text-slate-950 scale-110 shadow-lg shadow-emerald-500/40'
+            : 'bg-slate-800 border-slate-600 text-slate-400'
+        }`;
+        dot.textContent = diff.found ? '✓' : (idx + 1);
+        container.appendChild(dot);
+      });
+    }
+
+    function loadStageAssets(stage) {
+      overlayLeft.innerHTML = '';
+      overlayRight.innerHTML = '';
+
+      if (stage.type === 'canvas') {
+        canvasLeft.classList.remove('hidden');
+        canvasRight.classList.remove('hidden');
+        imgLeft.classList.add('hidden');
+        imgRight.classList.add('hidden');
+
+        const ctxL = canvasLeft.getContext('2d');
+        const ctxR = canvasRight.getContext('2d');
+        ctxL.clearRect(0, 0, 800, 600);
+        ctxR.clearRect(0, 0, 800, 600);
+        stage.renderer(ctxL, false);
+        stage.renderer(ctxR, true);
+      } else {
+        canvasLeft.classList.add('hidden');
+        canvasRight.classList.add('hidden');
+        imgLeft.classList.remove('hidden');
+        imgRight.classList.remove('hidden');
+        imgLeft.src = stage.origSrc;
+        imgRight.src = stage.diffSrc;
+      }
+    }
+
+    function updateHUD() {
+      const stage = stages[currentStageIdx];
+      const foundCount = stage.differences.filter(d => d.found).length;
+      document.getElementById('stage-badge').textContent = `스테이지 ${currentStageIdx + 1} / ${stages.length}`;
+      document.getElementById('stage-title').textContent = stage.title;
+      document.getElementById('found-counter').textContent = `${foundCount} / ${stage.differences.length}`;
+      document.getElementById('score-display').textContent = score.toLocaleString();
+      document.getElementById('hint-count').textContent = hintsLeft;
+      renderDotIndicators();
+    }
+
+    function startStage() {
+      document.getElementById('game-modal').classList.add('hidden');
+      const stage = stages[currentStageIdx];
+      stage.differences.forEach(d => d.found = false);
+
+      maxTime = stage.timeLimit;
+      timeLeft = maxTime;
+      isPlaying = true;
+
+      loadStageAssets(stage);
+      updateHUD();
+      updateTimerUI();
+
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (!isPlaying) return;
+        timeLeft = Math.max(0, timeLeft - 0.1);
+        updateTimerUI();
+
+        if (timeLeft <= 0) {
+          handleGameOver();
+        }
+      }, 100);
+    }
+
+    function updateTimerUI() {
+      const pct = (timeLeft / maxTime) * 100;
+      const bar = document.getElementById('timer-bar');
+      const txt = document.getElementById('timer-text');
+      bar.style.width = `${pct}%`;
+      txt.textContent = `${timeLeft.toFixed(1)}초`;
+
+      if (pct < 25) {
+        bar.className = "h-full rounded-full bg-gradient-to-r from-rose-600 to-red-500 transition-all duration-100";
+        txt.className = "font-game text-base text-rose-400 animate-pulse";
+      } else if (pct < 50) {
+        bar.className = "h-full rounded-full bg-gradient-to-r from-amber-500 to-orange-400 transition-all duration-100";
+        txt.className = "font-game text-base text-amber-300";
+      } else {
+        bar.className = "h-full rounded-full bg-gradient-to-r from-emerald-400 via-sky-400 to-indigo-500 transition-all duration-100";
+        txt.className = "font-game text-base text-sky-300";
+      }
+    }
+
+    // 보드 클릭 핸들러 (왼쪽/오른쪽 모두 동일하게 동작)
+    function handleBoardClick(e, side) {
+      if (!isPlaying) return;
+      const board = side === 'left' ? document.getElementById('board-left') : document.getElementById('board-right');
+      const rect = board.getBoundingClientRect();
+      const clickX = ((e.clientX - rect.left) / rect.width) * 100;
+      const clickY = ((e.clientY - rect.top) / rect.height) * 100;
+
+      const stage = stages[currentStageIdx];
+      let matchedDiff = null;
+
+      for (const diff of stage.differences) {
+        if (diff.found) continue;
+        // 화면 비율 보정 거리 계산
+        const dx = (clickX - diff.x) * (4 / 3);
+        const dy = (clickY - diff.y);
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist <= diff.r + 1.5) {
+          matchedDiff = diff;
+          break;
+        }
+      }
+
+      if (matchedDiff) {
+        matchedDiff.found = true;
+        playSound('found');
+        score += Math.round(100 + timeLeft * 5);
+
+        // 힌트 표시 제거 후 양쪽 이미지에 정답 동그라미 표시
+        document.querySelectorAll('.hint-marker').forEach(el => el.remove());
+        spawnFoundMarker(matchedDiff.x, matchedDiff.y);
+        updateHUD();
+
+        // 5개 모두 찾았는지 확인
+        if (stage.differences.every(d => d.found)) {
+          handleStageClear();
+        }
+      } else {
+        // 오답 감점 (-3초)
+        playSound('wrong');
+        timeLeft = Math.max(0, timeLeft - 3);
+        updateTimerUI();
+        spawnWrongMarker(clickX, clickY, side);
+        if (timeLeft <= 0) handleGameOver();
+      }
+    }
+
+    function spawnFoundMarker(xPct, yPct) {
+      [overlayLeft, overlayRight].forEach(overlay => {
+        const ring = document.createElement('div');
+        ring.className = 'found-marker';
+        ring.style.left = `${xPct}%`;
+        ring.style.top = `${yPct}%`;
+        overlay.appendChild(ring);
+      });
+    }
+
+    function spawnWrongMarker(xPct, yPct, side) {
+      const targetOverlay = side === 'left' ? overlayLeft : overlayRight;
+      const xMark = document.createElement('div');
+      xMark.className = 'wrong-marker';
+      xMark.textContent = '✕';
+      xMark.style.left = `${xPct}%`;
+      xMark.style.top = `${yPct}%`;
+
+      const penalty = document.createElement('div');
+      penalty.className = 'penalty-float';
+      penalty.textContent = '-3초';
+      penalty.style.left = `${xPct}%`;
+      penalty.style.top = `${Math.max(8, yPct - 4)}%`;
+
+      targetOverlay.appendChild(xMark);
+      targetOverlay.appendChild(penalty);
+
+      setTimeout(() => {
+        xMark.remove();
+        penalty.remove();
+      }, 850);
+    }
+
+    function useHint() {
+      if (!isPlaying || hintsLeft <= 0) return;
+      const stage = stages[currentStageIdx];
+      const unfound = stage.differences.find(d => !d.found);
+      if (!unfound) return;
+
+      hintsLeft--;
+      updateHUD();
+      document.querySelectorAll('.hint-marker').forEach(el => el.remove());
+
+      [overlayLeft, overlayRight].forEach(overlay => {
+        const hintEl = document.createElement('div');
+        hintEl.className = 'hint-marker';
+        hintEl.style.left = `${unfound.x}%`;
+        hintEl.style.top = `${unfound.y}%`;
+        overlay.appendChild(hintEl);
+      });
+    }
+
+    function handleStageClear() {
+      isPlaying = false;
+      clearInterval(timerInterval);
+      playSound('clear');
+
+      const bonus = Math.round(timeLeft * 10);
+      score += bonus;
+      updateHUD();
+
+      const modal = document.getElementById('game-modal');
+      const stats = document.getElementById('modal-stats');
+      const primaryBtn = document.getElementById('modal-primary-btn');
+      const secondaryBtn = document.getElementById('modal-secondary-btn');
+
+      if (currentStageIdx < stages.length - 1) {
+        const nextStage = stages[currentStageIdx + 1];
+        document.getElementById('modal-emoji').textContent = '🎉';
+        document.getElementById('modal-title').textContent = `스테이지 ${currentStageIdx + 1} 클리어!`;
+        document.getElementById('modal-desc').innerHTML = `남은 시간 보너스 <strong>+${bonus}점</strong> 획득!<br/>다음 스테이지는 제한 시간이 <strong>${nextStage.timeLimit}초</strong>로 줄어듭니다.`;
+        document.getElementById('modal-score').textContent = `${score.toLocaleString()}점`;
+        document.getElementById('modal-next-time').textContent = `${nextStage.timeLimit}초`;
+
+        stats.classList.remove('hidden');
+        secondaryBtn.classList.add('hidden');
+        primaryBtn.textContent = `스테이지 ${currentStageIdx + 2} 도전하기 ➔`;
+        primaryBtn.onclick = () => {
+          currentStageIdx++;
+          startStage();
+        };
+      } else {
+        document.getElementById('modal-emoji').textContent = '🏆';
+        document.getElementById('modal-title').textContent = '모든 스테이지 정복 완료!';
+        document.getElementById('modal-desc').innerHTML = `축하합니다! 모든 틀린 그림을 완벽하게 찾아냈습니다.<br/>최종 점수: <strong class="text-amber-300 text-lg">${score.toLocaleString()}점</strong>`;
+        stats.classList.add('hidden');
+        secondaryBtn.classList.add('hidden');
+        primaryBtn.textContent = '처음부터 다시 플레이';
+        primaryBtn.onclick = resetFullGame;
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function handleGameOver() {
+      isPlaying = false;
+      clearInterval(timerInterval);
+      playSound('wrong');
+
+      const modal = document.getElementById('game-modal');
+      document.getElementById('modal-emoji').textContent = '⏰';
+      document.getElementById('modal-title').textContent = '시간 초과! 게임 오버';
+      document.getElementById('modal-desc').innerHTML = `아쉽네요! 제한 시간이 모두 지났습니다.<br/>현재까지 획득한 점수: <strong>${score.toLocaleString()}점</strong>`;
+      document.getElementById('modal-stats').classList.add('hidden');
+
+      const primaryBtn = document.getElementById('modal-primary-btn');
+      const secondaryBtn = document.getElementById('modal-secondary-btn');
+      primaryBtn.textContent = '현재 스테이지 다시 도전';
+      primaryBtn.onclick = startStage;
+      secondaryBtn.classList.remove('hidden');
+
+      modal.classList.remove('hidden');
+    }
+
+    function resetFullGame() {
+      currentStageIdx = 0;
+      score = 0;
+      hintsLeft = 2;
+      startStage();
+    }
+
+    document.getElementById('board-left').addEventListener('click', (e) => handleBoardClick(e, 'left'));
+    document.getElementById('board-right').addEventListener('click', (e) => handleBoardClick(e, 'right'));
+
+    // ==========================================
+    // 4. 사용자 이미지 업로드 & 커스텀 스테이지 추가
+    // ==========================================
+    let customOrigDataUrl = null;
+    let customDiffDataUrl = null;
+    let customPoints = [];
+
+    function openCustomModal() {
+      isPlaying = false;
+      clearInterval(timerInterval);
+      document.getElementById('custom-modal').classList.remove('hidden');
+    }
+
+    function closeCustomModal() {
+      document.getElementById('custom-modal').classList.add('hidden');
+      if (document.getElementById('game-modal').classList.contains('hidden')) {
+        isPlaying = true;
+      }
+    }
+
+    document.getElementById('upload-orig').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => { customOrigDataUrl = ev.target.result; };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('upload-diff').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        customDiffDataUrl = ev.target.result;
+        const previewImg = document.getElementById('custom-preview-img');
+        previewImg.src = customDiffDataUrl;
+        previewImg.classList.remove('hidden');
+        document.getElementById('custom-placeholder').classList.add('hidden');
+        clearCustomPoints();
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('custom-preview-box').addEventListener('click', function(e) {
+      if (!customDiffDataUrl || customPoints.length >= 5) return;
+      const rect = this.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * 100;
+      const y = ((e.clientY - rect.top) / rect.height) * 100;
+
+      customPoints.push({ x, y, r: 6.5, found: false });
+      renderCustomMarkers();
+    });
+
+    function clearCustomPoints() {
+      customPoints = [];
+      renderCustomMarkers();
+    }
+
+    function renderCustomMarkers() {
+      document.getElementById('custom-point-count').textContent = customPoints.length;
+      const container = document.getElementById('custom-markers');
+      container.innerHTML = '';
+      customPoints.forEach((pt, idx) => {
+        const dot = document.createElement('div');
+        dot.className = 'absolute w-7 h-7 -ml-3.5 -mt-3.5 rounded-full bg-amber-400 text-slate-950 font-bold text-xs flex items-center justify-center border-2 border-white shadow';
+        dot.style.left = `${pt.x}%`;
+        dot.style.top = `${pt.y}%`;
+        dot.textContent = idx + 1;
+        container.appendChild(dot);
+      });
+    }
+
+    function saveCustomStage() {
+      const errBox = document.getElementById('custom-error');
+      if (!customOrigDataUrl || !customDiffDataUrl) {
+        errBox.textContent = '원본 이미지와 틀린 그림 이미지를 모두 업로드해주세요!';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      if (customPoints.length !== 5) {
+        errBox.textContent = `미리보기 이미지 위에서 틀린 부분 5곳을 클릭해 지정해주세요! (현재 ${customPoints.length}개)`;
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      errBox.classList.add('hidden');
+      const titleInput = document.getElementById('custom-title').value.trim() || '커스텀 스테이지';
+      const timeInput = Math.max(15, Math.min(180, parseInt(document.getElementById('custom-time').value, 10) || 40));
+
+      stages.push({
+        title: `커스텀: ${titleInput}`,
+        timeLimit: timeInput,
+        type: 'image',
+        origSrc: customOrigDataUrl,
+        diffSrc: customDiffDataUrl,
+        differences: customPoints.map(p => ({ ...p, found: false }))
+      });
+
+      currentStageIdx = stages.length - 1;
+      document.getElementById('custom-modal').classList.add('hidden');
+      startStage();
+    }
+
+    // 초기 화면 미리보기 렌더링
+    loadStageAssets(stages[0]);
+    renderDotIndicators();
+  </script>
+</body>
+</html>

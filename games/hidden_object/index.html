@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>숨은 그림 찾기 - 타임 챌린지</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow-x: hidden;
+        }
+        .title-font {
+            font-family: 'Jua', sans-serif;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            cursor: crosshair;
+            touch-action: manipulation;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 1; }
+            100% { transform: scale(1.6); opacity: 0; }
+        }
+        .shake {
+            animation: shake 0.35s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-2px, 0, 0); }
+            20%, 80% { transform: translate3d(4px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
+            40%, 60% { transform: translate3d(6px, 0, 0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-2 sm:p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950">
+
+    <!-- 메인 게임 컨테이너 -->
+    <div id="game-wrapper" class="w-full max-w-5xl bg-slate-800/90 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-700/80 overflow-hidden flex flex-col">
+        
+        <!-- 상단 헤더 & 스테이지 선택 -->
+        <header class="bg-slate-900/90 px-4 py-3 border-b border-slate-700 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <span class="text-2xl">🔍</span>
+                <h1 class="title-font text-xl sm:text-2xl text-amber-400 tracking-wide">숨은 그림 찾기</h1>
+            </div>
+
+            <!-- 스테이지 탭 -->
+            <div class="flex items-center gap-1.5 sm:gap-2 bg-slate-800 p-1 rounded-xl border border-slate-700">
+                <button onclick="selectStage(0)" id="tab-0" class="stage-tab px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-amber-500 text-slate-950 shadow">
+                    1. 어지러운 거실
+                </button>
+                <button onclick="selectStage(1)" id="tab-1" class="stage-tab px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-300 hover:text-white">
+                    2. 숲속 캠핑장
+                </button>
+                <button onclick="selectStage(2)" id="tab-2" class="stage-tab px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-300 hover:text-white">
+                    3. 우주 정거장
+                </button>
+            </div>
+
+            <!-- 점수 및 사운드 -->
+            <div class="flex items-center gap-3">
+                <div class="text-right">
+                    <div class="text-[10px] text-slate-400 uppercase font-bold">총 점수</div>
+                    <div id="total-score" class="text-base sm:text-lg font-black text-emerald-400 leading-none">0</div>
+                </div>
+                <button id="sound-toggle" onclick="toggleSound()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-lg transition" title="효과음 켜기/끄기">
+                    🔊
+                </button>
+            </div>
+        </header>
+
+        <!-- 타이머 및 상태 표시줄 -->
+        <div class="bg-slate-800/80 px-4 py-2.5 border-b border-slate-700/80 flex flex-wrap items-center justify-between gap-3">
+            <!-- 타이머 바 -->
+            <div class="flex-1 min-w-[200px] flex items-center gap-3">
+                <div class="flex items-center gap-1.5 min-w-[85px]">
+                    <span class="text-lg">⏱️</span>
+                    <span id="timer-text" class="font-black text-lg sm:text-xl tabular-nums text-white">60.0초</span>
+                </div>
+                <div class="flex-1 h-3.5 bg-slate-950 rounded-full overflow-hidden border border-slate-700 p-0.5">
+                    <div id="timer-bar" class="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 rounded-full transition-all duration-100" style="width: 100%;"></div>
+                </div>
+            </div>
+
+            <!-- 진행도 및 힌트 버튼 -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm font-bold">
+                    찾은 개수: <span id="found-count" class="text-amber-400 text-base">0</span> / <span id="total-count">8</span>
+                </div>
+
+                <button id="hint-btn" onclick="useHint()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 disabled:opacity-40 disabled:pointer-events-none text-white font-bold text-xs sm:text-sm shadow-lg shadow-indigo-950/50 transition">
+                    <span>💡 힌트</span>
+                    <span id="hint-count" class="bg-indigo-900 px-1.5 py-0.5 rounded-md text-xs">2</span>
+                </button>
+
+                <button onclick="restartStage()" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 active:scale-95 text-slate-200 font-bold text-xs sm:text-sm transition" title="현재 스테이지 다시 시작">
+                    🔄 재시작
+                </button>
+            </div>
+        </div>
+
+        <!-- 메인 게임 캔버스 영역 -->
+        <div class="relative w-full bg-slate-950 flex items-center justify-center overflow-hidden">
+            <canvas id="game-canvas" width="960" height="560"></canvas>
+
+            <!-- 시작 전 대기 오버레이 -->
+            <div id="start-overlay" class="absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-20">
+                <div class="text-5xl mb-3">🕵️‍♂️</div>
+                <h2 id="overlay-stage-title" class="title-font text-3xl sm:text-4xl text-amber-400 mb-2">스테이지 1: 어지러운 거실</h2>
+                <p class="text-slate-300 text-sm sm:text-base max-w-md mb-6 leading-relaxed">
+                    제한 시간 <span class="text-amber-300 font-bold">60초</span> 안에 그림 속에 숨겨진 <span class="text-emerald-400 font-bold">8개의 물건</span>을 모두 찾으세요!<br>
+                    <span class="text-rose-400 font-semibold">⚠️ 엉뚱한 곳을 클릭하면 시간이 5초 차감됩니다.</span>
+                </p>
+                <button onclick="startGame()" class="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-lg sm:text-xl shadow-xl shadow-orange-950/50 transform hover:scale-105 active:scale-95 transition">
+                    ▶ 게임 시작하기
+                </button>
+            </div>
+
+            <!-- 결과 모달 (클리어 / 타임오버) -->
+            <div id="result-overlay" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center z-30">
+                <div id="result-emoji" class="text-6xl mb-3">🎉</div>
+                <h2 id="result-title" class="title-font text-3xl sm:text-4xl text-emerald-400 mb-2">스테이지 클리어!</h2>
+                <p id="result-desc" class="text-slate-300 text-sm sm:text-base mb-5">모든 숨은 그림을 시간 내에 찾아냈습니다!</p>
+                
+                <div class="bg-slate-900/90 border border-slate-700 rounded-2xl p-4 mb-6 w-full max-w-xs grid grid-cols-2 gap-3 text-sm">
+                    <div class="text-slate-400 text-left">남은 시간</div>
+                    <div id="result-time" class="text-right font-bold text-amber-400">0.0초</div>
+                    <div class="text-slate-400 text-left">찾은 개수</div>
+                    <div id="result-found" class="text-right font-bold text-white">8 / 8</div>
+                    <div class="text-slate-400 text-left border-t border-slate-800 pt-2">획득 점수</div>
+                    <div id="result-score" class="text-right font-black text-emerald-400 text-base border-t border-slate-800 pt-2">+0점</div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button onclick="restartStage()" class="px-5 py-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm sm:text-base transition">
+                        🔄 다시 도전
+                    </button>
+                    <button id="next-stage-btn" onclick="nextStage()" class="px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-sm sm:text-base shadow-lg transition">
+                        다음 스테이지 ➔
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 하단 찾을 아이템 목록 -->
+        <div class="bg-slate-900/95 p-3 sm:p-4 border-t border-slate-700">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">찾아야 할 물건 목록</span>
+                <span class="text-xs text-rose-400 font-medium">오답 클릭 시 -5초 페널티</span>
+            </div>
+            <div id="target-list" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
+                <!-- 자바스크립트로 아이템 카드 동적 생성 -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Web Audio API 기반 효과음 생성기 (외부 사운드 파일 불필요)
+         */
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-toggle').textContent = soundEnabled ? '🔊' : '🔇';
+        }
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            initAudio();
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            if (type === 'found') {
+                // 경쾌한 2단 상승 차임벨
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(587.33, now); // D5
+                osc.frequency.setValueAtTime(880, now + 0.09); // A5
+                gain.gain.setValueAtTime(0.25, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                osc.start(now);
+                osc.stop(now + 0.35);
+            } else if (type === 'wrong') {
+                // 낮은 부저음
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.linearRampToValueAtTime(110, now + 0.22);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            } else if (type === 'hint') {
+                // 반짝이는 힌트음
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(700, now);
+                osc.frequency.linearRampToValueAtTime(1200, now + 0.25);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            } else if (type === 'win') {
+                // 클리어 팡파레
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, idx) => {
+                    const o = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    o.type = 'triangle';
+                    o.connect(g);
+                    g.connect(audioCtx.destination);
+                    o.frequency.setValueAtTime(freq, now + idx * 0.1);
+                    g.gain.setValueAtTime(0.22, now + idx * 0.1);
+                    g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.1 + 0.4);
+                    o.start(now + idx * 0.1);
+                    o.stop(now + idx * 0.1 + 0.4);
+                });
+            } else if (type === 'lose') {
+                // 타임오버 하강음
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(300, now);
+                osc.frequency.linearRampToValueAtTime(120, now + 0.5);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.55);
+                osc.start(now);
+                osc.stop(now + 0.55);
+            }
+        }
+
+        /**
+         * 게임 상태 및 스테이지 데이터 정의
+         * 각 스테이지는 배경과 위장된 8개의 숨은 오브젝트를 포함
+         */
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+
+        let currentStageIdx = 0;
+        let isPlaying = false;
+        let timeLeft = 60.0;
+        const STAGE_TIME = 60.0;
+        let hintsLeft = 2;
+        let totalScore = 0;
+        let lastTimestamp = 0;
+        let feedbackEffects = []; // 클릭 피드백(동그라미, X, -5초 텍스트, 힌트 링)
+
+        const STAGES = [
+            {
+                id: 0,
+                title: "스테이지 1: 어지러운 거실",
+                bgDraw: drawLivingRoomBackground,
+                items: [
+                    { id: 'cat', name: '숨은 고양이', icon: '🐱', x: 162, y: 405, r: 28, found: false, draw: drawCamoCat },
+                    { id: 'key', name: '황금 열쇠', icon: '🔑', x: 472, y: 446, r: 24, found: false, draw: drawCamoKey },
+                    { id: 'paperplane', name: '종이비행기', icon: '✈️', x: 745, y: 128, r: 28, found: false, draw: drawCamoPlane },
+                    { id: 'glasses', name: '동그란 안경', icon: '👓', x: 318, y: 318, r: 26, found: false, draw: drawCamoGlasses },
+                    { id: 'apple', name: '초록 사과', icon: '🍏', x: 842, y: 332, r: 25, found: false, draw: drawCamoApple },
+                    { id: 'sock', name: '줄무늬 양말', icon: '🧦', x: 595, y: 492, r: 26, found: false, draw: drawCamoSock },
+                    { id: 'rubberduck', name: '고무 오리', icon: '🐤', x: 88, y: 215, r: 24, found: false, draw: drawCamoDuck },
+                    { id: 'watch', name: '손목시계', icon: '⌚', x: 668, y: 365, r: 24, found: false, draw: drawCamoWatch }
+                ]
+            },
+            {
+                id: 1,
+                title: "스테이지 2: 숲속 캠핑장",
+                bgDraw: drawForestBackground,
+                items: [
+                    { id: 'owl', name: '부엉이', icon: '🦉', x: 145, y: 155, r: 28, found: false, draw: drawCamoOwl },
+                    { id: 'mushroom', name: '빨간 버섯', icon: '🍄', x: 382, y: 458, r: 24, found: false, draw: drawCamoMushroom },
+                    { id: 'compass', name: '나침반', icon: '🧭', x: 545, y: 492, r: 25, found: false, draw: drawCamoCompass },
+                    { id: 'squirrel', name: '다람쥐', icon: '🐿️', x: 825, y: 275, r: 27, found: false, draw: drawCamoSquirrel },
+                    { id: 'mug', name: '캠핑 머그컵', icon: '☕', x: 675, y: 412, r: 24, found: false, draw: drawCamoMug },
+                    { id: 'frog', name: '청개구리', icon: '🐸', x: 255, y: 498, r: 25, found: false, draw: drawCamoFrog },
+                    { id: 'acorn', name: '황금 도토리', icon: '🌰', x: 755, y: 485, r: 23, found: false, draw: drawCamoAcorn },
+                    { id: 'butterfly', name: '파란 나비', icon: '🦋', x: 465, y: 185, r: 26, found: false, draw: drawCamoButterfly }
+                ]
+            },
+            {
+                id: 2,
+                title: "스테이지 3: 우주 정거장",
+                bgDraw: drawSpaceBackground,
+                items: [
+                    { id: 'alien', name: '꼬마 외계인', icon: '👾', x: 175, y: 165, r: 28, found: false, draw: drawCamoAlien },
+                    { id: 'star', name: '별똥별 조각', icon: '⭐', x: 525, y: 125, r: 25, found: false, draw: drawCamoStar },
+                    { id: 'wrench', name: '스패너 공구', icon: '🔧', x: 342, y: 448, r: 26, found: false, draw: drawCamoWrench },
+                    { id: 'ufo', name: '미니 UFO', icon: '🛸', x: 810, y: 145, r: 28, found: false, draw: drawCamoUFO },
+                    { id: 'battery', name: '에너지 전지', icon: '🔋', x: 735, y: 465, r: 24, found: false, draw: drawCamoBattery },
+                    { id: 'rocket', name: '모형 로켓', icon: '🚀', x: 112, y: 415, r: 27, found: false, draw: drawCamoRocket },
+                    { id: 'donut', name: '우주 도넛', icon: '🍩', x: 585, y: 378, r: 24, found: false, draw: drawCamoDonut },
+                    { id: 'robot', name: '미니 드론', icon: '🤖', x: 865, y: 345, r: 26, found: false, draw: drawCamoDrone }
+                ]
+            }
+        ];
+
+        /**
+         * UI 초기화 및 스테이지 전환
+         */
+        function selectStage(idx) {
+            currentStageIdx = idx;
+            isPlaying = false;
+            
+            // 탭 스타일 갱신
+            document.querySelectorAll('.stage-tab').forEach((btn, i) => {
+                if (i === idx) {
+                    btn.className = 'stage-tab px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-amber-500 text-slate-950 shadow';
+                } else {
+                    btn.className = 'stage-tab px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-300 hover:text-white';
+                }
+            });
+
+            resetStageState();
+            document.getElementById('overlay-stage-title').textContent = STAGES[idx].title;
+            document.getElementById('start-overlay').classList.remove('hidden');
+            document.getElementById('result-overlay').classList.add('hidden');
+            renderScene();
+        }
+
+        function resetStageState() {
+            const stage = STAGES[currentStageIdx];
+            stage.items.forEach(item => item.found = false);
+            timeLeft = STAGE_TIME;
+            hintsLeft = 2;
+            feedbackEffects = [];
+            updateHUD();
+            renderTargetList();
+        }
+
+        function startGame() {
+            initAudio();
+            document.getElementById('start-overlay').classList.add('hidden');
+            document.getElementById('result-overlay').classList.add('hidden');
+            isPlaying = true;
+            lastTimestamp = performance.now();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function restartStage() {
+            resetStageState();
+            startGame();
+        }
+
+        function nextStage() {
+            const nextIdx = (currentStageIdx + 1) % STAGES.length;
+            selectStage(nextIdx);
+            startGame();
+        }
+
+        function updateHUD() {
+            const stage = STAGES[currentStageIdx];
+            const foundCount = stage.items.filter(i => i.found).length;
+            document.getElementById('found-count').textContent = foundCount;
+            document.getElementById('total-count').textContent = stage.items.length;
+            document.getElementById('hint-count').textContent = hintsLeft;
+            document.getElementById('hint-btn').disabled = hintsLeft <= 0 || !isPlaying;
+            document.getElementById('total-score').textContent = totalScore.toLocaleString();
+
+            const clampedTime = Math.max(0, timeLeft);
+            const timerText = document.getElementById('timer-text');
+            const timerBar = document.getElementById('timer-bar');
+            timerText.textContent = clampedTime.toFixed(1) + '초';
+            timerBar.style.width = `${(clampedTime / STAGE_TIME) * 100}%`;
+
+            if (clampedTime <= 10) {
+                timerText.classList.add('text-rose-400');
+                timerText.classList.remove('text-white');
+            } else {
+                timerText.classList.remove('text-rose-400');
+                timerText.classList.add('text-white');
+            }
+        }
+
+        function renderTargetList() {
+            const listEl = document.getElementById('target-list');
+            const stage = STAGES[currentStageIdx];
+            listEl.innerHTML = '';
+
+            stage.items.forEach(item => {
+                const card = document.createElement('div');
+                card.className = `flex items-center gap-2 px-2.5 py-2 rounded-xl border text-xs sm:text-sm font-bold transition-all ${
+                    item.found 
+                    ? 'bg-emerald-950/60 border-emerald-500/50 text-emerald-400 line-through opacity-65' 
+                    : 'bg-slate-800 border-slate-700 text-slate-200 shadow-sm'
+                }`;
+                card.innerHTML = `
+                    <span class="text-base sm:text-lg">${item.found ? '✅' : item.icon}</span>
+                    <span class="truncate">${item.name}</span>
+                `;
+                listEl.appendChild(card);
+            });
+        }
+
+        /**
+         * 힌트 사용: 아직 찾지 못한 아이템 중 하나에 시각적 레이더 펄스 표시
+         */
+        function useHint() {
+            if (!isPlaying || hintsLeft <= 0) return;
+            const stage = STAGES[currentStageIdx];
+            const remaining = stage.items.filter(i => !i.found);
+            if (remaining.length === 0) return;
+
+            hintsLeft--;
+            playSound('hint');
+            const target = remaining[Math.floor(Math.random() * remaining.length)];
+            
+            feedbackEffects.push({
+                type: 'hint',
+                x: target.x,
+                y: target.y,
+                alpha: 1.0,
+                duration: 2.5,
+                elapsed: 0
+            });
+            updateHUD();
+        }
+
+        /**
+         * 캔버스 클릭/터치 좌표 판정
+         */
+        canvas.addEventListener('pointerdown', (e) => {
+            if (!isPlaying) return;
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const clickX = (e.clientX - rect.left) * scaleX;
+            const clickY = (e.clientY - rect.top) * scaleY;
+
+            const stage = STAGES[currentStageIdx];
+            let hitItem = null;
+
+            // 클릭 지점과 가장 가까운 미발견 아이템 탐색
+            for (const item of stage.items) {
+                if (item.found) continue;
+                const dist = Math.hypot(clickX - item.x, clickY - item.y);
+                if (dist <= item.r + 8) { // 터치 편의를 위한 약간의 여유 반경
+                    hitItem = item;
+                    break;
+                }
+            }
+
+            if (hitItem) {
+                // 정답 처리
+                hitItem.found = true;
+                playSound('found');
+                feedbackEffects.push({
+                    type: 'found',
+                    x: hitItem.x,
+                    y: hitItem.y,
+                    text: hitItem.name,
+                    alpha: 1.0,
+                    duration: 1.2,
+                    elapsed: 0
+                });
+                renderTargetList();
+                updateHUD();
+
+                // 모든 아이템 발견 확인
+                if (stage.items.every(i => i.found)) {
+                    endGame(true);
+                }
+            } else {
+                // 오답 페널티 (-5초)
+                timeLeft = Math.max(0, timeLeft - 5.0);
+                playSound('wrong');
+                feedbackEffects.push({
+                    type: 'wrong',
+                    x: clickX,
+                    y: clickY,
+                    alpha: 1.0,
+                    duration: 0.9,
+                    elapsed: 0
+                });
+
+                // 화면 흔들림 피드백
+                const wrapper = document.getElementById('game-wrapper');
+                wrapper.classList.remove('shake');
+                void wrapper.offsetWidth;
+                wrapper.classList.add('shake');
+
+                updateHUD();
+                if (timeLeft <= 0) {
+                    endGame(false);
+                }
+            }
+        });
+
+        /**
+         * 메인 게임 루프
+         */
+        function gameLoop(timestamp) {
+            if (!isPlaying) return;
+            const dt = (timestamp - lastTimestamp) / 1000;
+            lastTimestamp = timestamp;
+
+            timeLeft -= dt;
+            if (timeLeft <= 0) {
+                timeLeft = 0;
+                updateHUD();
+                renderScene();
+                endGame(false);
+                return;
+            }
+
+            // 이펙트 업데이트
+            feedbackEffects.forEach(ef => {
+                ef.elapsed += dt;
+                ef.alpha = Math.max(0, 1 - ef.elapsed / ef.duration);
+            });
+            feedbackEffects = feedbackEffects.filter(ef => ef.elapsed < ef.duration);
+
+            updateHUD();
+            renderScene();
+            requestAnimationFrame(gameLoop);
+        }
+
+        /**
+         * 게임 종료 처리 (클리어 또는 타임오버)
+         */
+        function endGame(isWin) {
+            isPlaying = false;
+            const stage = STAGES[currentStageIdx];
+            const foundCount = stage.items.filter(i => i.found).length;
+            const earnedScore = isWin ? Math.round(timeLeft * 100) + foundCount * 200 : foundCount * 100;
+            totalScore += earnedScore;
+            updateHUD();
+
+            const overlay = document.getElementById('result-overlay');
+            const emoji = document.getElementById('result-emoji');
+            const title = document.getElementById('result-title');
+            const desc = document.getElementById('result-desc');
+
+            if (isWin) {
+                playSound('win');
+                emoji.textContent = '🏆';
+                title.textContent = '스테이지 클리어!';
+                title.className = 'title-font text-3xl sm:text-4xl text-emerald-400 mb-2';
+                desc.textContent = `${stage.title}의 모든 숨은 물건을 찾아냈습니다!`;
+            } else {
+                playSound('lose');
+                emoji.textContent = '⏰';
+                title.textContent = '시간 초과!';
+                title.className = 'title-font text-3xl sm:text-4xl text-rose-400 mb-2';
+                desc.textContent = '아쉽네요! 제한 시간이 모두 지났습니다.';
+            }
+
+            document.getElementById('result-time').textContent = timeLeft.toFixed(1) + '초';
+            document.getElementById('result-found').textContent = `${foundCount} / ${stage.items.length}`;
+            document.getElementById('result-score').textContent = `+${earnedScore.toLocaleString()}점`;
+
+            overlay.classList.remove('hidden');
+        }
+
+        /**
+         * 전체 씬 렌더링
+         */
+        function renderScene() {
+            const stage = STAGES[currentStageIdx];
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. 스테이지 배경 그리기
+            stage.bgDraw(ctx);
+
+            // 2. 숨은 오브젝트 그리기
+            stage.items.forEach(item => {
+                ctx.save();
+                item.draw(ctx, item.x, item.y);
+                ctx.restore();
+
+                // 이미 찾은 아이템은 초록색 원으로 표시
+                if (item.found) {
+                    ctx.save();
+                    ctx.strokeStyle = '#10b981';
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.arc(item.x, item.y, item.r + 4, 0, Math.PI * 2);
+                    ctx.stroke();
+
+                    ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+                    ctx.fill();
+                    ctx.restore();
+                }
+            });
+
+            // 3. 클릭 피드백 및 힌트 이펙트 그리기
+            feedbackEffects.forEach(ef => {
+                ctx.save();
+                ctx.globalAlpha = ef.alpha;
+                if (ef.type === 'found') {
+                    ctx.strokeStyle = '#34d399';
+                    ctx.lineWidth = 5;
+                    ctx.beginPath();
+                    ctx.arc(ef.x, ef.y, 26 + ef.elapsed * 25, 0, Math.PI * 2);
+                    ctx.stroke();
+
+                    ctx.font = 'bold 18px "Noto Sans KR"';
+                    ctx.fillStyle = '#a7f3d0';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(`+ ${ef.text}!`, ef.x, ef.y - 34 - ef.elapsed * 20);
+                } else if (ef.type === 'wrong') {
+                    ctx.strokeStyle = '#f43f5e';
+                    ctx.lineWidth = 5;
+                    ctx.lineCap = 'round';
+                    const s = 14;
+                    ctx.beginPath();
+                    ctx.moveTo(ef.x - s, ef.y - s);
+                    ctx.lineTo(ef.x + s, ef.y + s);
+                    ctx.moveTo(ef.x + s, ef.y - s);
+                    ctx.lineTo(ef.x - s, ef.y + s);
+                    ctx.stroke();
+
+                    ctx.font = '900 18px "Noto Sans KR"';
+                    ctx.fillStyle = '#fda4af';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('-5.0초', ef.x, ef.y - 22 - ef.elapsed * 25);
+                } else if (ef.type === 'hint') {
+                    const pulse = Math.sin(ef.elapsed * 10) * 8;
+                    ctx.strokeStyle = '#fbbf24';
+                    ctx.lineWidth = 5;
+                    ctx.setLineDash([8, 6]);
+                    ctx.beginPath();
+                    ctx.arc(ef.x, ef.y, 38 + pulse, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            });
+        }
+
+        /* =========================================================================
+         * 스테이지 1: 어지러운 거실 배경 & 위장 오브젝트
+         * ========================================================================= */
+        function drawLivingRoomBackground(ctx) {
+            // 벽지 (따뜻한 베이지 톤 + 세로 스트라이프 패턴)
+            ctx.fillStyle = '#f3e5ab';
+            ctx.fillRect(0, 0, 960, 400);
+            ctx.fillStyle = 'rgba(217, 185, 115, 0.25)';
+            for (let x = 0; x < 960; x += 32) {
+                ctx.fillRect(x, 0, 14, 400);
+            }
+
+            // 마룻바닥
+            ctx.fillStyle = '#8b5a2b';
+            ctx.fillRect(0, 400, 960, 160);
+            ctx.strokeStyle = '#653e1b';
+            ctx.lineWidth = 2;
+            for (let y = 400; y < 560; y += 26) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(960, y);
+                ctx.stroke();
+            }
+
+            // 원형 러그 (바닥 중앙)
+            ctx.fillStyle = '#c0392b';
+            ctx.beginPath();
+            ctx.ellipse(480, 485, 290, 58, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#f1c40f';
+            ctx.lineWidth = 5;
+            ctx.stroke();
+
+            // 창문 (오른쪽 상단)
+            ctx.fillStyle = '#74b9ff';
+            ctx.fillRect(670, 55, 190, 165);
+            // 창밖 구름
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(730, 115, 22, 0, Math.PI * 2);
+            ctx.arc(755, 110, 26, 0, Math.PI * 2);
+            ctx.arc(780, 118, 20, 0, Math.PI * 2);
+            ctx.fill();
+            // 창틀
+            ctx.strokeStyle = '#5d4037';
+            ctx.lineWidth = 8;
+            ctx.strokeRect(670, 55, 190, 165);
+            ctx.beginPath();
+            ctx.moveTo(765, 55); ctx.lineTo(765, 220);
+            ctx.moveTo(670, 137); ctx.lineTo(860, 137);
+            ctx.stroke();
+
+            // 책장 (왼쪽)
+            ctx.fillStyle = '#6d4c41';
+            ctx.fillRect(40, 95, 155, 315);
+            ctx.fillStyle = '#4e342e';
+            for (let y = 160; y <= 350; y += 65) {
+                ctx.fillRect(48, y, 139, 10);
+            }
+            // 책장 속 알록달록 책들
+            const bookColors = ['#e74c3c', '#3498db', '#2ecc71', '#f39c12', '#9b59b6', '#e67e22'];
+            for (let row = 0; row < 4; row++) {
+                let bx = 55;
+                for (let b = 0; b < 7; b++) {
+                    const bw = 14 + (b % 3) * 3;
+                    const bh = 42 + ((row + b) % 3) * 5;
+                    ctx.fillStyle = bookColors[(row + b) % bookColors.length];
+                    ctx.fillRect(bx, 160 + row * 65 - bh, bw, bh);
+                    bx += bw + 2;
+                }
+            }
+
+            // 큰 소파 (중앙)
+            ctx.fillStyle = '#2980b9';
+            ctx.beginPath();
+            ctx.roundRect(245, 255, 390, 155, 22);
+            ctx.fill();
+            // 소파 쿠션들
+            ctx.fillStyle = '#3498db';
+            ctx.beginPath();
+            ctx.roundRect(265, 325, 170, 55, 12);
+            ctx.roundRect(445, 325, 170, 55, 12);
+            ctx.fill();
+            // 소파 팔걸이
+            ctx.fillStyle = '#1f618d';
+            ctx.beginPath();
+            ctx.roundRect(230, 295, 38, 115, 14);
+            ctx.roundRect(612, 295, 38, 115, 14);
+            ctx.fill();
+
+            // 소파 위 장식 쿠션 (안경 위장용)
+            ctx.fillStyle = '#f1c40f';
+            ctx.beginPath();
+            ctx.roundRect(290, 275, 62, 58, 14);
+            ctx.fill();
+            ctx.fillStyle = '#e74c3c';
+            ctx.beginPath();
+            ctx.roundRect(530, 275, 62, 58, 14);
+            ctx.fill();
+
+            // 화분 (오른쪽 화분 - 초록 사과 위장용)
+            ctx.fillStyle = '#d35400';
+            ctx.beginPath();
+            ctx.moveTo(815, 420); ctx.lineTo(875, 420);
+            ctx.lineTo(865, 365); ctx.lineTo(825, 365);
+            ctx.closePath();
+            ctx.fill();
+            // 풍성한 초록 잎사귀들
+            ctx.fillStyle = '#27ae60';
+            const leafCoords = [[845, 325, 32], [818, 340, 24], [872, 338, 25], [835, 300, 22], [860, 305, 22]];
+            leafCoords.forEach(([lx, ly, lr]) => {
+                ctx.beginPath();
+                ctx.arc(lx, ly, lr, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // 커피 테이블 (소파 앞)
+            ctx.fillStyle = '#a0522d';
+            ctx.fillRect(340, 425, 220, 18);
+            ctx.fillRect(360, 443, 14, 48);
+            ctx.fillRect(526, 443, 14, 48);
+            // 테이블 위 잡지 & 리모컨
+            ctx.fillStyle = '#ecf0f1';
+            ctx.fillRect(375, 418, 55, 8);
+            ctx.fillStyle = '#2c3e50';
+            ctx.fillRect(495, 419, 32, 7);
+
+            // 액자 (벽 중앙)
+            ctx.fillStyle = '#5d4037';
+            ctx.fillRect(385, 75, 130, 105);
+            ctx.fillStyle = '#81ecec';
+            ctx.fillRect(397, 87, 106, 81);
+            ctx.fillStyle = '#fdcb6e';
+            ctx.beginPath(); ctx.arc(430, 115, 14, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#00b894';
+            ctx.beginPath(); ctx.moveTo(397, 168); ctx.lineTo(450, 125); ctx.lineTo(503, 168); ctx.fill();
+        }
+
+        // 스테이지 1 숨은 물건 그리기 (색상/배치 위장)
+        function drawCamoCat(ctx, x, y) { // 책장 옆 어두운 그림자 속 갈색 고양이
+            ctx.fillStyle = '#5d4037';
+            ctx.beginPath(); ctx.arc(x, y, 16, 0, Math.PI * 2); ctx.fill();
+            // 귀
+            ctx.beginPath(); ctx.moveTo(x - 14, y - 8); ctx.lineTo(x - 10, y - 24); ctx.lineTo(x - 2, y - 13); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(x + 14, y - 8); ctx.lineTo(x + 10, y - 24); ctx.lineTo(x + 2, y - 13); ctx.fill();
+            // 눈
+            ctx.fillStyle = '#f1c40f';
+            ctx.beginPath(); ctx.arc(x - 6, y - 2, 3, 0, Math.PI * 2); ctx.arc(x + 6, y - 2, 3, 0, Math.PI * 2); ctx.fill();
+        }
+        function drawCamoKey(ctx, x, y) { // 러그의 노란 테두리 색과 비슷한 황금 열쇠
+            ctx.strokeStyle = '#f39c12';
+            ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.arc(x - 8, y, 7, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(x - 1, y); ctx.lineTo(x + 16, y); ctx.moveTo(x + 10, y); ctx.lineTo(x + 10, y + 6); ctx.moveTo(x + 15, y); ctx.lineTo(x + 15, y + 6); ctx.stroke();
+        }
+        function drawCamoPlane(ctx, x, y) { // 창문 구름 속에 숨은 하얀 종이비행기
+            ctx.fillStyle = '#dfe6e9';
+            ctx.strokeStyle = '#b2bec3';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(x - 18, y + 4); ctx.lineTo(x + 18, y - 6); ctx.lineTo(x - 4, y + 12); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+        }
+        function drawCamoGlasses(ctx, x, y) { // 노란 쿠션 위의 얇은 안경
+            ctx.strokeStyle = '#7f8c8d';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.arc(x - 10, y, 7, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(x + 10, y, 7, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(x - 3, y); ctx.lineTo(x + 3, y); ctx.stroke();
+        }
+        function drawCamoApple(ctx, x, y) { // 초록 화분 잎사귀 속 연두색 사과
+            ctx.fillStyle = '#2ecc71';
+            ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#1e8449'; ctx.lineWidth = 1.5; ctx.stroke();
+            ctx.strokeStyle = '#5d4037'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(x, y - 10); ctx.lineTo(x + 3, y - 16); ctx.stroke();
+        }
+        function drawCamoSock(ctx, x, y) { // 빨간 러그 위 주황/빨강 줄무늬 양말
+            ctx.fillStyle = '#e67e22';
+            ctx.beginPath();
+            ctx.roundRect(x - 6, y - 14, 12, 22, 5);
+            ctx.roundRect(x - 6, y + 2, 20, 11, 5);
+            ctx.fill();
+        }
+        function drawCamoDuck(ctx, x, y) { // 책장 노란 책 옆 미니 고무오리
+            ctx.fillStyle = '#f1c40f';
+            ctx.beginPath(); ctx.ellipse(x, y + 4, 11, 8, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(x + 5, y - 5, 6, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#e67e22';
+            ctx.beginPath(); ctx.moveTo(x + 10, y - 5); ctx.lineTo(x + 16, y - 3); ctx.lineTo(x + 10, y - 1); ctx.fill();
+        }
+        function drawCamoWatch(ctx, x, y) { // 소파 팔걸이 옆 갈색/검정 손목시계
+            ctx.fillStyle = '#34495e';
+            ctx.fillRect(x - 4, y - 16, 8, 32);
+            ctx.fillStyle = '#ecf0f1';
+            ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#2c3e50'; ctx.lineWidth = 2; ctx.stroke();
+        }
+
+        /* =========================================================================
+         * 스테이지 2: 숲속 캠핑장 배경 & 위장 오브젝트
+         * ========================================================================= */
+        function drawForestBackground(ctx) {
+            // 하늘
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, 340);
+            skyGrad.addColorStop(0, '#1e3799');
+            skyGrad.addColorStop(1, '#4a69bd');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, 960, 340);
+
+            // 달과 별
+            ctx.fillStyle = '#f6e58d';
+            ctx.beginPath(); ctx.arc(820, 80, 32, 0, Math.PI * 2); ctx.fill();
+
+            // 원경 산맥
+            ctx.fillStyle = '#2c3e50';
+            ctx.beginPath();
+            ctx.moveTo(0, 340); ctx.lineTo(180, 160); ctx.lineTo(380, 340);
+            ctx.lineTo(560, 140); ctx.lineTo(780, 340); ctx.lineTo(960, 190); ctx.lineTo(960, 340);
+            ctx.fill();
+
+            // 잔디밭
+            ctx.fillStyle = '#218c74';
+            ctx.fillRect(0, 330, 960, 230);
+
+            // 큰 나무들 (좌우)
+            const treePositions = [110, 240, 790, 900];
+            treePositions.forEach(tx => {
+                ctx.fillStyle = '#4e342e';
+                ctx.fillRect(tx - 18, 140, 36, 220);
+                ctx.fillStyle = '#1e8449';
+                ctx.beginPath();
+                ctx.arc(tx, 140, 68, 0, Math.PI * 2);
+                ctx.arc(tx - 35, 185, 50, 0, Math.PI * 2);
+                ctx.arc(tx + 35, 185, 50, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // 캠핑 텐트 (중앙 왼쪽)
+            ctx.fillStyle = '#e67e22';
+            ctx.beginPath();
+            ctx.moveTo(290, 410); ctx.lineTo(420, 250); ctx.lineTo(550, 410);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#d35400';
+            ctx.beginPath();
+            ctx.moveTo(420, 250); ctx.lineTo(550, 410); ctx.lineTo(485, 410);
+            ctx.closePath();
+            ctx.fill();
+            // 텐트 입구
+            ctx.fillStyle = '#2c3e50';
+            ctx.beginPath();
+            ctx.moveTo(395, 410); ctx.lineTo(420, 320); ctx.lineTo(445, 410);
+            ctx.fill();
+
+            // 모닥불 (중앙 오른쪽)
+            ctx.fillStyle = '#6d4c41';
+            ctx.fillRect(610, 435, 75, 12);
+            ctx.fillStyle = '#e74c3c';
+            ctx.beginPath();
+            ctx.moveTo(625, 435); ctx.quadraticCurveTo(645, 375, 650, 435);
+            ctx.quadraticCurveTo(665, 385, 675, 435);
+            ctx.fill();
+            ctx.fillStyle = '#f1c40f';
+            ctx.beginPath();
+            ctx.arc(648, 422, 12, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 덤불들
+            ctx.fillStyle = '#16a085';
+            for (let bx = 60; bx < 920; bx += 140) {
+                ctx.beginPath();
+                ctx.arc(bx, 485, 34, 0, Math.PI * 2);
+                ctx.arc(bx + 28, 490, 28, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function drawCamoOwl(ctx, x, y) { // 나무 나뭇잎 속 갈색 부엉이
+            ctx.fillStyle = '#795548';
+            ctx.beginPath(); ctx.ellipse(x, y, 14, 18, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ffeb3b';
+            ctx.beginPath(); ctx.arc(x - 5, y - 5, 4, 0, Math.PI * 2); ctx.arc(x + 5, y - 5, 4, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#000';
+            ctx.beginPath(); ctx.arc(x - 5, y - 5, 1.5, 0, Math.PI * 2); ctx.arc(x + 5, y - 5, 1.5, 0, Math.PI * 2); ctx.fill();
+        }
+        function drawCamoMushroom(ctx, x, y) { // 텐트 아래 풀숲 빨간 버섯
+            ctx.fillStyle = '#ecf0f1';
+            ctx.fillRect(x - 4, y, 8, 12);
+            ctx.fillStyle = '#c0392b';
+            ctx.beginPath(); ctx.arc(x, y, 13, Math.PI, 0); ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.beginPath(); ctx.arc(x - 5, y - 5, 2, 0, Math.PI * 2); ctx.arc(x + 4, y - 6, 2, 0, Math.PI * 2); ctx.fill();
+        }
+        function drawCamoCompass(ctx, x, y) { // 잔디 위 나침반
+            ctx.fillStyle = '#bdc3c7';
+            ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#e74c3c';
+            ctx.beginPath(); ctx.moveTo(x, y - 7); ctx.lineTo(x + 3, y); ctx.lineTo(x - 3, y); ctx.fill();
+        }
+        function drawCamoSquirrel(ctx, x, y) { // 나무 기둥 옆 다람쥐
+            ctx.fillStyle = '#a04000';
+            ctx.beginPath(); ctx.arc(x + 8, y - 2, 11, 0, Math.PI * 2); ctx.fill(); // 꼬리
+            ctx.beginPath(); ctx.ellipse(x - 2, y + 3, 9, 12, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(x - 4, y - 10, 7, 0, Math.PI * 2); ctx.fill();
+        }
+        function drawCamoMug(ctx, x, y) { // 모닥불 옆 빨간 법랑 머그컵
+            ctx.fillStyle = '#e74c3c';
+            ctx.fillRect(x - 9, y - 8, 16, 18);
+            ctx.strokeStyle = '#ecf0f1'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.arc(x + 8, y + 1, 5, -Math.PI/2, Math.PI/2); ctx.stroke();
+        }
+        function drawCamoFrog(ctx, x, y) { // 초록 덤불 위 청개구리
+            ctx.fillStyle = '#2ecc71';
+            ctx.beginPath(); ctx.ellipse(x, y + 2, 13, 9, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(x - 6, y - 7, 4, 0, Math.PI * 2); ctx.arc(x + 6, y - 7, 4, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#000';
+            ctx.beginPath(); ctx.arc(x - 6, y - 7, 1.5, 0, Math.PI * 2); ctx.arc(x + 6, y - 7, 1.5, 0, Math.PI * 2); ctx.fill();
+        }
+        function drawCamoAcorn(ctx, x, y) { // 덤불 아래 황금 도토리
+            ctx.fillStyle = '#d35400';
+            ctx.beginPath(); ctx.ellipse(x, y + 2, 8, 10, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#6e2c00';
+            ctx.beginPath(); ctx.arc(x, y - 4, 9, Math.PI, 0); ctx.fill();
+        }
+        function drawCamoButterfly(ctx, x, y) { // 밤하늘 산능선 위 파란 나비
+            ctx.fillStyle = '#3498db';
+            ctx.beginPath(); ctx.ellipse(x - 7, y - 3, 8, 5, -0.4, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(x + 7, y - 3, 8, 5, 0.4, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(x - 5, y + 5, 6, 4, 0.4, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(x + 5, y + 5, 6, 4, -0.4, 0, Math.PI * 2); ctx.fill();
+        }
+
+        /* =========================================================================
+         * 스테이지 3: 우주 정거장 배경 & 위장 오브젝트
+         * ========================================================================= */
+        function drawSpaceBackground(ctx) {
+            // 우주 배경
+            ctx.fillStyle = '#090d16';
+            ctx.fillRect(0, 0, 960, 560);
+
+            // 반짝이는 배경 별들
+            ctx.fillStyle = '#ffffff';
+            for (let i = 0; i < 65; i++) {
+                const sx = (i * 173) % 960;
+                const sy = (i * 97) % 360;
+                ctx.fillRect(sx, sy, (i % 2) + 1.5, (i % 2) + 1.5);
+            }
+
+            // 거대 행성 (왼쪽 상단)
+            ctx.fillStyle = '#6c5ce7';
+            ctx.beginPath(); ctx.arc(160, 145, 78, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#a29bfe'; ctx.lineWidth = 8;
+            ctx.beginPath(); ctx.ellipse(160, 145, 125, 24, -0.25, 0, Math.PI * 2); ctx.stroke();
+
+            // 정거장 내부 금속 벽면 & 대형 관측창
+            ctx.fillStyle = '#2d3436';
+            ctx.fillRect(0, 340, 960, 220);
+            ctx.strokeStyle = '#636e72';
+            ctx.lineWidth = 14;
+            ctx.strokeRect(30, 30, 900, 315);
+
+            // 중앙 제어 콘솔 및 계기판
+            ctx.fillStyle = '#34495e';
+            ctx.beginPath();
+            ctx.moveTo(220, 560); ctx.lineTo(280, 370); ctx.lineTo(680, 370); ctx.lineTo(740, 560);
+            ctx.fill();
+
+            // 계기판 모니터들
+            const screens = [
+                { x: 310, y: 390, w: 95, h: 55, c: '#00cec9' },
+                { x: 430, y: 390, w: 100, h: 55, c: '#0984e3' },
+                { x: 555, y: 390, w: 95, h: 55, c: '#6c5ce7' }
+            ];
+            screens.forEach(s => {
+                ctx.fillStyle = s.c;
+                ctx.fillRect(s.x, s.y, s.w, s.h);
+                ctx.strokeStyle = '#dfe6e9';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(s.x, s.y, s.w, s.h);
+            });
+
+            // 각종 파이프와 전선
+            ctx.strokeStyle = '#e17055';
+            ctx.lineWidth = 8;
+            ctx.beginPath(); ctx.moveTo(60, 340); ctx.lineTo(60, 560); ctx.stroke();
+            ctx.strokeStyle = '#00b894';
+            ctx.beginPath(); ctx.moveTo(900, 340); ctx.lineTo(900, 560); ctx.stroke();
+        }
+
+        function drawCamoAlien(ctx, x, y) { // 보라색 행성 위의 보라/연두 외계인
+            ctx.fillStyle = '#55efc4';
+            ctx.beginPath(); ctx.arc(x, y, 13, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#000';
+            ctx.beginPath(); ctx.arc(x - 5, y - 2, 2.5, 0, Math.PI * 2); ctx.arc(x + 5, y - 2, 2.5, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#55efc4'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(x, y - 13); ctx.lineTo(x, y - 21); ctx.stroke();
+        }
+        function drawCamoStar(ctx, x, y) { // 우주 별들 사이 노란 오각별
+            ctx.fillStyle = '#ffeaa7';
+            ctx.beginPath();
+            for (let i = 0; i < 5; i++) {
+                const a = (i * 4 * Math.PI) / 5 - Math.PI / 2;
+                const r = 14;
+                if (i === 0) ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+                else ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+            }
+            ctx.closePath(); ctx.fill();
+        }
+        function drawCamoWrench(ctx, x, y) { // 금속 콘솔 위의 회색 스패너
+            ctx.strokeStyle = '#95a5a6';
+            ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.moveTo(x - 14, y + 10); ctx.lineTo(x + 14, y - 10); ctx.stroke();
+            ctx.fillStyle = '#95a5a6';
+            ctx.beginPath(); ctx.arc(x + 14, y - 10, 7, 0, Math.PI * 2); ctx.fill();
+        }
+        function drawCamoUFO(ctx, x, y) { // 우측 상단 미니 UFO
+            ctx.fillStyle = '#74b9ff';
+            ctx.beginPath(); ctx.arc(x, y - 4, 9, Math.PI, 0); ctx.fill();
+            ctx.fillStyle = '#b2bec3';
+            ctx.beginPath(); ctx.ellipse(x, y, 18, 6, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        function drawCamoBattery(ctx, x, y) { // 우측 바닥 에너지 전지
+            ctx.fillStyle = '#00b894';
+            ctx.fillRect(x - 8, y - 12, 16, 24);
+            ctx.fillStyle = '#dfe6e9';
+            ctx.fillRect(x - 4, y - 16, 8, 4);
+        }
+        function drawCamoRocket(ctx, x, y) { // 좌측 파이프 옆 모형 로켓
+            ctx.fillStyle = '#ff7675';
+            ctx.beginPath(); ctx.moveTo(x, y - 18); ctx.lineTo(x + 10, y + 8); ctx.lineTo(x - 10, y + 8); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#fdcb6e';
+            ctx.beginPath(); ctx.arc(x, y + 12, 5, 0, Math.PI * 2); ctx.fill();
+        }
+        function drawCamoDonut(ctx, x, y) { // 모니터 옆 우주 도넛
+            ctx.fillStyle = '#e17055';
+            ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#fd79a8';
+            ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#34495e';
+            ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+        }
+        function drawCamoDrone(ctx, x, y) { // 우측 벽면 미니 드론
+            ctx.fillStyle = '#dfe6e9';
+            ctx.beginPath(); ctx.roundRect(x - 12, y - 9, 24, 18, 5); ctx.fill();
+            ctx.fillStyle = '#0984e3';
+            ctx.fillRect(x - 8, y - 4, 16, 6);
+        }
+
+        // 초기 실행
+        selectStage(0);
+    </script>
+</body>
+</html>
