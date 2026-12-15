@@ -65,14 +65,14 @@
 <div class="wrap">
   <header>
     <h1>📖 블록 월드 도움말</h1>
-    <p>블록을 부수고, 쌓고, 하늘을 날며 나만의 세상을 만들어요!</p>
+    <p>블록을 캐고, 쌓고, 하늘에서 내려오는 괴물을 막으며 나만의 세상을 만들어요!</p>
     <div class="top-btns">
       <a class="btn" href="index.html">▶ 게임하러 가기</a>
       <a class="btn ghost" href="../index.html">← 허브</a>
     </div>
     <nav class="toc">
       <a href="#start">1. 시작하기</a><a href="#move">2. 걷고 둘러보기</a><a href="#build">3. 부수고 쌓기</a>
-      <a href="#pick">4. 블록 고르기</a><a href="#fly">5. 하늘 날기</a><a href="#touch">📱 태블릿</a>
+      <a href="#pick">4. 블록 고르기</a><a href="#fly">5. 하늘 날기</a><a href="#hp">6. 체력</a><a href="#tnt">7. TNT</a><a href="#rifle">8. 라이플과 괴물</a><a href="#save">9. 사용자와 저장</a><a href="#touch">📱 태블릿</a>
       <a href="#ideas">🏠 만들어 볼 것</a><a href="#faq">❓ 이럴 땐?</a>
     </nav>
   </header>
@@ -126,7 +126,7 @@
         <div class="pic">
           <svg width="80" height="110" viewBox="0 0 80 110"><rect x="6" y="6" width="68" height="98" rx="34" fill="#fff" stroke="#9d968a" stroke-width="4"/><path d="M40 8 A32 32 0 0 0 8 40 L8 44 L40 44 Z" fill="#f7a27a"/><line x1="40" y1="8" x2="40" y2="44" stroke="#9d968a" stroke-width="3"/><line x1="8" y1="44" x2="72" y2="44" stroke="#9d968a" stroke-width="3"/><text x="40" y="84" text-anchor="middle" font-size="28">⛏</text></svg>
         </div>
-        <b>왼쪽 클릭 = 부수기</b><span>꾹 누르고 있으면 계속 부숴요</span>
+        <b>왼쪽 3초 꾹 = 캐기</b><span>노란 동그라미가 다 차면 부서져요. 중간에 손을 떼면 처음부터!</span>
       </div>
       <div class="step">
         <div class="pic">
@@ -168,7 +168,7 @@
     <div class="steps">
       <div class="step">
         <div class="pic"><span class="kc mid hl">F</span></div>
-        <b>F = 날기 켜기/끄기</b><span>한 번 더 누르면 다시 걸어요. 땅에 내려앉아도 걷기로 바뀌어요</span>
+        <b>F = 날기 켜기/끄기</b><span>땅에 내려앉으면 걷기로 바뀌어요. 높은 데서 F를 다시 누르면 뚝 떨어지니 조심!</span>
       </div>
       <div class="step">
         <div class="pic"><span class="kc wide hl">스페이스바</span></div>
@@ -181,13 +181,53 @@
     </div>
   </section>
 
+  <section class="card" id="hp">
+    <h2><span class="num">6</span> 체력</h2>
+    <p class="lead">화면 아래 빨간 막대가 체력이에요. 0이 되면 쓰러져요.</p>
+    <div class="steps">
+      <div class="step"><div class="pic" style="font-size:56px">🧗⬇️</div><b>높은 곳 조심</b><span>4칸까지는 괜찮아요. 더 높으면 다치고, 12칸 이상이면 쓰러져요</span></div>
+      <div class="step"><div class="pic" style="font-size:56px">💀➡️📍</div><b>다시 시작</b><span>쓰러지면 3초 뒤 아무 데서나 다시 시작해요. 지은 건물과 가진 물건은 그대로!</span></div>
+      <div class="step"><div class="pic" style="font-size:56px">❤️‍🩹</div><b>저절로 회복</b><span>6초 동안 다치지 않으면 체력이 조금씩 차올라요</span></div>
+    </div>
+  </section>
+
+  <section class="card" id="tnt">
+    <h2><span class="num">7</span> TNT</h2>
+    <p class="lead">블록을 캐다 보면 가끔 TNT가 나와요. (8번에 한 번쯤)</p>
+    <div class="steps">
+      <div class="step"><div class="pic"><span class="kc mid hl">T</span></div><b>T = TNT 꺼내기</b><span>오른쪽 클릭으로 놓아요. 칸에 적힌 숫자가 남은 개수예요</span></div>
+      <div class="step"><div class="pic" style="font-size:56px">🧨🔥</div><b>불붙이기</b><span>놓인 TNT를 오른쪽 클릭! 깜빡이다가 3초 뒤에 터져요. 라이플로 쏘면 바로 터져요</span></div>
+      <div class="step"><div class="pic" style="font-size:56px">🏃💨</div><b>멀리 도망가기</b><span>7칸 안에 있으면 다쳐요. 옆에 있는 TNT도 같이 터져요</span></div>
+    </div>
+  </section>
+
+  <section class="card" id="rifle">
+    <h2><span class="num">8</span> 라이플과 낙하산 괴물</h2>
+    <p class="lead">가끔 하늘에서 낙하산을 탄 괴물이 내려와요. 가까이 오면 공격해요!</p>
+    <div class="steps">
+      <div class="step"><div class="pic"><span class="kc mid hl">R</span></div><b>R = 라이플 꺼내기</b><span>왼쪽 클릭으로 쏴요. 세 번 맞히면 물리쳐요. R을 다시 누르면 블록으로 돌아가요</span></div>
+      <div class="step"><div class="pic" style="font-size:56px">🪂🎯</div><b>내려올 때가 기회</b><span>낙하산을 타고 천천히 내려오는 동안 맞혀 봐요</span></div>
+      <div class="step"><div class="pic" style="font-size:56px">📦✨</div><b>탄알 줍기</b><span>노란 빛기둥이 있는 곳에 탄알 상자가 있어요. 다가가면 주워요</span></div>
+    </div>
+  </section>
+
+  <section class="card" id="save">
+    <h2><span class="num">9</span> 사용자와 저장 슬롯</h2>
+    <p class="lead">Esc를 누르면 나오는 메뉴에서 골라요.</p>
+    <div class="steps">
+      <div class="step"><div class="pic" style="font-size:56px">🦊🐼</div><b>＋ 새 사용자</b><span>이름과 그림을 골라 내 자리를 만들어요. 6명까지, 세계는 서로 섞이지 않아요</span></div>
+      <div class="step"><div class="pic" style="font-size:56px">💾×5</div><b>저장 슬롯 5개</b><span>한 사람이 세계를 5개까지 가져요. 초록 테두리가 지금 하는 세계예요</span></div>
+      <div class="step"><div class="pic" style="font-size:56px">📋</div><b>여기에 복사</b><span>지금 모습을 다른 슬롯에 남겨 둬요. 망쳐도 되돌아갈 수 있어요</span></div>
+    </div>
+  </section>
+
   <section class="card" id="touch">
     <h2><span class="num">📱</span> 태블릿·휴대폰에서 하기</h2>
     <p class="lead">손가락으로도 할 수 있어요. 처음 하면 연습 미션이 알려 줘요.</p>
     <div class="steps">
       <div class="step"><div class="pic" style="font-size:56px">👈🕹️</div><b>왼쪽 화면 밀기</b><span>누른 채 밀면 그쪽으로 걸어가요</span></div>
       <div class="step"><div class="pic" style="font-size:56px">👉👀</div><b>오른쪽 화면 밀기</b><span>주변을 둘러봐요</span></div>
-      <div class="step"><div class="pic" style="font-size:44px">⛏ 🧱 ⤒ ✈</div><b>오른쪽 버튼들</b><span>⛏ 부수기 · 🧱 놓기 · ⤒ 점프 · ✈ 날기 · ☰ 메뉴</span></div>
+      <div class="step"><div class="pic" style="font-size:44px">⛏ 🧱 ⤒ ✈</div><b>오른쪽 버튼들</b><span>⛏ 캐기(3초 꾹)·발사 · 🧱 놓기·TNT 불붙이기 · ⤒ 점프 · ✈ 날기 · 🔫 라이플 · ☰ 메뉴</span></div>
     </div>
   </section>
 
@@ -209,13 +249,13 @@
     <ul class="faq">
       <li><b>마우스 화살표가 없어졌어요!</b> → 게임 중에는 원래 안 보여요. <b>Esc</b>를 누르면 돌아와요.</li>
       <li><b>Esc를 눌렀더니 멈췄어요.</b> → 메뉴의 <b>계속하기</b>를 누르면 돼요. 바로 누르면 안 될 때가 있으니 1초 쉬고 눌러요.</li>
-      <li><b>블록이 안 부서져요.</b> → ➕ 표시로 블록을 정확히 겨눴는지, 너무 멀지 않은지 봐요.</li>
+      <li><b>블록이 안 부서져요.</b> → 3초 동안 꾹 눌러야 해요. ➕ 표시로 정확히 겨눴는지, 너무 멀지 않은지, 라이플을 들고 있지 않은지 봐요.</li>
       <li><b>블록이 안 놓여요.</b> → 내가 서 있는 자리에는 블록을 놓을 수 없어요. 한 발 물러서서 해 봐요.</li>
       <li><b>구덩이에 빠져서 못 나가요.</b> → 발밑에 블록을 놓으며 점프하거나, <b>F</b>로 날아서 나와요.</li>
       <li><b>화면이 너무 빨리/느리게 돌아가요.</b> → 메뉴의 <b>조작키 한눈에 보기 · 설정</b>에서 마우스 감도를 바꿔요.</li>
       <li><b>연습을 다시 하고 싶어요.</b> → 메뉴의 <b>🎯 연습 다시 하기</b>를 눌러요.</li>
     </ul>
-    <div class="tip">👨‍👩‍👧 <b>보호자분께</b>: 만든 세계는 이 브라우저에 자동 저장돼요(메뉴를 열 때, 30초마다, 창을 닫을 때). 다른 컴퓨터나 다른 브라우저에서는 이어지지 않아요. <b>새 세계 만들기</b>는 두 번 눌러야 실행되고, 지금 세계는 지워져요.</div>
+    <div class="tip">👨‍👩‍👧 <b>보호자분께</b>: 만든 세계는 이 브라우저에 자동 저장돼요(메뉴를 열 때, 30초마다, 창을 닫을 때). 다른 컴퓨터나 다른 브라우저에서는 이어지지 않아요. 지금 슬롯의 <b>새 세계</b>, 저장 <b>지우기</b>, <b>이 사용자 지우기</b>는 두 번 눌러야 실행되고, 지워진 세계는 되돌릴 수 없어요.</div>
   </section>
 
   <div class="bottom"><a class="btn" href="index.html">▶ 게임하러 가기</a></div>

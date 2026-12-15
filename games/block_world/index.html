@@ -17,8 +17,22 @@
   .slot { position: relative; width: 40px; height: 40px; flex: 0 0 auto; border: 2px solid rgba(255,255,255,.25); border-radius: 6px; background-repeat: no-repeat; image-rendering: pixelated; cursor: pointer; }
   .slot.sel { border-color: #fff; box-shadow: 0 0 0 2px #f26f3a; transform: translateY(-3px); }
   .slot .k { position: absolute; left: 2px; top: 0; font-size: 10px; color: #fff; text-shadow: 0 1px 1px #000; }
-  #blockname { position: fixed; left: 50%; bottom: 70px; transform: translateX(-50%); color: #fff; font-weight: bold; text-shadow: 0 1px 3px #000; pointer-events: none; transition: opacity .4s; }
-  #toast { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); background: rgba(0,0,0,.7); color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 14px; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  .slot .n { position: absolute; right: 2px; bottom: 0; font-size: 11px; font-weight: bold; color: #ffe27a; text-shadow: 0 1px 2px #000, 0 0 2px #000; }
+  .slot.empty { opacity: .55; }
+  #hp { position: fixed; left: 50%; bottom: 74px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: rgba(0,0,0,.45); color: #fff; font-size: 13px; pointer-events: none; }
+  #hp div { width: 170px; height: 10px; border-radius: 5px; background: rgba(255,255,255,.2); overflow: hidden; }
+  #hp i { display: block; height: 100%; width: 100%; background: #e2483d; transition: width .2s; }
+  #hp b { min-width: 24px; text-align: right; }
+  #hp.low { animation: low .7s infinite alternate; }
+  @keyframes low { to { background: rgba(190,30,20,.75); } }
+  #mine { position: fixed; left: 50%; top: 50%; width: 46px; height: 46px; transform: translate(-50%, -50%); border-radius: 50%; display: none; pointer-events: none; background: conic-gradient(#ffd23f var(--p, 0%), rgba(0,0,0,.4) 0); -webkit-mask: radial-gradient(circle, transparent 16px, #000 17px); mask: radial-gradient(circle, transparent 16px, #000 17px); }
+  #hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s; background: radial-gradient(circle, rgba(200,0,0,.12), rgba(200,0,0,.6)); }
+  #death { position: fixed; inset: 0; z-index: 6; display: none; place-content: center; gap: 8px; text-align: center; color: #fff; background: rgba(70,0,0,.62); pointer-events: none; }
+  #death.show { display: grid; }
+  #death h2 { margin: 0; font-size: 42px; }
+  #death p { margin: 0; font-size: 18px; }
+  #blockname { position: fixed; left: 50%; bottom: 106px; transform: translateX(-50%); color: #fff; font-weight: bold; text-shadow: 0 1px 3px #000; pointer-events: none; transition: opacity .4s; }
+  #toast { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); background: rgba(0,0,0,.7); color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 14px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 20; }
   #overlay { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(10,20,35,.55); backdrop-filter: blur(3px); z-index: 10; overflow-y: auto; padding: 16px; }
   #overlay.hidden { display: none; }
   .panel { width: min(560px, 100%); background: #f4f1e8; border-radius: 20px; padding: 24px 26px; box-shadow: 0 30px 70px rgba(0,0,0,.4); color: #1a1a1a; }
@@ -41,6 +55,25 @@
   .hint { margin: 10px 2px 16px; font-size: 14px; color: #444; }
   details { margin-top: 4px; }
   summary { cursor: pointer; font-weight: bold; font-size: 14px; color: #5c5c5c; padding: 6px 0; }
+  /* 사용자 · 저장 슬롯 */
+  .panel h3 { margin: 14px 0 6px; font-size: 15px; }
+  #users, #user-tools, #avatars { display: flex; flex-wrap: wrap; gap: 6px; }
+  #user-tools { margin-top: 6px; }
+  .user { border: 2px solid #d8d2c6; background: #fff; color: #1a1a1a; border-radius: 999px; padding: 7px 14px; font-size: 14px; font-weight: bold; font-family: inherit; cursor: pointer; }
+  .user.on { border-color: #1fa59b; background: #d7f5e9; }
+  .user.add { border-style: dashed; color: #5c5c5c; }
+  #user-form { margin-top: 8px; padding: 12px; background: #fff; border-radius: 12px; }
+  #user-form input { width: 100%; padding: 9px 12px; margin: 8px 0; font: inherit; border: 2px solid #d8d2c6; border-radius: 10px; user-select: text; -webkit-user-select: text; }
+  #avatars button { font-size: 22px; width: 42px; height: 42px; padding: 0; border: 2px solid transparent; background: #f4f1e8; border-radius: 10px; cursor: pointer; }
+  #avatars button.on { border-color: #f26f3a; }
+  .sv { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; background: #fff; border: 2px solid #d8d2c6; border-radius: 12px; padding: 8px 10px; margin-bottom: 6px; }
+  .sv.on { border-color: #1fa59b; }
+  .sv-t { flex: 1 1 170px; font-size: 14px; }
+  .sv-t span { display: block; font-size: 12px; color: #5c5c5c; }
+  .mini { border: 0; border-radius: 9px; padding: 7px 11px; font-size: 13px; font-weight: bold; font-family: inherit; cursor: pointer; background: #1b8f86; color: #fff; }
+  .mini.alt { background: #c9501d; }
+  .mini.ghost { background: #e5e0d4; color: #1a1a1a; }
+  .mini.danger { background: #c0392b; }
   /* 연습 미션 */
   #tut { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); width: min(460px, calc(100vw - 24px)); background: rgba(255,255,255,.95); border-radius: 16px; padding: 12px 16px; box-shadow: 0 8px 24px rgba(0,0,0,.3); display: none; align-items: center; gap: 12px; pointer-events: none; z-index: 5; }
   #tut.show { display: flex; }
@@ -56,6 +89,8 @@
   #touch { display: none; }
   body.touch #touch { display: block; }
   body.touch #info { font-size: 11px; }
+  body.touch #hp { left: 10px; bottom: auto; top: 96px; transform: none; }
+  body.touch #hp div { width: 90px; }
   #joy { position: fixed; width: 110px; height: 110px; border-radius: 50%; background: rgba(255,255,255,.15); border: 2px solid rgba(255,255,255,.4); display: none; pointer-events: none; }
   #joy i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: rgba(255,255,255,.6); }
   .tbtn { position: fixed; width: 58px; height: 58px; border-radius: 50%; border: 2px solid rgba(255,255,255,.6); background: rgba(0,0,0,.35); color: #fff; font-size: 22px; display: grid; place-items: center; }
@@ -66,14 +101,19 @@
   #tb-place { right: 86px; bottom: 74px; }
   #tb-fly { right: 18px; top: 60px; width: 46px; height: 46px; font-size: 18px; }
   #tb-menu { right: 72px; top: 60px; width: 46px; height: 46px; font-size: 18px; }
+  #tb-gun { right: 126px; top: 60px; width: 46px; height: 46px; font-size: 18px; }
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
+<div id="hurt"></div>
+<div id="mine"></div>
 <div id="crosshair"></div>
 <div id="info"></div>
 <div id="blockname"></div>
+<div id="hp">❤<div><i></i></div><b>100</b></div>
 <div id="hotbar"></div>
+<div id="death"><h2>💀 쓰러졌어요</h2><p class="why"></p><p class="cnt"></p></div>
 <div id="toast"></div>
 <div id="tut"><div class="ic"></div><div class="tx"><div class="st"></div><div class="msg"></div><div class="bar"><i></i></div></div></div>
 
@@ -85,20 +125,30 @@
   <div class="tbtn" id="tb-place">🧱</div>
   <div class="tbtn" id="tb-fly">✈</div>
   <div class="tbtn" id="tb-menu">☰</div>
+  <div class="tbtn" id="tb-gun">🔫</div>
 </div>
 
 <div id="overlay">
   <div class="panel">
     <h1>🧱 블록 월드</h1>
-    <p class="sub">3D 세상에서 블록을 쌓고 부수며 나만의 건물을 지어 보세요.</p>
+    <p class="sub">3D 세상에서 블록을 캐고 쌓으며, 하늘에서 내려오는 괴물도 막아 보세요.</p>
     <div id="msg"></div>
     <button class="btn big" id="btn-play">▶ 시작하기</button>
     <p class="hint" id="play-hint">누르면 마우스 화살표가 사라지고 게임 속으로 들어가요. 멈추고 싶으면 <b>Esc</b> 키!</p>
-    <div class="btns">
+    <h3>👤 누가 하나요?</h3>
+    <div id="users"></div>
+    <div id="user-tools"></div>
+    <form id="user-form" hidden>
+      <div id="avatars"></div>
+      <input id="user-name" maxlength="10" placeholder="이름 (10자까지)" aria-label="사용자 이름" autocomplete="off" />
+      <button class="mini" id="user-ok">만들기</button>
+      <button class="mini ghost" id="user-cancel" type="button">취소</button>
+    </form>
+    <h3>💾 저장 슬롯</h3>
+    <div id="slots"></div>
+    <div class="btns" style="margin-top:14px">
       <a class="btn help" href="help.html">📖 도움말</a>
       <button class="btn ghost" id="btn-tut">🎯 연습 다시 하기</button>
-      <button class="btn alt" id="btn-save">저장</button>
-      <button class="btn danger" id="btn-new">새 세계 만들기</button>
       <a class="btn ghost" href="../index.html">← 허브</a>
     </div>
     <details>
@@ -111,10 +161,11 @@
     <table class="keys">
       <tr><td>W A S D</td><td>이동</td></tr>
       <tr><td>마우스</td><td>둘러보기</td></tr>
-      <tr><td>왼쪽 클릭</td><td>블록 부수기 (누르고 있으면 연속)</td></tr>
-      <tr><td>오른쪽 클릭</td><td>블록 놓기</td></tr>
+      <tr><td>왼쪽 꾹 누르기</td><td>블록 캐기 (3초) · 라이플을 들면 발사</td></tr>
+      <tr><td>오른쪽 클릭</td><td>블록 놓기 · 놓인 TNT에 불붙이기</td></tr>
       <tr><td>가운데 클릭</td><td>바라보는 블록 고르기</td></tr>
       <tr><td>1~9, 0 / 휠</td><td>블록 선택</td></tr>
+      <tr><td>R / T</td><td>라이플 / TNT 꺼내기 (R을 다시 누르면 원래 블록)</td></tr>
       <tr><td>Space</td><td>점프 (비행 중: 올라가기)</td></tr>
       <tr><td>Shift</td><td>달리기 (비행 중: 내려가기)</td></tr>
       <tr><td>F</td><td>비행 모드 켜기/끄기</td></tr>
@@ -130,20 +181,23 @@
 const W = 96, H = 48, D = 96;          // 세계 크기 (블록)
 const CS = 16;                          // 청크 가로/세로 크기
 const CX = W / CS, CZ = D / CS;
-const SAVE_KEY = 'blockworld_save_v1';
+const OLD_SAVE_KEY = 'blockworld_save_v1'; // 슬롯이 생기기 전의 저장
 const SKY = [0.56, 0.77, 1.0];
 
 // 블록 종류: [이름, [윗면, 옆면, 아랫면 타일]]
-const B = { AIR: 0, GRASS: 1, DIRT: 2, STONE: 3, COBBLE: 4, SAND: 5, LOG: 6, LEAVES: 7, PLANKS: 8, BRICK: 9, GLASS: 10, LAMP: 11, SNOW: 12, RED: 13, BLUE: 14, YELLOW: 15, BEDROCK: 16 };
+const B = { AIR: 0, GRASS: 1, DIRT: 2, STONE: 3, COBBLE: 4, SAND: 5, LOG: 6, LEAVES: 7, PLANKS: 8, BRICK: 9, GLASS: 10, LAMP: 11, SNOW: 12, RED: 13, BLUE: 14, YELLOW: 15, BEDROCK: 16, TNT: 17 };
+const RIFLE = 100; // 블록이 아닌 도구
 const BLOCKS = [
   null,
   ['잔디', [0, 1, 2]], ['흙', [2, 2, 2]], ['돌', [3, 3, 3]], ['조약돌', [4, 4, 4]], ['모래', [5, 5, 5]],
   ['원목', [7, 6, 7]], ['나뭇잎', [8, 8, 8]], ['판자', [9, 9, 9]], ['벽돌', [10, 10, 10]], ['유리', [11, 11, 11]],
   ['조명', [12, 12, 12]], ['눈', [13, 13, 13]], ['빨강 블록', [14, 14, 14]], ['파랑 블록', [15, 15, 15]], ['노랑 블록', [16, 16, 16]],
-  ['기반암', [17, 17, 17]],
+  ['기반암', [17, 17, 17]], ['TNT', [19, 18, 19]],
 ];
 const TRANSPARENT = new Uint8Array(32); TRANSPARENT[B.LEAVES] = 1; TRANSPARENT[B.GLASS] = 1;
-const HOTBAR = [1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15];
+const HOTBAR = [1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, B.TNT, RIFLE];
+const itemName = (id) => id === RIFLE ? '라이플' : BLOCKS[id][0];
+const itemTile = (id) => id === RIFLE ? 20 : BLOCKS[id][1][1];
 
 // ───────────────────────── 유틸 ─────────────────────────
 function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -212,6 +266,7 @@ function generate(newSeed) {
 }
 
 // ───────────────────────── 텍스처 아틀라스 (직접 그림) ─────────────────────────
+const TILE_COLOR = []; // 타일별 평균 색 (부서지는 조각용)
 const atlas = document.createElement('canvas'); atlas.width = atlas.height = 128;
 (function paintAtlas() {
   const ctx = atlas.getContext('2d'); const img = ctx.createImageData(128, 128);
@@ -267,6 +322,23 @@ const atlas = document.createElement('canvas'); atlas.width = atlas.height = 128
   const wool = (c) => (x, y, r) => { const v = vary(c, r, 12); const k = (x + y) % 2 ? -6 : 0; return [v[0] + k, v[1] + k, v[2] + k]; };
   paint(14, wool([196, 52, 52])); paint(15, wool([52, 92, 196])); paint(16, wool([232, 198, 50]));
   paint(17, (x, y, r) => vary([62, 62, 66], r, 46));
+  const red = (x, y, r) => x % 4 === 3 ? vary([150, 32, 26], r, 10) : vary([206, 52, 40], r, 14);
+  const LETTERS = ['###.#..#.###', '.#..##.#..#.', '.#..#.##..#.', '.#..#..#..#.'];
+  paint(18, (x, y, r) => {
+    if (y < 5 || y > 10) return red(x, y, r);
+    return y >= 6 && y <= 9 && LETTERS[y - 6][x - 2] === '#' ? [30, 30, 30] : vary([235, 230, 220], r, 8);
+  });
+  paint(19, (x, y, r) => Math.hypot(x - 7.5, y - 7.5) < 2 ? [40, 40, 40] : red(x, y, r));
+  const GUN = ['', '', '', '', '', '......ss........', 'w....ssss.......', 'wwwsssssssssssss', 'wwwwsssswwww....', 'www.w.s.........', '.....ws.........', '......s.........'];
+  paint(20, (x, y) => { const c = (GUN[y] || '')[x]; return c === 's' ? [205, 212, 222] : c === 'w' ? [190, 126, 70] : [0, 0, 0, 0]; });
+  for (let t = 0; t < 20; t++) {
+    const s = [0, 0, 0]; let n = 0;
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const i = ((Math.floor(t / 8) * 16 + y) * 128 + (t % 8) * 16 + x) * 4;
+      if (img.data[i + 3] > 127) { n++; for (let k = 0; k < 3; k++) s[k] += img.data[i + k]; }
+    }
+    TILE_COLOR[t] = s.map(v => v / n / 255);
+  }
   ctx.putImageData(img, 0, 0);
 })();
 
@@ -303,7 +375,15 @@ void main(){ gl_Position=uMVP*vec4(aPos+uOff,1.0); }`,
 `#version 300 es
 precision mediump float; out vec4 o; void main(){ o=vec4(0.05,0.05,0.08,0.75); }`);
 
+const entProg = program(`#version 300 es
+layout(location=0) in vec3 aPos; layout(location=1) in vec3 aCol; uniform mat4 uMVP; uniform vec3 uCam; out vec3 vCol; out float vDist;
+void main(){ vCol=aCol; vDist=length(aPos-uCam); gl_Position=uMVP*vec4(aPos,1.0); }`,
+`#version 300 es
+precision mediump float; in vec3 vCol; in float vDist; uniform vec3 uSky; uniform vec2 uFog; out vec4 o;
+void main(){ o=vec4(mix(min(vCol,vec3(1.0)),uSky,clamp((vDist-uFog.x)/(uFog.y-uFog.x),0.0,1.0)),1.0); }`);
+
 const U = {
+  emvp: gl.getUniformLocation(entProg, 'uMVP'), ecam: gl.getUniformLocation(entProg, 'uCam'), esky: gl.getUniformLocation(entProg, 'uSky'), efog: gl.getUniformLocation(entProg, 'uFog'),
   mvp: gl.getUniformLocation(blockProg, 'uMVP'), cam: gl.getUniformLocation(blockProg, 'uCam'),
   atlas: gl.getUniformLocation(blockProg, 'uAtlas'), sky: gl.getUniformLocation(blockProg, 'uSky'), fog: gl.getUniformLocation(blockProg, 'uFog'),
   lmvp: gl.getUniformLocation(lineProg, 'uMVP'), loff: gl.getUniformLocation(lineProg, 'uOff'),
@@ -416,20 +496,20 @@ function mul(a, b) { const o = new Array(16); for (let c = 0; c < 4; c++) for (l
 
 // ───────────────────────── 플레이어 ─────────────────────────
 const HW = 0.3, PH = 1.8, EYE = 1.62;
-const P = { pos: [W / 2 + 0.5, 30, D / 2 + 0.5], vel: [0, 0, 0], yaw: 0, pitch: -0.2, fly: false, onGround: false };
+const P = { pos: [W / 2 + 0.5, 30, D / 2 + 0.5], vel: [0, 0, 0], yaw: 0, pitch: -0.2, fly: false, onGround: false, peak: 0,
+  hp: 100, ammo: 10, tnt: 0, kills: 0, dead: 0, invuln: 0, sinceHurt: 99 }; // dead·invuln은 남은 초
 let selected = 0, worldDirty = false, sens = 1;
 
 function spawn() {
   // 중앙에서 가까운 잔디 위를 찾아 시작한다 (없으면 중앙)
-  const top = (x, z) => { let y = H - 1; while (y > 0 && get(x, y, z) === 0) y--; return y; };
   let x = Math.floor(W / 2), z = Math.floor(D / 2);
   search: for (let r = 0; r < W / 2 - 2; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
     if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
     const X = x + dx, Z = z + dz;
-    if (get(X, top(X, Z), Z) === B.GRASS) { x = X; z = Z; break search; }
+    if (get(X, topOf(X, Z), Z) === B.GRASS) { x = X; z = Z; break search; }
   }
-  const y = top(x, z);
-  P.pos = [x + 0.5, y + 1, z + 0.5]; P.vel = [0, 0, 0]; P.yaw = 0; P.pitch = -0.2; P.fly = false;
+  const y = topOf(x, z);
+  P.pos = [x + 0.5, y + 1, z + 0.5]; P.vel = [0, 0, 0]; P.yaw = 0; P.pitch = -0.2; P.fly = false; P.peak = P.pos[1];
 }
 function aabbHitsBlock(px, py, pz, bx, by, bz) {
   return px + HW > bx && px - HW < bx + 1 && py + PH > by && py < by + 1 && pz + HW > bz && pz - HW < bz + 1;
@@ -440,10 +520,10 @@ function collidesAt(px, py, pz) {
       for (let x = Math.floor(px - HW); x <= Math.floor(px + HW - 1e-6); x++) if (solidAt(x, y, z)) return true;
   return false;
 }
-function moveAxis(axis, d) {
+function moveAxis(axis, d, e = P) {
   if (d === 0) return false;
-  P.pos[axis] += d;
-  const [px, py, pz] = P.pos;
+  e.pos[axis] += d;
+  const [px, py, pz] = e.pos;
   let hit = false, best = d > 0 ? Infinity : -Infinity;
   for (let y = Math.floor(py); y <= Math.floor(py + PH - 1e-6); y++)
     for (let z = Math.floor(pz - HW); z <= Math.floor(pz + HW - 1e-6); z++)
@@ -454,8 +534,8 @@ function moveAxis(axis, d) {
       }
   if (!hit) return false;
   const half = axis === 1 ? 0 : HW, size = axis === 1 ? PH : HW;
-  P.pos[axis] = d > 0 ? best - size - 1e-4 : best + 1 + half + (axis === 1 ? 0 : 1e-4);
-  P.vel[axis] = 0;
+  e.pos[axis] = d > 0 ? best - size - 1e-4 : best + 1 + half + (axis === 1 ? 0 : 1e-4);
+  e.vel[axis] = 0;
   return true;
 }
 
@@ -485,6 +565,12 @@ function updatePlayer(dt) {
   const vy = P.vel[1];
   const hitY = moveAxis(1, vy * dt);
   P.onGround = hitY && vy < 0;
+  // 낙하 피해: 공중에서 가장 높았던 곳부터 잰다
+  if (P.fly) P.peak = P.pos[1];
+  else if (P.onGround) {
+    const fall = P.peak - P.pos[1]; P.peak = P.pos[1];
+    if (fall > SAFE_FALL) hurt((fall - SAFE_FALL) / (DEADLY_FALL - SAFE_FALL) * MAX_HP, '높은 곳에서 떨어졌어요');
+  } else P.peak = Math.max(P.peak, P.pos[1]);
   if (P.fly && P.onGround) P.fly = false;
   if (P.pos[1] < -10) spawn();
 }
@@ -498,9 +584,9 @@ function raycast(maxDist) {
   const tD = d.map(a => a === 0 ? Infinity : Math.abs(1 / a));
   const tM = [0, 1, 2].map(i => d[i] === 0 ? Infinity : (d[i] > 0 ? (Math.floor(o[i]) + 1 - o[i]) : (o[i] - Math.floor(o[i]))) * tD[i]);
   let n = [0, 0, 0], t = 0;
-  for (let i = 0; i < 64 && t <= maxDist; i++) {
+  for (let i = 0; i < 300 && t <= maxDist; i++) {
     const b = get(x, y, z);
-    if (b !== 0) return { x, y, z, n, b };
+    if (b !== 0) return { x, y, z, n, b, t };
     if (tM[0] < tM[1] && tM[0] < tM[2]) { x += step[0]; t = tM[0]; tM[0] += tD[0]; n = [-step[0], 0, 0]; }
     else if (tM[1] < tM[2]) { y += step[1]; t = tM[1]; tM[1] += tD[1]; n = [0, -step[1], 0]; }
     else { z += step[2]; t = tM[2]; tM[2] += tD[2]; n = [0, 0, -step[2]]; }
@@ -509,21 +595,334 @@ function raycast(maxDist) {
 }
 let target = null;
 function breakBlock() {
-  if (!target) return;
-  if (target.b === B.BEDROCK) { toast('기반암은 부술 수 없어요'); return; }
-  setBlock(target.x, target.y, target.z, 0); tutEvent('break');
+  if (!target || target.b === B.BEDROCK) return;
+  const { x, y, z, b } = target;
+  setBlock(x, y, z, 0); burst(x + 0.5, y + 0.5, z + 0.5, blockColor(b), 10, 3); tutEvent('break');
+  if (b === B.TNT) { P.tnt++; updateHud(); } // 놓았던 TNT는 그대로 돌려받는다
+  else if (Math.random() < TNT_CHANCE) { P.tnt++; updateHud(); toast('TNT를 찾았어요! 🧨'); }
 }
-function placeBlock() {
+function placeBlock(pressed) { // pressed: 막 누른 경우 (꾹 눌러 반복 중이면 false)
   if (!target) return;
+  if (target.b === B.TNT && pressed) { ignite(target.x, target.y, target.z, FUSE); toast('불붙였어요! 멀리 도망가요! 🧨'); mouseHeld = -1; return; }
+  const id = HOTBAR[selected]; if (id === RIFLE) return;
+  if (id === B.TNT && P.tnt <= 0) { if (pressed) toast('TNT가 없어요. 블록을 캐다 보면 나와요'); return; }
   const x = target.x + target.n[0], y = target.y + target.n[1], z = target.z + target.n[2];
   if (x < 0 || z < 0 || y < 0 || x >= W || z >= D || y >= H) return;
   if (get(x, y, z) !== 0) return;
-  if (aabbHitsBlock(P.pos[0], P.pos[1], P.pos[2], x, y, z)) return;
-  setBlock(x, y, z, HOTBAR[selected]); tutEvent('place');
+  if ([P, ...monsters].some(e => aabbHitsBlock(e.pos[0], e.pos[1], e.pos[2], x, y, z))) return;
+  setBlock(x, y, z, id); tutEvent('place');
+  if (id === B.TNT) { P.tnt--; updateHud(); mouseHeld = -1; }
 }
 function pickBlock() {
   if (!target) return;
   const i = HOTBAR.indexOf(target.b); if (i >= 0) selectSlot(i);
+}
+
+// ───────────────────────── 체력 / 사망 / 재스폰 ─────────────────────────
+const MAX_HP = 100, SAFE_FALL = 4, DEADLY_FALL = 12; // 4칸까지 안전, 12칸 이상이면 사망
+const deathEl = document.getElementById('death'), hurtEl = document.getElementById('hurt');
+const rand = (a, b) => a + Math.random() * (b - a);
+function updateHud() {
+  const hp = Math.max(0, Math.ceil(P.hp));
+  document.querySelector('#hp i').style.width = (hp / MAX_HP * 100) + '%';
+  document.querySelector('#hp b').textContent = hp;
+  document.getElementById('hp').classList.toggle('low', hp <= 30);
+  HOTBAR.forEach((id, i) => {
+    if (id !== B.TNT && id !== RIFLE) return;
+    const n = id === RIFLE ? P.ammo : P.tnt, slot = hotbarEl.children[i];
+    slot.querySelector('.n').textContent = n; slot.classList.toggle('empty', n === 0);
+  });
+}
+function hurt(amount, cause) {
+  if (P.dead > 0 || P.invuln > 0 || amount <= 0) return;
+  P.hp -= amount; P.sinceHurt = 0;
+  hurtEl.style.opacity = 1; clearTimeout(hurt.h); hurt.h = setTimeout(() => hurtEl.style.opacity = 0, 160);
+  if (P.hp <= 0) {
+    P.hp = 0; P.dead = 3; P.fly = false; mouseHeld = -1;
+    deathEl.querySelector('.why').textContent = cause; deathEl.classList.add('show');
+  }
+  updateHud();
+}
+const topOf = (x, z) => { let y = H - 1; while (y > 0 && get(x, y, z) === 0) y--; return y; };
+// 나무가 아닌 땅 위의 임의 위치. ok(x, z)가 참인 곳을 먼저 찾는다.
+function randomGround(ok) {
+  let best = null;
+  for (let i = 0; i < 80; i++) {
+    const x = Math.floor(rand(2, W - 2)), z = Math.floor(rand(2, D - 2)), y = topOf(x, z), b = get(x, y, z);
+    if (b === B.LEAVES || b === B.LOG || b === B.TNT) continue;
+    best = [x + 0.5, y + 1, z + 0.5];
+    if (ok(x, z)) return best;
+  }
+  return best || [W / 2 + 0.5, topOf(W / 2, D / 2) + 1, D / 2 + 0.5];
+}
+function respawnRandom() {
+  const [ox, , oz] = P.pos;
+  P.pos = randomGround((x, z) => Math.hypot(x - ox, z - oz) > 20 && monsters.every(m => Math.hypot(x - m.pos[0], z - m.pos[2]) > 10));
+  Object.assign(P, { vel: [0, 0, 0], fly: false, peak: P.pos[1], hp: MAX_HP, dead: 0, invuln: 3, sinceHurt: 99 });
+  deathEl.classList.remove('show'); updateHud();
+}
+
+// ───────────────────────── 채굴 (3초) ─────────────────────────
+const MINE_TIME = 3, TNT_CHANCE = 0.12;
+const mineEl = document.getElementById('mine');
+let mining = null, mineHints = 0;
+const blockColor = (b) => TILE_COLOR[BLOCKS[b][1][1]];
+function updateMining(dt) {
+  if (mouseHeld !== 0 || !target || HOTBAR[selected] === RIFLE || target.b === B.BEDROCK) mining = null;
+  else {
+    const { x, y, z, n, b } = target;
+    if (!mining || mining.x !== x || mining.y !== y || mining.z !== z) mining = { x, y, z, t: 0, chip: 0 };
+    mining.t += dt; mining.chip -= dt;
+    if (mining.chip <= 0) { mining.chip = 0.18; burst(x + 0.5 + n[0] * 0.55, y + 0.5 + n[1] * 0.55, z + 0.5 + n[2] * 0.55, blockColor(b), 2, 1.5); }
+    if (mining.t >= MINE_TIME) { breakBlock(); mining = null; }
+  }
+  mineEl.style.display = mining ? 'block' : 'none';
+  if (mining) mineEl.style.setProperty('--p', (mining.t / MINE_TIME * 100) + '%');
+}
+function pressBreak() {
+  if (HOTBAR[selected] === RIFLE) fire(true);
+  else if (target && target.b === B.BEDROCK) toast('기반암은 부술 수 없어요');
+}
+function releaseHold() {
+  if (mouseHeld === 0 && mining && mining.t < 1 && mineHints < 3) { mineHints++; toast('블록은 3초 동안 꾹 눌러야 부서져요 ⛏'); }
+  mouseHeld = -1;
+}
+
+// ───────────────────────── TNT ─────────────────────────
+const FUSE = 3, BLAST = 3.4, BLAST_HURT = 7;
+let fuses = [], shake = 0;
+function ignite(x, y, z, t) {
+  const f = fuses.find(q => q.x === x && q.y === y && q.z === z);
+  if (f) f.t = Math.min(f.t, t); else fuses.push({ x, y, z, t });
+}
+function explode(x, y, z) {
+  setBlock(x, y, z, 0);
+  const cx = x + 0.5, cy = y + 0.5, cz = z + 0.5, r = Math.ceil(BLAST);
+  for (let dy = -r; dy <= r; dy++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+    if (Math.hypot(dx, dy, dz) > BLAST - Math.random() * 0.6) continue;
+    const X = x + dx, Y = y + dy, Z = z + dz, b = get(X, Y, Z);
+    if (b === 0 || b === B.BEDROCK) continue;
+    if (b === B.TNT) { ignite(X, Y, Z, rand(0.1, 0.4)); continue; } // 연쇄 폭발
+    setBlock(X, Y, Z, 0);
+    if (Math.random() < 0.25) burst(X + 0.5, Y + 0.5, Z + 0.5, blockColor(b), 1, 7);
+  }
+  burst(cx, cy, cz, [1.3, 0.7, 0.2], 30, 10); burst(cx, cy, cz, [0.5, 0.5, 0.5], 16, 5);
+  shake = 0.35;
+  const blast = (e) => { // 밀어내고 피해량을 돌려준다
+    const d = [e.pos[0] - cx, e.pos[1] + 0.9 - cy, e.pos[2] - cz], l = Math.hypot(...d) || 1, k = Math.max(0, 1 - l / BLAST_HURT);
+    for (let i = 0; i < 3; i++) e.vel[i] += d[i] / l * k * 12;
+    return k * 110;
+  };
+  hurt(blast(P), 'TNT가 바로 옆에서 터졌어요');
+  for (const m of monsters) hitMonster(m, blast(m));
+}
+function updateFuses(dt) {
+  const due = [];
+  fuses = fuses.filter(f => {
+    if (get(f.x, f.y, f.z) !== B.TNT) return false; // 불붙은 TNT를 캐내면 꺼진다
+    f.t -= dt; if (f.t > 0) return true;
+    due.push(f); return false;
+  });
+  for (const f of due) explode(f.x, f.y, f.z);
+}
+
+// ───────────────────────── 라이플 / 탄알 상자 ─────────────────────────
+const SHOT_DMG = 10, SHOT_CD = 0.28, SHOT_RANGE = 90, MAX_AMMO = 99, MAX_BOXES = 10;
+let shotCd = 0, recoil = 0, tracers = [], ammoBoxes = [], ammoT = 0;
+function fire(pressed) {
+  if (shotCd > 0) return;
+  if (P.ammo <= 0) { if (pressed) toast('탄알이 없어요! 노란 빛기둥을 찾아가 봐요'); return; }
+  P.ammo--; shotCd = SHOT_CD; recoil = 1; updateHud();
+  const o = [P.pos[0], P.pos[1] + EYE, P.pos[2]], d = viewDir(), wall = raycast(SHOT_RANGE);
+  let t = wall ? wall.t : SHOT_RANGE, hit = null;
+  for (const m of monsters) { const mt = rayMonster(o, d, m); if (mt !== null && mt < t) { t = mt; hit = m; } }
+  const end = [0, 1, 2].map(i => o[i] + d[i] * t);
+  const cy = Math.cos(P.yaw), sy = Math.sin(P.yaw);
+  tracers.push({ a: [o[0] + cy * 0.2 + d[0] * 0.9, o[1] - 0.14 + d[1] * 0.9, o[2] - sy * 0.2 + d[2] * 0.9], b: end, t: 0.07 });
+  if (hit) { burst(...end, [0.7, 0.1, 0.1], 6, 3); hitMonster(hit, SHOT_DMG); }
+  else if (wall) {
+    burst(...end, blockColor(wall.b), 4, 2.5);
+    if (wall.b === B.TNT) ignite(wall.x, wall.y, wall.z, 0.05);
+  }
+}
+function rayMonster(o, d, m) {
+  let t0 = 0, t1 = Infinity;
+  for (let i = 0; i < 3; i++) {
+    const lo = m.pos[i] - (i === 1 ? 0 : 0.4), hi = m.pos[i] + (i === 1 ? 1.95 : 0.4);
+    if (Math.abs(d[i]) < 1e-9) { if (o[i] < lo || o[i] > hi) return null; continue; }
+    const a = (lo - o[i]) / d[i], b = (hi - o[i]) / d[i];
+    t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b));
+  }
+  return t0 <= t1 ? t0 : null;
+}
+function spawnAmmo() {
+  const p = randomGround((x, z) => { const l = Math.hypot(x - P.pos[0], z - P.pos[2]); return l > 6 && l < 40; });
+  ammoBoxes.push({ pos: p, n: Math.floor(rand(5, 11)) });
+}
+function updateAmmo(dt) {
+  shotCd -= dt; recoil = Math.max(0, recoil - dt * 6);
+  ammoT -= dt; if (ammoT <= 0) { ammoT = rand(12, 25); if (ammoBoxes.length < MAX_BOXES) spawnAmmo(); }
+  ammoBoxes = ammoBoxes.filter(a => {
+    const x = Math.floor(a.pos[0]), z = Math.floor(a.pos[2]);
+    if (solidAt(x, Math.floor(a.pos[1]), z)) a.pos[1] = Math.floor(a.pos[1]) + 1;   // 블록에 묻히면 위로
+    else if (!solidAt(x, Math.floor(a.pos[1] - 8 * dt), z)) a.pos[1] -= 8 * dt;       // 발밑이 비면 아래로
+    else a.pos[1] = Math.floor(a.pos[1]);
+    if (P.dead > 0 || P.ammo >= MAX_AMMO) return true;
+    if (Math.hypot(a.pos[0] - P.pos[0], a.pos[2] - P.pos[2]) > 1.2 || Math.abs(a.pos[1] - P.pos[1]) > 1.8) return true;
+    P.ammo = Math.min(MAX_AMMO, P.ammo + a.n); toast(`탄알 +${a.n}`); updateHud(); return false;
+  });
+}
+
+// ───────────────────────── 낙하산 괴물 ─────────────────────────
+const MAX_MONSTERS = 6, MONSTER_HP = 30, MONSTER_DMG = 12;
+let monsters = [], monsterT = 30;
+function spawnMonster() {
+  const a = rand(0, Math.PI * 2), r = rand(10, 24);
+  const x = clamp(P.pos[0] + Math.cos(a) * r, 2, W - 2), z = clamp(P.pos[2] + Math.sin(a) * r, 2, D - 2);
+  monsters.push({ pos: [x, Math.max(H + 6, P.pos[1] + 20) + rand(0, 5), z], vel: [0, 0, 0], yaw: 0, hp: MONSTER_HP, chute: true, onGround: false, cd: 0, flash: 0, walk: 0, age: 0, stuck: 0, turn: 0, turnT: 0 });
+}
+function hitMonster(m, dmg) {
+  if (dmg <= 0 || m.hp <= 0) return;
+  m.hp -= dmg; m.flash = 0.14;
+  if (m.hp <= 0) { P.kills++; burst(m.pos[0], m.pos[1] + 1, m.pos[2], [0.36, 0.62, 0.3], 22, 5); toast(`괴물을 물리쳤어요! (${P.kills}마리)`); }
+}
+function updateMonsters(dt) {
+  if (tutStep < 0) monsterT -= dt; // 연습 중에는 나오지 않는다
+  if (monsterT <= 0) {
+    monsterT = rand(35, 75);
+    const n = Math.min(Math.floor(rand(1, 4)), MAX_MONSTERS - monsters.length);
+    for (let i = 0; i < n; i++) spawnMonster();
+    if (n > 0) toast('🪂 하늘에서 괴물이 내려와요!');
+  }
+  for (const m of monsters) {
+    const dx = P.pos[0] - m.pos[0], dz = P.pos[2] - m.pos[2], dist = Math.hypot(dx, dz) || 1e-6;
+    m.flash -= dt; m.cd -= dt;
+    if (dist > 0.1) m.yaw = Math.atan2(-dx, -dz);
+    const chase = P.dead <= 0 && dist > 0.9, sp = chase ? (m.chute ? 0.8 : 2.4) : 0;
+    const k = Math.min(1, dt * (m.onGround ? 10 : 3));
+    if ((m.turnT -= dt) <= 0) m.turn = 0;
+    const ct = Math.cos(m.turn), st = Math.sin(m.turn); // 막혔을 때는 비스듬히 돌아간다
+    const gx = (dx * ct - dz * st) / dist, gz = (dx * st + dz * ct) / dist;
+    m.vel[0] += (gx * sp - m.vel[0]) * k; m.vel[2] += (gz * sp - m.vel[2]) * k;
+    if (m.chute) m.vel[1] += (-3 - m.vel[1]) * Math.min(1, dt * 4); else m.vel[1] = Math.max(-40, m.vel[1] - 28 * dt);
+    m.walk += Math.hypot(m.vel[0], m.vel[2]) * dt * 4;
+    const hx = moveAxis(0, m.vel[0] * dt, m), hz = moveAxis(2, m.vel[2] * dt, m);
+    if ((hx || hz) && m.onGround && chase) m.vel[1] = 8.6; // 한 칸 턱은 뛰어넘는다
+    const vy = m.vel[1]; m.onGround = moveAxis(1, vy * dt, m) && vy < 0;
+    if (m.onGround) m.chute = false;
+    if (!m.chute && chase && (hx || hz)) m.stuck += dt; // 벽에 닿은 시간이 쌓이면 돌아갈 방향을 고른다
+    if (m.stuck > 0.5) { m.stuck = 0; m.turnT = rand(0.8, 2); m.turn = (Math.random() < 0.5 ? -1 : 1) * rand(0.9, 2); }
+    if (!m.chute) m.age += dt;
+    if (!m.chute && dist < 1.3 && Math.abs(P.pos[1] - m.pos[1]) < 1.8 && m.cd <= 0 && P.dead <= 0) { m.cd = 1; hurt(MONSTER_DMG, '괴물에게 당했어요'); }
+  }
+  monsters = monsters.filter(m => m.hp > 0 && m.age < 180);
+}
+
+// ───────────────────────── 조각(파티클)과 물체 그리기 ─────────────────────────
+let particles = [];
+function burst(x, y, z, col, n, speed) {
+  for (let i = 0; i < n && particles.length < 400; i++)
+    particles.push({ pos: [x, y, z], vel: [rand(-1, 1) * speed, rand(-0.3, 1) * speed, rand(-1, 1) * speed], t: rand(0.3, 0.9), s: rand(0.06, 0.16), col });
+}
+function updateParticles(dt) {
+  for (const p of particles) { p.t -= dt; p.vel[1] -= 18 * dt; for (let i = 0; i < 3; i++) p.pos[i] += p.vel[i] * dt; }
+  particles = particles.filter(p => p.t > 0); tracers = tracers.filter(t => (t.t -= dt) > 0);
+  shake = Math.max(0, shake - dt);
+}
+function resetEntities() {
+  monsters = []; fuses = []; particles = []; tracers = []; ammoBoxes = []; mining = null; shake = 0;
+  monsterT = rand(25, 45); ammoT = rand(12, 25);
+  for (let i = 0; i < 5; i++) spawnAmmo();
+}
+const entVAO = gl.createVertexArray(), entVBO = gl.createBuffer();
+gl.bindVertexArray(entVAO); gl.bindBuffer(gl.ARRAY_BUFFER, entVBO);
+gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
+gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
+gl.bindVertexArray(null);
+// 상자 하나: 중심 c, 크기 s (물체 기준 좌표). 축 pv[y, z]에서 pitch만큼 기울이고, yaw로 돌린 뒤 org로 옮긴다.
+function pushBox(out, org, yaw, c, s, col, pitch = 0, pv = [0, 0], glow = false) {
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  for (const f of FACES) {
+    const l = glow ? 1 : f.light;
+    for (const q of [0, 1, 2, 0, 2, 3]) {
+      const ar = (q === 1 || q === 2) ? 1 : 0, au = q >= 2 ? 1 : 0;
+      const x = c[0] + (f.o[0] + ar * f.r[0] + au * f.u[0] - 0.5) * s[0];
+      const y0 = c[1] + (f.o[1] + ar * f.r[1] + au * f.u[1] - 0.5) * s[1] - pv[0];
+      const z0 = c[2] + (f.o[2] + ar * f.r[2] + au * f.u[2] - 0.5) * s[2] - pv[1];
+      const y = pv[0] + y0 * cp - z0 * sp, z = pv[1] + y0 * sp + z0 * cp;
+      out.push(org[0] + x * cy + z * sy, org[1] + y, org[2] - x * sy + z * cy, col[0] * l, col[1] * l, col[2] * l);
+    }
+  }
+}
+function drawBoxes(v, mvp, eye, fogNear, fogFar) {
+  if (!v.length) return;
+  gl.useProgram(entProg); gl.uniformMatrix4fv(U.emvp, false, mvp); gl.uniform3fv(U.ecam, eye); gl.uniform3fv(U.esky, SKY); gl.uniform2f(U.efog, fogNear, fogFar);
+  gl.bindVertexArray(entVAO); gl.bindBuffer(gl.ARRAY_BUFFER, entVBO); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW);
+  gl.drawArrays(gl.TRIANGLES, 0, v.length / 6);
+}
+function drawMonster(v, m) {
+  const box = (c, s, col, ...rest) => pushBox(v, m.pos, m.yaw, c, s, m.flash > 0 ? [1, 0.3, 0.3] : col, ...rest);
+  const skin = [0.36, 0.62, 0.3], white = [0.95, 0.95, 0.95];
+  const swing = m.chute ? 0.15 : Math.sin(m.walk) * 0.7, arm = m.chute ? 2.9 : 1.45; // 낙하 중엔 만세, 땅에선 앞으로 뻗는다
+  box([0, 1.65, 0], [0.5, 0.5, 0.5], skin);
+  box([0, 1.5, -0.255], [0.26, 0.06, 0.03], [0.12, 0.05, 0.05]);
+  box([0, 1.06, 0], [0.5, 0.68, 0.28], [0.42, 0.25, 0.55]);
+  for (const s of [-1, 1]) {
+    box([s * 0.12, 1.7, -0.255], [0.11, 0.09, 0.03], [1, 0.15, 0.1], 0, [0, 0], true);
+    box([s * 0.35, 1.05, 0], [0.18, 0.65, 0.2], skin, arm + s * swing * 0.15, [1.33, 0]);
+    box([s * 0.13, 0.36, 0], [0.22, 0.72, 0.24], [0.22, 0.22, 0.32], s * swing, [0.72, 0]);
+  }
+  if (!m.chute) return;
+  box([0, 3.75, 0], [1.5, 0.22, 1.5], white);
+  box([0, 3.55, 0], [2.3, 0.22, 2.3], [0.9, 0.25, 0.2]);
+  for (const sx of [-1, 1]) {
+    box([sx * 1.25, 3.3, 0], [0.25, 0.35, 1.9], white);
+    for (const sz of [-1, 1]) box([sx * 0.35, 2.55, 0], [0.03, 2, 0.03], [0.2, 0.2, 0.2], sz * 0.45, [1.6, 0]);
+  }
+}
+function drawEntities(mvp, eye, proj, now) {
+  const v = [];
+  for (const m of monsters) drawMonster(v, m);
+  for (const a of ammoBoxes) {
+    const o = [a.pos[0], a.pos[1] + 0.3 + Math.sin(now / 400 + a.pos[0]) * 0.08, a.pos[2]], yaw = now / 900;
+    pushBox(v, o, yaw, [0, 0, 0], [0.5, 0.3, 0.34], [0.33, 0.4, 0.2]);
+    for (const i of [-1, 0, 1]) pushBox(v, o, yaw, [i * 0.14, 0.22, 0], [0.08, 0.16, 0.08], [0.95, 0.75, 0.25]);
+    pushBox(v, o, yaw, [0, 3.3, 0], [0.05, 5, 0.05], [1, 0.9, 0.35], 0, [0, 0], true); // 멀리서도 보이는 빛기둥
+  }
+  for (const f of fuses) if (Math.sin(f.t * (f.t < 1 ? 40 : 18)) > 0) pushBox(v, [f.x + 0.5, f.y + 0.5, f.z + 0.5], 0, [0, 0, 0], [1.02, 1.02, 1.02], [1, 1, 1], 0, [0, 0], true);
+  for (const p of particles) pushBox(v, p.pos, 0, [0, 0, 0], [p.s, p.s, p.s], p.col);
+  for (const t of tracers) {
+    const d = [0, 1, 2].map(i => t.b[i] - t.a[i]), l = Math.hypot(...d) || 1;
+    pushBox(v, t.a, Math.atan2(-d[0], -d[2]), [0, 0, -l / 2], [0.025, 0.025, l], [1, 0.95, 0.5], Math.asin(clamp(d[1] / l, -1, 1)), [0, 0], true);
+  }
+  drawBoxes(v, mvp, eye, 45, 110);
+
+  if (HOTBAR[selected] !== RIFLE || P.dead > 0) return;
+  // 손에 든 라이플 (화면 기준 좌표)
+  const g = [], o = [0.24, -0.22 + recoil * 0.015, -0.5 + recoil * 0.07], up = recoil * 0.06;
+  const part = (c, s, col, glow) => pushBox(g, o, 0, c, s, col, up, [0, 0], glow);
+  const wood = [0.5, 0.33, 0.18], dark = [0.15, 0.15, 0.18];
+  part([0, 0, 0], [0.06, 0.08, 0.34], [0.3, 0.32, 0.36]);
+  part([0, 0.012, -0.36], [0.028, 0.028, 0.42], [0.2, 0.21, 0.24]);
+  part([0, -0.02, -0.26], [0.05, 0.05, 0.22], wood);
+  part([0, -0.04, 0.25], [0.055, 0.1, 0.2], wood);
+  part([0, -0.1, -0.06], [0.04, 0.14, 0.07], dark);
+  part([0, 0.06, -0.02], [0.03, 0.035, 0.14], dark);
+  if (recoil > 0.6) part([0, 0.012, -0.62], [0.1, 0.1, 0.1], [1, 0.85, 0.35], true);
+  gl.clear(gl.DEPTH_BUFFER_BIT); drawBoxes(g, proj, [0, 0, 0], 1000, 2000);
+}
+// 게임 진행 한 프레임 (플레이어 이동 제외)
+function updateGame(dt) {
+  if (P.dead > 0) {
+    P.dead -= dt; deathEl.querySelector('.cnt').textContent = `${Math.max(1, Math.ceil(P.dead))}초 뒤 다른 곳에서 다시 시작해요`;
+    if (P.dead <= 0) respawnRandom();
+  } else {
+    P.invuln -= dt; P.sinceHurt += dt;
+    if (P.sinceHurt > 6 && P.hp < MAX_HP) { P.hp = Math.min(MAX_HP, P.hp + 3 * dt); updateHud(); } // 6초 동안 안 다치면 회복
+    if (mouseHeld === 0 && HOTBAR[selected] === RIFLE) fire(false);
+    if (mouseHeld === 2) { repeatT -= dt; if (repeatT <= 0) { repeatT = 0.22; placeBlock(false); } }
+  }
+  updateMining(dt); updateFuses(dt); updateAmmo(dt); updateMonsters(dt); updateParticles(dt);
 }
 
 // ───────────────────────── 저장 / 불러오기 ─────────────────────────
@@ -540,59 +939,121 @@ function rleDecode(bytes, len) {
 function toB64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
 function fromB64(str) { const s = atob(str), u8 = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u8[i] = s.charCodeAt(i); return u8; }
 
-function saveWorld(silent) {
+// ── 사용자와 저장 슬롯 ──
+// blockworld_users: { v, current, users: [{ id, name, avatar, slot }] }. 세계는 사용자·슬롯마다 키 하나에 저장한다.
+const USERS_KEY = 'blockworld_users', SLOTS = 5, MAX_USERS = 6;
+const AVATARS = ['🦊', '🐼', '🐯', '🐸', '🐰', '🦖', '🤖', '👾'];
+const slotKey = (uid, i) => `blockworld_save_${uid}_${i}`;
+let roster = null;
+const me = () => roster.users.find(u => u.id === roster.current);
+const newId = () => Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+function saveRoster() {
+  try { localStorage.setItem(USERS_KEY, JSON.stringify(roster)); return true; }
+  catch (e) { toast('사용자 저장 실패: 저장 공간이 부족해요'); return false; }
+}
+function loadRoster() {
   try {
-    const data = { v: 1, w: W, h: H, d: D, seed, selected, player: { pos: P.pos, yaw: P.yaw, pitch: P.pitch, fly: P.fly }, world: toB64(rleEncode(world)) };
-    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
-    worldDirty = false;
-    if (!silent) toast('저장했어요 💾');
+    const r = JSON.parse(localStorage.getItem(USERS_KEY));
+    if (r && r.users.length) { roster = r; if (!me()) r.current = r.users[0].id; return; }
+  } catch (e) { console.warn('사용자 목록을 읽지 못함', e); }
+  const u = { id: newId(), name: '플레이어 1', avatar: AVATARS[0], slot: 0 };
+  roster = { v: 1, current: u.id, users: [u] };
+  // 슬롯이 없던 시절의 저장을 1번 슬롯으로 옮긴다
+  const old = localStorage.getItem(OLD_SAVE_KEY);
+  try {
+    if (old) localStorage.setItem(slotKey(u.id, 0), old);
+    if (saveRoster() && old) localStorage.removeItem(OLD_SAVE_KEY);
+  } catch (e) { console.warn('이전 저장을 옮기지 못함', e); }
+}
+
+function saveWorld(silent, slot = me().slot) {
+  try {
+    const data = { v: 2, w: W, h: H, d: D, seed, selected, savedAt: Date.now(), hp: P.hp, ammo: P.ammo, tnt: P.tnt, kills: P.kills,
+      player: { pos: P.pos, yaw: P.yaw, pitch: P.pitch, fly: P.fly }, world: toB64(rleEncode(world)) };
+    localStorage.setItem(slotKey(me().id, slot), JSON.stringify(data));
+    if (slot === me().slot) worldDirty = false;
+    if (!silent) toast(`${slot + 1}번 슬롯에 저장했어요 💾`);
     return true;
   } catch (e) { toast('저장 실패: 저장 공간이 부족해요'); return false; }
 }
-function loadWorld() {
-  try {
-    const raw = localStorage.getItem(SAVE_KEY); if (!raw) return false;
-    const s = JSON.parse(raw);
-    if (s.v !== 1 || s.w !== W || s.h !== H || s.d !== D) return false;
-    world = rleDecode(fromB64(s.world), W * H * D); seed = s.seed;
-    P.pos = s.player.pos.slice(); P.yaw = s.player.yaw; P.pitch = s.player.pitch; P.fly = !!s.player.fly; P.vel = [0, 0, 0];
-    selected = s.selected || 0;
-    return true;
-  } catch (e) { console.warn('불러오기 실패', e); return false; }
+function readSlot(i) { // 없으면 null, 읽을 수 없으면 { bad: true }
+  const raw = localStorage.getItem(slotKey(me().id, i)); if (!raw) return null;
+  try { const s = JSON.parse(raw); return (s.v === 1 || s.v === 2) && s.w === W && s.h === H && s.d === D ? s : { bad: true }; }
+  catch (e) { return { bad: true }; }
 }
-function rebuildAll() { chunks.forEach(c => c.dirty = true); }
-function newWorld() {
-  generate((Math.random() * 1e9) | 0); spawn(); rebuildAll(); saveWorld(true);
-  toast('새 세계를 만들었어요 🌍');
+function loadSlot(i) {
+  const s = readSlot(i); if (!s || s.bad) return false;
+  try {
+    const w = rleDecode(fromB64(s.world), W * H * D), pos = s.player.pos.slice();
+    world = w; seed = s.seed;
+    Object.assign(P, { pos, yaw: s.player.yaw, pitch: s.player.pitch, fly: !!s.player.fly, vel: [0, 0, 0], peak: pos[1] });
+  } catch (e) { console.warn('불러오기 실패', e); return false; }
+  resetStats(s); selected = clamp(s.selected || 0, 0, HOTBAR.length - 1);
+  if (collidesAt(...P.pos)) spawn();
+  resetEntities();
+  if (P.hp <= 0) respawnRandom(); // 쓰러진 채로 저장된 경우
+  afterWorldChange(); return true;
+}
+function resetStats(s = {}) {
+  Object.assign(P, { hp: s.hp ?? MAX_HP, ammo: s.ammo ?? 10, tnt: s.tnt ?? 0, kills: s.kills ?? 0, dead: 0, invuln: 3, sinceHurt: 99 });
+  deathEl.classList.remove('show');
+}
+function afterWorldChange() { chunks.forEach(c => c.dirty = true); worldDirty = false; selectSlot(selected); updateHud(); }
+function freshWorld() { generate((Math.random() * 1e9) | 0); spawn(); resetStats(); selected = 0; resetEntities(); afterWorldChange(); }
+function newWorldIn(i) {
+  if (i !== me().slot && worldDirty && !saveWorld(true)) return;
+  me().slot = i; saveRoster(); freshWorld();
+  if (saveWorld(true)) toast(`${i + 1}번 슬롯에 새 세계를 만들었어요 🌍`);
+}
+function openSlot(i) {
+  if (worldDirty && !saveWorld(true)) return;
+  if (!loadSlot(i)) { toast('이 슬롯은 읽을 수 없어요'); return; }
+  me().slot = i; saveRoster(); toast(`${i + 1}번 슬롯을 불러왔어요`);
+}
+function openUser() { // 지금 사용자가 마지막에 쓰던 슬롯을 연다
+  const u = me(); if (loadSlot(u.slot)) return;
+  if (readSlot(u.slot)) { // 읽지 못한 저장은 덮어쓰지 않고 빈 슬롯에서 시작한다
+    const free = [...Array(SLOTS).keys()].find(i => !readSlot(i));
+    if (free !== undefined) { u.slot = free; saveRoster(); }
+  }
+  freshWorld();
+}
+function switchUser(id) {
+  if (worldDirty && !saveWorld(true)) return false;
+  roster.current = id; saveRoster(); openUser(); toast(`${me().avatar} ${me().name}, 반가워요!`);
+  return true;
 }
 
 // ───────────────────────── UI ─────────────────────────
 const hotbarEl = document.getElementById('hotbar'), nameEl = document.getElementById('blockname');
 HOTBAR.forEach((id, i) => {
   const el = document.createElement('div'); el.className = 'slot';
-  const t = BLOCKS[id][1][1];
+  const t = itemTile(id);
   el.style.backgroundImage = `url(${atlas.toDataURL()})`;
   el.style.backgroundSize = '288px 288px';
   el.style.backgroundPosition = `${-(t % 8) * 36}px ${-Math.floor(t / 8) * 36}px`;
-  el.title = BLOCKS[id][0];
-  if (i < 10) el.innerHTML = `<span class="k">${(i + 1) % 10}</span>`;
+  el.title = itemName(id);
+  const key = i < 10 ? (i + 1) % 10 : id === B.TNT ? 'T' : id === RIFLE ? 'R' : '';
+  el.innerHTML = `<span class="k">${key}</span>` + (id === B.TNT || id === RIFLE ? '<span class="n"></span>' : '');
   el.addEventListener('click', () => selectSlot(i));
   el.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); selectSlot(i); }, { passive: false });
   hotbarEl.appendChild(el);
 });
+let prevSlot = 0;
+function toggleRifle() { const g = HOTBAR.indexOf(RIFLE); if (selected === g) selectSlot(prevSlot); else { prevSlot = selected; selectSlot(g); } }
 function selectSlot(i) {
   selected = (i + HOTBAR.length) % HOTBAR.length;
   [...hotbarEl.children].forEach((el, j) => el.classList.toggle('sel', j === selected));
   hotbarEl.children[selected].scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  nameEl.textContent = BLOCKS[HOTBAR[selected]][0]; nameEl.style.opacity = 1;
+  nameEl.textContent = itemName(HOTBAR[selected]); nameEl.style.opacity = 1;
   clearTimeout(selectSlot.h); selectSlot.h = setTimeout(() => nameEl.style.opacity = 0, 1200);
-  tutEvent('select');
+  tutEvent(HOTBAR[selected] === RIFLE ? 'gun' : 'select');
 }
 
 const overlay = document.getElementById('overlay'), msgEl = document.getElementById('msg');
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window && !matchMedia('(pointer: fine)').matches;
 if (isTouch) document.body.classList.add('touch');
-let playing = false;
+let playing = false, started = false;
 
 // ───────────────────────── 연습 미션 (처음 하는 아이들을 위한 단계별 안내) ─────────────────────────
 const TUT_KEY = 'blockworld_tutorial_done';
@@ -600,18 +1061,20 @@ const TUT = isTouch ? [
   { ev: 'look', ic: '👉', msg: '화면 오른쪽을 손가락으로 밀어서 주변을 둘러봐요' },
   { ev: 'move', ic: '🕹️', msg: '화면 왼쪽을 누른 채 밀면 걸어가요' },
   { ev: 'jump', ic: '⤒', msg: '⤒ 버튼을 눌러 점프해요' },
-  { ev: 'break', ic: '⛏', msg: '가운데 + 표시로 블록을 겨누고 ⛏ 버튼! 블록을 부숴요' },
+  { ev: 'break', ic: '⛏', msg: '가운데 + 표시로 블록을 겨누고 ⛏ 버튼을 3초 꾹! 블록을 캐요' },
   { ev: 'place', ic: '🧱', msg: '🧱 버튼을 누르면 블록이 생겨요' },
   { ev: 'select', ic: '🎨', msg: '아래 칸에서 다른 블록을 골라 봐요' },
-  { ev: 'fly', ic: '✈', msg: '✈ 버튼을 누르면 하늘을 날 수 있어요' },
+  { ev: 'gun', ic: '🔫', msg: '🔫 버튼으로 라이플을 꺼내요. ⛏ 버튼이 발사예요' },
+  { ev: 'fly', ic: '✈', msg: '✈ 버튼을 누르면 날아요. 내려올 땐 ⤓ 버튼으로 천천히!' },
 ] : [
   { ev: 'look', ic: '🖱️', msg: '마우스를 움직여서 주변을 둘러봐요' },
   { ev: 'move', ic: '⌨️', msg: 'W 키를 꾹 누르면 앞으로 걸어가요 (A·S·D는 왼쪽·뒤·오른쪽)' },
   { ev: 'jump', ic: '⬆️', msg: '스페이스바를 눌러 점프해요' },
-  { ev: 'break', ic: '👆', msg: '가운데 + 표시로 블록을 겨누고 왼쪽 클릭! 블록을 부숴요' },
+  { ev: 'break', ic: '👆', msg: '가운데 + 표시로 블록을 겨누고 왼쪽 버튼을 3초 동안 꾹! 블록을 캐요' },
   { ev: 'place', ic: '👉', msg: '이번엔 오른쪽 클릭! 블록을 놓아요' },
   { ev: 'select', ic: '🎨', msg: '숫자 키(1~9)나 마우스 휠로 다른 블록을 골라요' },
-  { ev: 'fly', ic: '✈️', msg: 'F 키를 누르면 하늘을 날아요 (스페이스 위로, Shift 아래로)' },
+  { ev: 'gun', ic: '🔫', msg: 'R 키로 라이플을 꺼내요. 왼쪽 클릭으로 괴물을 쏴요' },
+  { ev: 'fly', ic: '✈️', msg: 'F 키를 누르면 날아요. 내려올 땐 Shift로 천천히! 높은 데서 떨어지면 쓰러져요' },
 ];
 let tutStep = localStorage.getItem(TUT_KEY) ? -1 : 0, tutLookAcc = 0, tutMoveAcc = 0, tutBusy = false;
 const tutEl = document.getElementById('tut');
@@ -638,7 +1101,7 @@ function tutEvent(ev) {
       tutStep = -1; localStorage.setItem(TUT_KEY, '1');
       tutEl.querySelector('.ic').textContent = '🎉';
       tutEl.querySelector('.st').textContent = '연습 끝!';
-      tutEl.querySelector('.msg').textContent = '이제 나만의 집이나 탑을 지어 봐요!';
+      tutEl.querySelector('.msg').textContent = '이제 집을 짓고, 하늘에서 오는 괴물을 조심해요!';
       tutHideT = setTimeout(() => tutEl.classList.remove('show'), 4000);
       return;
     }
@@ -654,7 +1117,7 @@ document.getElementById('btn-tut').onclick = () => {
 
 function startPlaying() {
   msgEl.textContent = '';
-  if (isTouch) { playing = true; overlay.classList.add('hidden'); tutShow(); return; }
+  if (isTouch) { playing = started = true; overlay.classList.add('hidden'); tutShow(); return; }
   try {
     const r = canvas.requestPointerLock();
     if (r && r.catch) r.catch(() => { msgEl.textContent = '잠시 후 다시 눌러 주세요.'; });
@@ -662,23 +1125,84 @@ function startPlaying() {
 }
 function pause() {
   playing = false; overlay.classList.remove('hidden');
-  document.getElementById('btn-play').textContent = '계속하기';
   for (const k in keys) keys[k] = false;
   mouseHeld = -1; tutShow();
   if (worldDirty) saveWorld(true);
+  renderMenu();
 }
 document.addEventListener('pointerlockchange', () => {
-  if (document.pointerLockElement === canvas) { playing = true; overlay.classList.add('hidden'); tutShow(); }
+  if (document.pointerLockElement === canvas) { playing = started = true; overlay.classList.add('hidden'); tutShow(); }
   else if (playing) pause();
 });
 document.getElementById('btn-play').onclick = startPlaying;
-document.getElementById('btn-save').onclick = () => saveWorld(false);
-const btnNew = document.getElementById('btn-new');
-btnNew.onclick = () => {
-  if (!btnNew.dataset.armed) { btnNew.dataset.armed = '1'; btnNew.textContent = '정말 새로 만들까요? (지금 세계는 사라져요)'; setTimeout(() => { delete btnNew.dataset.armed; btnNew.textContent = '새 세계 만들기'; }, 4000); return; }
-  delete btnNew.dataset.armed; btnNew.textContent = '새 세계 만들기';
-  newWorld();
+// ───────────────────────── 메뉴: 사용자와 저장 슬롯 ─────────────────────────
+function make(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; }
+function menuBtn(label, cls, fn, confirmText) { // confirmText가 있으면 두 번 눌러야 실행
+  const b = make('button', 'mini ' + cls, label);
+  let armed = 0;
+  b.onclick = () => {
+    if (confirmText && !armed) { b.textContent = confirmText; armed = setTimeout(() => { armed = 0; b.textContent = label; }, 4000); return; }
+    clearTimeout(armed); fn(); renderMenu();
+  };
+  return b;
+}
+const userForm = document.getElementById('user-form'), userName = document.getElementById('user-name'), avatarBox = document.getElementById('avatars');
+let formUser = null, formAvatar = AVATARS[0];
+function openUserForm(u) { // u가 없으면 새 사용자
+  formUser = u; userName.value = u ? u.name : ''; formAvatar = u ? u.avatar : AVATARS[roster.users.length % AVATARS.length];
+  document.getElementById('user-ok').textContent = u ? '바꾸기' : '만들기';
+  drawAvatars(); userForm.hidden = false; userName.focus();
+}
+function drawAvatars() {
+  avatarBox.replaceChildren(...AVATARS.map(a => { const b = make('button', a === formAvatar ? 'on' : '', a); b.onclick = () => { formAvatar = a; drawAvatars(); }; return b; }));
+}
+document.getElementById('user-cancel').onclick = () => { userForm.hidden = true; };
+userForm.onsubmit = (e) => {
+  e.preventDefault();
+  const name = userName.value.trim(); if (!name) { toast('이름을 적어 주세요'); return; }
+  if (roster.users.some(u => u !== formUser && u.name === name)) { toast('이미 있는 이름이에요'); return; }
+  if (formUser) { formUser.name = name; formUser.avatar = formAvatar; saveRoster(); }
+  else {
+    const u = { id: newId(), name, avatar: formAvatar, slot: 0 }; roster.users.push(u);
+    if (!switchUser(u.id)) roster.users.pop();
+  }
+  userForm.hidden = true; renderMenu();
 };
+function deleteUser() {
+  const u = me(); for (let i = 0; i < SLOTS; i++) localStorage.removeItem(slotKey(u.id, i));
+  roster.users = roster.users.filter(q => q !== u); roster.current = roster.users[0].id;
+  userForm.hidden = true; saveRoster(); openUser();
+}
+function renderMenu() {
+  const users = roster.users.map(u => {
+    const b = make('button', 'user' + (u.id === roster.current ? ' on' : ''), `${u.avatar} ${u.name}`);
+    b.onclick = () => { if (u.id !== roster.current) { userForm.hidden = true; switchUser(u.id); renderMenu(); } }; return b;
+  });
+  if (roster.users.length < MAX_USERS) { const b = make('button', 'user add', '＋ 새 사용자'); b.onclick = () => openUserForm(null); users.push(b); }
+  document.getElementById('users').replaceChildren(...users);
+  const tools = [menuBtn('이름 바꾸기', 'ghost', () => openUserForm(me()))];
+  if (roster.users.length > 1) tools.push(menuBtn('이 사용자 지우기', 'ghost', deleteUser, '정말 지울까요? 저장도 모두 사라져요'));
+  document.getElementById('user-tools').replaceChildren(...tools);
+
+  const cur = me().slot;
+  document.getElementById('slots').replaceChildren(...Array.from({ length: SLOTS }, (_, i) => {
+    const s = readSlot(i), row = make('div', 'sv' + (i === cur ? ' on' : '')), tx = make('div', 'sv-t');
+    const when = s && s.savedAt ? new Date(s.savedAt).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '이전 버전 저장';
+    const info = !s ? (i === cur ? '아직 저장 전' : '비어 있음') : s.bad ? '읽을 수 없는 저장' : `${when} · ❤ ${Math.ceil(s.hp ?? MAX_HP)} · 물리친 괴물 ${s.kills ?? 0}`;
+    tx.append(make('b', '', `${i + 1}번 슬롯${i === cur ? ' · 지금 세계' : ''}`), make('span', '', info));
+    row.append(tx);
+    if (i === cur) row.append(menuBtn('저장', '', () => saveWorld(false)), menuBtn('새 세계', 'danger', () => newWorldIn(i), '지금 세계를 지울까요?'));
+    else {
+      if (!s) row.append(menuBtn('새 세계', '', () => newWorldIn(i)));
+      else if (!s.bad) row.append(menuBtn('불러오기', '', () => openSlot(i)));
+      row.append(menuBtn('여기에 복사', 'alt', () => saveWorld(false, i), s ? '덮어쓸까요?' : ''));
+      if (s) row.append(menuBtn('지우기', 'ghost', () => localStorage.removeItem(slotKey(me().id, i)), '정말 지울까요?'));
+    }
+    return row;
+  }));
+  document.getElementById('btn-play').textContent = started ? '▶ 계속하기' : readSlot(cur) ? '▶ 이어하기' : '▶ 시작하기';
+}
+
 const sensEl = document.getElementById('sens');
 sens = parseFloat(localStorage.getItem('blockworld_sens') || '1'); sensEl.value = sens; document.getElementById('sens-v').textContent = sens.toFixed(1);
 sensEl.oninput = () => { sens = parseFloat(sensEl.value); document.getElementById('sens-v').textContent = sens.toFixed(1); localStorage.setItem('blockworld_sens', sens); };
@@ -687,7 +1211,9 @@ sensEl.oninput = () => { sens = parseFloat(sensEl.value); document.getElementByI
 window.addEventListener('keydown', (e) => {
   if (!playing) return;
   keys[e.code] = true;
-  if (e.code === 'KeyF' && !e.repeat) { P.fly = !P.fly; P.vel[1] = 0; toast(P.fly ? '비행 모드 ✈' : '걷기 모드'); tutEvent('fly'); }
+  if (e.code === 'KeyR' && !e.repeat) toggleRifle();
+  if (e.code === 'KeyT' && !e.repeat) selectSlot(HOTBAR.indexOf(B.TNT));
+  if (e.code === 'KeyF' && !e.repeat && P.dead <= 0) { P.fly = !P.fly; P.vel[1] = 0; toast(P.fly ? '비행 모드 ✈' : '걷기 모드'); tutEvent('fly'); }
   if (/^Digit[0-9]$/.test(e.code)) { const n = +e.code.slice(5); selectSlot(n === 0 ? 9 : n - 1); }
   if (e.code === 'Space') e.preventDefault();
 });
@@ -700,12 +1226,12 @@ document.addEventListener('mousemove', (e) => {
 });
 let mouseHeld = -1, repeatT = 0;
 canvas.addEventListener('mousedown', (e) => {
-  if (!playing || isTouch) return;
-  if (e.button === 0) { breakBlock(); mouseHeld = 0; repeatT = 0.3; }
-  else if (e.button === 2) { placeBlock(); mouseHeld = 2; repeatT = 0.3; }
+  if (!playing || isTouch || P.dead > 0) return;
+  if (e.button === 0) { mouseHeld = 0; pressBreak(); }
+  else if (e.button === 2) { mouseHeld = 2; repeatT = 0.3; placeBlock(true); }
   else if (e.button === 1) { e.preventDefault(); pickBlock(); }
 });
-window.addEventListener('mouseup', () => { mouseHeld = -1; });
+window.addEventListener('mouseup', releaseHold);
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 window.addEventListener('wheel', (e) => { if (playing) selectSlot(selected + (e.deltaY > 0 ? 1 : -1)); }, { passive: true });
 
@@ -753,9 +1279,10 @@ window.addEventListener('wheel', (e) => { if (playing) selectSlot(selected + (e.
   };
   hold('tb-jump', () => touchBtn.jump = true, () => touchBtn.jump = false);
   hold('tb-down', () => touchBtn.down = true, () => touchBtn.down = false);
-  hold('tb-break', () => { breakBlock(); mouseHeld = 0; repeatT = 0.35; }, () => mouseHeld = -1);
-  hold('tb-place', () => { placeBlock(); mouseHeld = 2; repeatT = 0.35; }, () => mouseHeld = -1);
-  hold('tb-fly', () => { P.fly = !P.fly; P.vel[1] = 0; toast(P.fly ? '비행 모드 ✈' : '걷기 모드'); tutEvent('fly'); });
+  hold('tb-break', () => { if (P.dead > 0) return; mouseHeld = 0; pressBreak(); }, releaseHold);
+  hold('tb-place', () => { if (P.dead > 0) return; mouseHeld = 2; repeatT = 0.35; placeBlock(true); }, releaseHold);
+  hold('tb-gun', toggleRifle);
+  hold('tb-fly', () => { if (P.dead > 0) return; P.fly = !P.fly; P.vel[1] = 0; toast(P.fly ? '비행 모드 ✈' : '걷기 모드'); tutEvent('fly'); });
   hold('tb-menu', () => pause());
 })();
 
@@ -766,6 +1293,7 @@ function resize() {
 }
 window.addEventListener('resize', resize); resize();
 
+const esc = (s) => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const infoEl = document.getElementById('info');
 let last = performance.now(), fpsAcc = 0, fpsN = 0, fps = 0, autoSaveT = 0;
 function frame(now) {
@@ -775,8 +1303,9 @@ function frame(now) {
 
   if (playing) {
     // 물리를 잘게 나눠 빠른 낙하에도 블록을 뚫지 않게 한다
-    let rest = dt; while (rest > 0) { const s = Math.min(rest, 1 / 60); updatePlayer(s); rest -= s; }
-    if (mouseHeld >= 0) { repeatT -= dt; if (repeatT <= 0) { repeatT = 0.22; mouseHeld === 0 ? breakBlock() : placeBlock(); } }
+    let rest = dt; while (rest > 0) { const s = Math.min(rest, 1 / 60); if (P.dead <= 0) updatePlayer(s); rest -= s; }
+    target = raycast(6); updateGame(dt);
+    worldDirty = true; // 위치·체력·탄알도 저장 대상이라 플레이했다면 늘 저장한다
     autoSaveT += dt; if (autoSaveT > 30) { autoSaveT = 0; if (worldDirty) saveWorld(true); }
   }
   target = raycast(6);
@@ -790,7 +1319,8 @@ function frame(now) {
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
 
-  const eye = [P.pos[0], P.pos[1] + EYE, P.pos[2]];
+  const eye = [P.pos[0], P.pos[1] + (P.dead > 0 ? 0.4 : EYE), P.pos[2]];
+  if (shake > 0) for (let i = 0; i < 3; i++) eye[i] += rand(-0.15, 0.15) * shake;
   const proj = perspective(70 * Math.PI / 180, canvas.width / canvas.height, 0.05, 250);
   const mvp = mul(proj, lookDir(eye, viewDir()));
 
@@ -805,21 +1335,17 @@ function frame(now) {
     gl.uniformMatrix4fv(U.lmvp, false, mvp); gl.uniform3f(U.loff, target.x, target.y, target.z);
     gl.bindVertexArray(lineVAO); gl.drawArrays(gl.LINES, 0, 24); gl.disable(gl.BLEND);
   }
+  drawEntities(mvp, eye, proj, now);
   gl.bindVertexArray(null);
 
-  infoEl.innerHTML = `위치 ${P.pos[0].toFixed(1)}, ${P.pos[1].toFixed(1)}, ${P.pos[2].toFixed(1)}<br>` +
-    `${P.fly ? '✈ 비행' : '🚶 걷기'} · ${BLOCKS[HOTBAR[selected]][0]}<br>${fps} FPS`;
+  infoEl.innerHTML = `${esc(me().avatar + ' ' + me().name)} · 물리친 괴물 ${P.kills}<br>위치 ${P.pos[0].toFixed(1)}, ${P.pos[1].toFixed(1)}, ${P.pos[2].toFixed(1)}<br>` +
+    `${P.fly ? '✈ 비행' : '🚶 걷기'} · ${itemName(HOTBAR[selected])}<br>${fps} FPS`;
 }
 
 // ───────────────────────── 시작 ─────────────────────────
-if (loadWorld()) {
-  document.getElementById('btn-play').textContent = '이어하기';
-  if (collidesAt(P.pos[0], P.pos[1], P.pos[2])) spawn();
-} else {
-  generate((Math.random() * 1e9) | 0); spawn();
-}
-rebuildAll();
-selectSlot(selected);
+loadRoster();
+openUser();
+renderMenu();
 document.addEventListener('visibilitychange', () => { if (document.hidden && worldDirty) saveWorld(true); });
 window.addEventListener('pagehide', () => { if (worldDirty) saveWorld(true); });
 requestAnimationFrame(frame);
