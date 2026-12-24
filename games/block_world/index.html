@@ -85,6 +85,12 @@
   #tut.ok { animation: pop .5s; background: #d7f5e9; }
   @keyframes pop { 0% { transform: translateX(-50%) scale(1); } 40% { transform: translateX(-50%) scale(1.08); } 100% { transform: translateX(-50%) scale(1); } }
   body:has(#tut.show) #toast { top: 110px; }
+  /* 크리스마스 */
+  body.xmas .panel { border-top: 10px solid; border-image: repeating-linear-gradient(135deg, #d63a34 0 14px, #fff 14px 28px) 10; }
+  body.xmas .panel h1::after { content: " 🎄"; }
+  .mini.off { background: #e5e0d4; color: #5c5c5c; }
+  #xmas-row { flex-wrap: wrap; margin-bottom: 0; }
+  #xmas-row label { display: flex; align-items: center; gap: 8px; flex: 1 1 160px; }
   /* 터치 조작 */
   #touch { display: none; }
   body.touch #touch { display: block; }
@@ -146,6 +152,12 @@
     </form>
     <h3>💾 저장 슬롯</h3>
     <div id="slots"></div>
+    <h3>🎅 크리스마스</h3>
+    <div class="row" id="xmas-row">
+      <button class="mini" id="btn-xmas" type="button"></button>
+      <button class="mini" id="btn-carol" type="button"></button>
+      <label>🔊 <input type="range" id="vol" min="0" max="1" step="0.05" aria-label="캐롤 소리 크기" /></label>
+    </div>
     <div class="btns" style="margin-top:14px">
       <a class="btn help" href="help.html">📖 도움말</a>
       <button class="btn ghost" id="btn-tut">🎯 연습 다시 하기</button>
@@ -169,6 +181,7 @@
       <tr><td>Space</td><td>점프 (비행 중: 올라가기)</td></tr>
       <tr><td>Shift</td><td>달리기 (비행 중: 내려가기)</td></tr>
       <tr><td>F</td><td>비행 모드 켜기/끄기</td></tr>
+      <tr><td>M</td><td>캐롤 켜기/끄기</td></tr>
       <tr><td>Esc</td><td>메뉴 (자동 저장)</td></tr>
     </table>
     </details>
@@ -185,7 +198,7 @@ const OLD_SAVE_KEY = 'blockworld_save_v1'; // 슬롯이 생기기 전의 저장
 const SKY = [0.56, 0.77, 1.0];
 
 // 블록 종류: [이름, [윗면, 옆면, 아랫면 타일]]
-const B = { AIR: 0, GRASS: 1, DIRT: 2, STONE: 3, COBBLE: 4, SAND: 5, LOG: 6, LEAVES: 7, PLANKS: 8, BRICK: 9, GLASS: 10, LAMP: 11, SNOW: 12, RED: 13, BLUE: 14, YELLOW: 15, BEDROCK: 16, TNT: 17 };
+const B = { AIR: 0, GRASS: 1, DIRT: 2, STONE: 3, COBBLE: 4, SAND: 5, LOG: 6, LEAVES: 7, PLANKS: 8, BRICK: 9, GLASS: 10, LAMP: 11, SNOW: 12, RED: 13, BLUE: 14, YELLOW: 15, BEDROCK: 16, TNT: 17, GIFT: 18, CANDY: 19, LIGHTS: 20 };
 const RIFLE = 100; // 블록이 아닌 도구
 const BLOCKS = [
   null,
@@ -193,9 +206,10 @@ const BLOCKS = [
   ['원목', [7, 6, 7]], ['나뭇잎', [8, 8, 8]], ['판자', [9, 9, 9]], ['벽돌', [10, 10, 10]], ['유리', [11, 11, 11]],
   ['조명', [12, 12, 12]], ['눈', [13, 13, 13]], ['빨강 블록', [14, 14, 14]], ['파랑 블록', [15, 15, 15]], ['노랑 블록', [16, 16, 16]],
   ['기반암', [17, 17, 17]], ['TNT', [19, 18, 19]],
+  ['선물 상자', [22, 21, 22]], ['지팡이 사탕', [23, 23, 23]], ['꼬마전구', [24, 24, 24]],
 ];
 const TRANSPARENT = new Uint8Array(32); TRANSPARENT[B.LEAVES] = 1; TRANSPARENT[B.GLASS] = 1;
-const HOTBAR = [1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, B.TNT, RIFLE];
+const HOTBAR = [1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, B.TNT, RIFLE, B.GIFT, B.CANDY, B.LIGHTS]; // 저장에는 칸 번호가 들어가므로 새 칸은 뒤에만 붙인다
 const itemName = (id) => id === RIFLE ? '라이플' : BLOCKS[id][0];
 const itemTile = (id) => id === RIFLE ? 20 : BLOCKS[id][1][1];
 
@@ -331,7 +345,15 @@ const atlas = document.createElement('canvas'); atlas.width = atlas.height = 128
   paint(19, (x, y, r) => Math.hypot(x - 7.5, y - 7.5) < 2 ? [40, 40, 40] : red(x, y, r));
   const GUN = ['', '', '', '', '', '......ss........', 'w....ssss.......', 'wwwsssssssssssss', 'wwwwsssswwww....', 'www.w.s.........', '.....ws.........', '......s.........'];
   paint(20, (x, y) => { const c = (GUN[y] || '')[x]; return c === 's' ? [205, 212, 222] : c === 'w' ? [190, 126, 70] : [0, 0, 0, 0]; });
-  for (let t = 0; t < 20; t++) {
+  const GOLD = [245, 200, 70], BULBS = [[255, 80, 70], [255, 215, 80], [90, 170, 255], [255, 130, 220]];
+  paint(21, (x, y, r) => x === 7 || x === 8 ? vary(GOLD, r, 14) : y < 4 ? vary([170, 30, 40], r, 10) : vary([208, 44, 54], r, 10));
+  paint(22, (x, y, r) => x === 7 || x === 8 || y === 7 || y === 8 || Math.abs(Math.hypot(x - 7.5, y - 7.5) - 3.5) < 0.6 ? vary(GOLD, r, 14) : vary([208, 44, 54], r, 10));
+  paint(23, (x, y, r) => (x + y) % 8 < 4 ? vary([214, 40, 48], r, 10) : vary([248, 246, 242], r, 8));
+  paint(24, (x, y, r) => {
+    const bx = x % 5, by = (y + Math.floor(x / 5) * 2) % 5;
+    return bx < 2 && by < 2 ? BULBS[(Math.floor(x / 5) + Math.floor((y + Math.floor(x / 5) * 2) / 5)) % 4] : vary([30, 92, 46], r, 34);
+  });
+  for (let t = 0; t < 25; t++) {
     const s = [0, 0, 0]; let n = 0;
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
       const i = ((Math.floor(t / 8) * 16 + y) * 128 + (t % 8) * 16 + x) * 4;
@@ -340,6 +362,19 @@ const atlas = document.createElement('canvas'); atlas.width = atlas.height = 128
     TILE_COLOR[t] = s.map(v => v / n / 255);
   }
   ctx.putImageData(img, 0, 0);
+})();
+
+// 크리스마스 아틀라스: 잔디와 나뭇잎에 눈을 얹는다 (그림만 바뀌고 세계 데이터는 그대로)
+const xmasAtlas = document.createElement('canvas'); xmasAtlas.width = xmasAtlas.height = 128;
+(function paintXmasAtlas() {
+  const ctx = xmasAtlas.getContext('2d'), rnd = mulberry(1225); ctx.drawImage(atlas, 0, 0);
+  const snow = (tile, chance) => {
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      if (rnd() >= chance(x, y)) continue;
+      const v = 232 + Math.floor(rnd() * 20); ctx.fillStyle = `rgb(${v - 6},${v},255)`; ctx.fillRect((tile % 8) * 16 + x, Math.floor(tile / 8) * 16 + y, 1, 1);
+    }
+  };
+  snow(0, () => 0.72); snow(1, (x, y) => y < 2 ? 1 : y < 4 ? 0.5 : 0); snow(8, () => 0.2);
 })();
 
 // ───────────────────────── WebGL 준비 ─────────────────────────
@@ -382,7 +417,16 @@ void main(){ vCol=aCol; vDist=length(aPos-uCam); gl_Position=uMVP*vec4(aPos,1.0)
 precision mediump float; in vec3 vCol; in float vDist; uniform vec3 uSky; uniform vec2 uFog; out vec4 o;
 void main(){ o=vec4(mix(min(vCol,vec3(1.0)),uSky,clamp((vDist-uFog.x)/(uFog.y-uFog.x),0.0,1.0)),1.0); }`);
 
+// 네모난 점: 눈송이, 전구, 반짝이
+const dotProg = program(`#version 300 es
+layout(location=0) in vec3 aPos; layout(location=1) in vec3 aCol; layout(location=2) in float aSize; uniform mat4 uMVP; uniform float uPx; out vec3 vCol; out float vDist;
+void main(){ gl_Position=uMVP*vec4(aPos,1.0); vDist=gl_Position.w; vCol=aCol; gl_PointSize=clamp(aSize*uPx/max(gl_Position.w,0.1),1.5,48.0); }`,
+`#version 300 es
+precision mediump float; in vec3 vCol; in float vDist; uniform vec3 uSky; out vec4 o;
+void main(){ o=vec4(mix(vCol,uSky,clamp((vDist-45.0)/65.0,0.0,1.0)),1.0); }`);
+
 const U = {
+  dmvp: gl.getUniformLocation(dotProg, 'uMVP'), dpx: gl.getUniformLocation(dotProg, 'uPx'), dsky: gl.getUniformLocation(dotProg, 'uSky'),
   emvp: gl.getUniformLocation(entProg, 'uMVP'), ecam: gl.getUniformLocation(entProg, 'uCam'), esky: gl.getUniformLocation(entProg, 'uSky'), efog: gl.getUniformLocation(entProg, 'uFog'),
   mvp: gl.getUniformLocation(blockProg, 'uMVP'), cam: gl.getUniformLocation(blockProg, 'uCam'),
   atlas: gl.getUniformLocation(blockProg, 'uAtlas'), sky: gl.getUniformLocation(blockProg, 'uSky'), fog: gl.getUniformLocation(blockProg, 'uFog'),
@@ -424,20 +468,26 @@ const occludes = (b) => b !== 0 && b !== B.GLASS;
 function faceVisible(id, nb) { if (nb === 0) return true; if (!TRANSPARENT[nb]) return false; return nb !== id || id === B.LEAVES; }
 
 const chunks = []; // {vao, vbo, ibo, count, dirty}
-for (let i = 0; i < CX * CZ; i++) chunks.push({ vao: gl.createVertexArray(), vbo: gl.createBuffer(), ibo: gl.createBuffer(), count: 0, dirty: true });
+for (let i = 0; i < CX * CZ; i++) chunks.push({ vao: gl.createVertexArray(), vbo: gl.createBuffer(), ibo: gl.createBuffer(), count: 0, dirty: true, bulbs: [], stars: [] }); // bulbs·stars: 나무 장식 위치
 
 function buildChunk(ci) {
   const ch = chunks[ci], cx = ci % CX, cz = Math.floor(ci / CX);
   const v = [], ind = [];
+  ch.bulbs = []; ch.stars = [];
   const ao = [0, 0, 0, 0];
   for (let y = 0; y < H; y++) for (let z = cz * CS; z < cz * CS + CS; z++) for (let x = cx * CS; x < cx * CS + CS; x++) {
     const id = world[idx(x, y, z)];
     if (id === 0) continue;
     const tiles = BLOCKS[id][1];
+    if (id === B.LEAVES && get(x, y + 1, z) === 0 && get(x, y - 1, z) === B.LOG) ch.stars.push([x + 0.5, y + 1, z + 0.5]);
     for (const f of FACES) {
       const nx = x + f.n[0], ny = y + f.n[1], nz = z + f.n[2];
       if (!faceVisible(id, get(nx, ny, nz))) continue;
       const r = f.r, u = f.u;
+      if (id === B.LEAVES && f.kind < 2 && get(nx, ny, nz) === 0) {
+        const q = hash2(x * 7 + y * 131, z * 11 + f.o[0] * 37 + f.o[2] * 59 + f.kind * 83);
+        if (q < 0.16) ch.bulbs.push([x + 0.5 + f.n[0] * 0.58, y + 0.5 + f.n[1] * 0.58, z + 0.5 + f.n[2] * 0.58, Math.floor(q * 25)]);
+      }
       for (let c = 0; c < 4; c++) {
         const sr = (c === 1 || c === 2) ? 1 : -1, su = c >= 2 ? 1 : -1;
         const s1 = occludes(get(nx + sr * r[0], ny + sr * r[1], nz + sr * r[2])) ? 1 : 0;
@@ -448,7 +498,7 @@ function buildChunk(ci) {
       const base = v.length / 7, tile = tiles[f.kind];
       for (let c = 0; c < 4; c++) {
         const ar = (c === 1 || c === 2) ? 1 : 0, au = c >= 2 ? 1 : 0;
-        const shade = id === B.LAMP ? 1.25 : f.light * AO_MUL[ao[c]];
+        const shade = id === B.LAMP || id === B.LIGHTS ? 1.25 : f.light * AO_MUL[ao[c]];
         v.push(x + f.o[0] + ar * r[0] + au * u[0], y + f.o[1] + ar * r[1] + au * u[1], z + f.o[2] + ar * r[2] + au * u[2], ar, au, tile, shade);
       }
       if (ao[0] + ao[2] < ao[1] + ao[3]) ind.push(base + 1, base + 2, base + 3, base + 1, base + 3, base);
@@ -759,14 +809,17 @@ function spawnAmmo() {
   const p = randomGround((x, z) => { const l = Math.hypot(x - P.pos[0], z - P.pos[2]); return l > 6 && l < 40; });
   ammoBoxes.push({ pos: p, n: Math.floor(rand(5, 11)) });
 }
+function settle(p, dt) { // 놓인 물건을 땅 위에 맞춘다
+  const x = Math.floor(p[0]), z = Math.floor(p[2]);
+  if (solidAt(x, Math.floor(p[1]), z)) p[1] = Math.floor(p[1]) + 1;          // 블록에 묻히면 위로
+  else if (!solidAt(x, Math.floor(p[1] - 8 * dt), z)) p[1] -= 8 * dt;         // 발밑이 비면 아래로
+  else p[1] = Math.floor(p[1]);
+}
 function updateAmmo(dt) {
   shotCd -= dt; recoil = Math.max(0, recoil - dt * 6);
   ammoT -= dt; if (ammoT <= 0) { ammoT = rand(12, 25); if (ammoBoxes.length < MAX_BOXES) spawnAmmo(); }
   ammoBoxes = ammoBoxes.filter(a => {
-    const x = Math.floor(a.pos[0]), z = Math.floor(a.pos[2]);
-    if (solidAt(x, Math.floor(a.pos[1]), z)) a.pos[1] = Math.floor(a.pos[1]) + 1;   // 블록에 묻히면 위로
-    else if (!solidAt(x, Math.floor(a.pos[1] - 8 * dt), z)) a.pos[1] -= 8 * dt;       // 발밑이 비면 아래로
-    else a.pos[1] = Math.floor(a.pos[1]);
+    settle(a.pos, dt);
     if (P.dead > 0 || P.ammo >= MAX_AMMO) return true;
     if (Math.hypot(a.pos[0] - P.pos[0], a.pos[2] - P.pos[2]) > 1.2 || Math.abs(a.pos[1] - P.pos[1]) > 1.8) return true;
     P.ammo = Math.min(MAX_AMMO, P.ammo + a.n); toast(`탄알 +${a.n}`); updateHud(); return false;
@@ -833,6 +886,7 @@ function resetEntities() {
   monsters = []; fuses = []; particles = []; tracers = []; ammoBoxes = []; mining = null; shake = 0;
   monsterT = rand(25, 45); ammoT = rand(12, 25);
   for (let i = 0; i < 5; i++) spawnAmmo();
+  resetXmas();
 }
 const entVAO = gl.createVertexArray(), entVBO = gl.createBuffer();
 gl.bindVertexArray(entVAO); gl.bindBuffer(gl.ARRAY_BUFFER, entVBO);
@@ -872,6 +926,10 @@ function drawMonster(v, m) {
     box([s * 0.35, 1.05, 0], [0.18, 0.65, 0.2], skin, arm + s * swing * 0.15, [1.33, 0]);
     box([s * 0.13, 0.36, 0], [0.22, 0.72, 0.24], [0.22, 0.22, 0.32], s * swing, [0.72, 0]);
   }
+  if (xmasOn) { // 산타 모자
+    box([0, 1.93, 0], [0.56, 0.1, 0.56], white); box([0, 2.06, 0], [0.42, 0.18, 0.42], [0.85, 0.15, 0.15]);
+    box([0.06, 2.2, 0], [0.24, 0.14, 0.24], [0.85, 0.15, 0.15]); box([0.2, 2.26, 0], [0.13, 0.13, 0.13], white);
+  }
   if (!m.chute) return;
   box([0, 3.75, 0], [1.5, 0.22, 1.5], white);
   box([0, 3.55, 0], [2.3, 0.22, 2.3], [0.9, 0.25, 0.2]);
@@ -895,7 +953,9 @@ function drawEntities(mvp, eye, proj, now) {
     const d = [0, 1, 2].map(i => t.b[i] - t.a[i]), l = Math.hypot(...d) || 1;
     pushBox(v, t.a, Math.atan2(-d[0], -d[2]), [0, 0, -l / 2], [0.025, 0.025, l], [1, 0.95, 0.5], Math.asin(clamp(d[1] / l, -1, 1)), [0, 0], true);
   }
+  if (xmasOn) drawXmas(v, eye, now);
   drawBoxes(v, mvp, eye, 45, 110);
+  if (xmasOn) drawDots(mvp, eye, now);
 
   if (HOTBAR[selected] !== RIFLE || P.dead > 0) return;
   // 손에 든 라이플 (화면 기준 좌표)
@@ -911,6 +971,254 @@ function drawEntities(mvp, eye, proj, now) {
   if (recoil > 0.6) part([0, 0.012, -0.62], [0.1, 0.1, 0.1], [1, 0.85, 0.35], true);
   gl.clear(gl.DEPTH_BUFFER_BIT); drawBoxes(g, proj, [0, 0, 0], 1000, 2000);
 }
+// ───────────────────────── 크리스마스 ─────────────────────────
+// 눈·트리 장식·산타·선물은 모두 그리기만 하는 물체라 저장된 세계를 바꾸지 않는다.
+// 메뉴에서 직접 켜고 끈 적이 없으면 12월 1일 ~ 1월 6일에만 켜진다.
+const xmasSeason = () => { const d = new Date(); return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6); };
+let xmasOn = localStorage.getItem('blockworld_xmas') ? localStorage.getItem('blockworld_xmas') === '1' : xmasSeason();
+const SNOW_N = 420, SNOW_R = 22, MAX_GIFTS = 5, GIFT_FALL = 3;
+const GIFT_COLORS = [[0.85, 0.18, 0.2], [0.16, 0.58, 0.3], [0.2, 0.42, 0.85], [0.62, 0.3, 0.75]];
+const BULB_COLORS = [[1, 0.25, 0.2], [1, 0.85, 0.25], [0.3, 0.65, 1], [1, 0.45, 0.85]];
+const santa = { a: 0, x: 0, y: 40, z: 0 }; // a: 도는 각도, x·z: 도는 중심 (플레이어를 천천히 따라간다)
+let gifts = [], giftT = 0, flakes = [], sparkles = [];
+
+function setXmas(on) {
+  xmasOn = on; document.body.classList.toggle('xmas', on);
+  gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, on ? xmasAtlas : atlas);
+  resetXmas(); syncAudio(); xmasButtons();
+}
+function xmasButtons() {
+  const set = (id, on, text) => { const b = document.getElementById(id); b.textContent = `${text} ${on ? '켜짐' : '꺼짐'}`; b.classList.toggle('off', !on); };
+  set('btn-xmas', xmasOn, '🎄 장식'); set('btn-carol', carolOn, '🎵 캐롤');
+  document.getElementById('btn-carol').disabled = document.getElementById('vol').disabled = !xmasOn;
+}
+function resetXmas() {
+  gifts = []; sparkles = []; giftT = rand(10, 18);
+  Object.assign(santa, { x: P.pos[0], z: P.pos[2], y: Math.max(40, P.pos[1] + 12), a: Math.atan2(-Math.cos(P.yaw), -Math.sin(P.yaw)) - 0.9 }); // 곧 눈앞을 지나가게
+  flakes = xmasOn ? Array.from({ length: SNOW_N }, () => newFlake({}, true)) : [];
+}
+function newFlake(f, anywhere) {
+  f.x = P.pos[0] + rand(-SNOW_R, SNOW_R); f.z = P.pos[2] + rand(-SNOW_R, SNOW_R);
+  const x = Math.floor(f.x), z = Math.floor(f.z);
+  f.g = x < 0 || z < 0 || x >= W || z >= D ? 0 : topOf(x, z) + 1; // 지붕 아래로는 내리지 않는다
+  f.y = Math.max(f.g, P.pos[1] - (anywhere ? 8 : 0)) + (anywhere ? rand(0, 22) : rand(12, 16));
+  f.v = rand(1.4, 2.6); f.s = rand(0.05, 0.11); f.p = rand(0, 6.3);
+  return f;
+}
+function updateSnow(dt) {
+  for (const f of flakes) {
+    f.y -= f.v * dt; f.p += dt; f.x += Math.sin(f.p) * 0.4 * dt;
+    const far = Math.abs(f.x - P.pos[0]) > SNOW_R + 1 || Math.abs(f.z - P.pos[2]) > SNOW_R + 1 || f.y > P.pos[1] + 40;
+    if (far || f.y < f.g || f.y < P.pos[1] - 12) newFlake(f, far);
+  }
+}
+// 썰매에서 앞으로 off만큼 떨어진 자리와 방향
+function santaAt(off) {
+  const r = 40 + 10 * Math.sin(santa.a * 0.37), a = santa.a + off / r;
+  return { pos: [santa.x + Math.cos(a) * r, santa.y + Math.sin(a * 3) * 1.5, santa.z + Math.sin(a) * r], yaw: Math.atan2(Math.sin(a), -Math.cos(a)) };
+}
+function dropGift(from) {
+  const to = randomGround((x, z) => { const l = Math.hypot(x - P.pos[0], z - P.pos[2]); return l > 5 && l < 18; });
+  gifts.push({ pos: from.slice(), to, landed: false, col: GIFT_COLORS[Math.floor(rand(0, 4))] });
+  toast('🎅 호호호! 선물이 내려와요 🎁'); chime([79, 84, 88]);
+}
+function openGift(g) {
+  const roll = Math.random();
+  let text;
+  if (roll < 0.35) { P.tnt += 2; text = 'TNT +2 🧨'; }
+  else if (roll < 0.65 && P.hp < MAX_HP) { P.hp = MAX_HP; text = '체력이 가득 찼어요 ❤'; }
+  else { P.ammo = Math.min(MAX_AMMO, P.ammo + 15); text = '탄알 +15'; }
+  for (const c of BULB_COLORS) burst(g.pos[0], g.pos[1] + 0.5, g.pos[2], c, 9, 5);
+  toast(`🎁 메리 크리스마스! ${text}`); chime([72, 76, 79, 84, 88]); updateHud();
+}
+function updateXmas(dt) {
+  if (!xmasOn) return;
+  santa.a += 9 / 40 * dt;
+  const k = Math.min(1, dt * 0.15);
+  santa.x += (clamp(P.pos[0], 30, W - 30) - santa.x) * k; santa.z += (clamp(P.pos[2], 30, D - 30) - santa.z) * k;
+  santa.y += (Math.max(40, P.pos[1] + 12) - santa.y) * k;
+  const s = santaAt(-3).pos;
+  if (sparkles.length < 120) sparkles.push({ pos: s.map(v => v + rand(-0.7, 0.7)), t: rand(1, 2.2), c: BULB_COLORS[1] });
+  for (const q of sparkles) { q.t -= dt; q.pos[1] -= 0.8 * dt; }
+  sparkles = sparkles.filter(q => q.t > 0);
+
+  giftT -= dt;
+  const inside = s[0] > 2 && s[2] > 2 && s[0] < W - 2 && s[2] < D - 2; // 세계 밖은 벽이라 안쪽에 있을 때만 떨어뜨린다
+  if (giftT <= 0 && inside) { giftT = rand(25, 50); if (gifts.length < MAX_GIFTS) dropGift(s); }
+  gifts = gifts.filter(g => {
+    const p = g.pos;
+    if (g.landed) settle(p, dt);
+    else {
+      const f = Math.min(1, dt / Math.max(0.2, (p[1] - g.to[1] - 7) / GIFT_FALL)); // 나무에 걸리지 않게 7칸 위에서 미리 목표 위에 온다
+      const x = p[0] + (g.to[0] - p[0]) * f, z = p[2] + (g.to[2] - p[2]) * f;
+      if (!solidAt(Math.floor(x), Math.floor(p[1]), Math.floor(z))) { p[0] = x; p[2] = z; }
+      p[1] -= GIFT_FALL * dt;
+      if (solidAt(Math.floor(p[0]), Math.floor(p[1]), Math.floor(p[2]))) { p[1] = Math.floor(p[1]) + 1; g.landed = true; burst(...p, [1, 1, 1], 10, 2.5); }
+    }
+    if (P.dead > 0 || Math.hypot(p[0] - P.pos[0], p[2] - P.pos[2]) > 1.3 || Math.abs(p[1] - P.pos[1]) > 1.9) return true;
+    openGift(g); return false;
+  });
+}
+function drawReindeer(v, off, side, lead) {
+  const K = 1.5, at = santaAt(off), cy = Math.cos(at.yaw), sy = Math.sin(at.yaw), o = [at.pos[0] + side * cy, at.pos[1], at.pos[2] - side * sy];
+  const box = (c, s, col, pitch = 0, pv = [0, 0], glow = false) => pushBox(v, o, at.yaw, c.map(q => q * K), s.map(q => q * K), col, pitch, pv.map(q => q * K), glow);
+  const fur = [0.55, 0.36, 0.2], dark = [0.36, 0.23, 0.13], run = Math.sin(santa.a * 45 + off + side) * 0.7;
+  box([0, 0.9, 0], [0.42, 0.46, 1], fur); box([0, 1.02, 0.52], [0.16, 0.18, 0.1], [0.95, 0.92, 0.88]);
+  box([0, 1.28, -0.5], [0.24, 0.55, 0.26], fur, 0.35, [1.1, -0.45]); box([0, 1.58, -0.72], [0.28, 0.28, 0.5], fur);
+  box([0, 1.55, -1], lead ? [0.17, 0.17, 0.14] : [0.1, 0.1, 0.06], lead ? [1, 0.08, 0.05] : [0.1, 0.08, 0.08], 0, [0, 0], lead);
+  box([0, 0.95, -0.28], [0.45, 0.5, 0.1], [0.8, 0.12, 0.14]);
+  for (const s of [-1, 1]) {
+    box([s * 0.15, 1.95, -0.58], [0.05, 0.5, 0.05], dark); box([s * 0.27, 2, -0.58], [0.22, 0.05, 0.05], dark); box([s * 0.36, 2.12, -0.58], [0.05, 0.25, 0.05], dark);
+    for (const z of [-0.38, 0.38]) box([s * 0.14, 0.4, z], [0.12, 0.62, 0.12], dark, (z < 0 ? 1 : -1) * run, [0.7, z]);
+    box([s * 0.24, 0.98, 1.2], [0.03, 0.03, 2.2], [0.45, 0.2, 0.12]); // 고삐
+  }
+}
+function drawSanta(v) {
+  const K = 1.5, at = santaAt(0);
+  const box = (c, s, col, pitch = 0, pv = [0, 0]) => pushBox(v, at.pos, at.yaw, c.map(q => q * K), s.map(q => q * K), col, pitch, pv.map(q => q * K));
+  const red = [0.84, 0.12, 0.14], white = [0.97, 0.97, 0.97], gold = [0.95, 0.75, 0.25], skin = [0.95, 0.76, 0.62];
+  box([0, 0.45, 0.2], [1.3, 0.2, 2.2], [0.62, 0.08, 0.12]); box([0, 0.85, -0.85], [1.3, 0.7, 0.14], red); box([0, 1.05, 1.25], [1.3, 1.1, 0.14], red);
+  for (const s of [-1, 1]) {
+    box([s * 0.62, 0.8, 0.2], [0.1, 0.6, 2.1], red); box([s * 0.62, 1.12, 0.2], [0.14, 0.08, 2.1], gold);
+    box([s * 0.5, 0.08, 0.1], [0.1, 0.08, 2.8], gold); box([s * 0.5, 0.25, -0.5], [0.07, 0.35, 0.07], gold); box([s * 0.5, 0.25, 0.8], [0.07, 0.35, 0.07], gold);
+    box([s * 0.42, 1.3, -0.35], [0.18, 0.18, 0.6], red); box([s * 0.42, 1.3, -0.68], [0.2, 0.2, 0.12], white);
+  }
+  box([0, 1.15, 0], [0.7, 0.8, 0.5], red); box([0, 1, -0.02], [0.72, 0.12, 0.52], [0.1, 0.1, 0.1]);
+  box([0, 1.78, 0], [0.46, 0.46, 0.44], skin); box([0, 1.62, -0.2], [0.48, 0.3, 0.14], white);
+  for (const s of [-1, 1]) box([s * 0.11, 1.86, -0.23], [0.07, 0.07, 0.03], [0.1, 0.1, 0.1]);
+  box([0, 2.03, 0], [0.54, 0.12, 0.52], white); box([0, 2.18, 0.02], [0.4, 0.2, 0.4], red); box([0, 2.33, 0.12], [0.22, 0.16, 0.26], red); box([0, 2.34, 0.3], [0.15, 0.15, 0.15], white);
+  box([0, 1.15, 0.8], [0.9, 0.95, 0.65], [0.5, 0.34, 0.2]); // 선물 자루
+  box([-0.2, 1.75, 0.75], [0.35, 0.35, 0.35], GIFT_COLORS[1]); box([0.22, 1.72, 0.85], [0.3, 0.3, 0.3], GIFT_COLORS[2]);
+  for (const s of [-1, 1]) { drawReindeer(v, 4.2, s * 0.75, false); drawReindeer(v, 7.2, s * 0.75, false); }
+  drawReindeer(v, 10.2, 0, true); // 맨 앞은 루돌프
+}
+function drawXmas(v, eye, now) {
+  drawSanta(v);
+  const gold = [1, 0.82, 0.25];
+  for (const g of gifts) {
+    const yaw = g.landed ? 0.5 : now / 1500, o = g.pos;
+    const box = (c, s, col, glow) => pushBox(v, o, yaw, c, s, col, 0, [0, 0], glow);
+    box([0, 0.35, 0], [0.7, 0.7, 0.7], g.col); box([0, 0.35, 0], [0.16, 0.72, 0.72], gold); box([0, 0.35, 0], [0.72, 0.72, 0.16], gold);
+    box([-0.13, 0.79, 0], [0.22, 0.14, 0.12], gold); box([0.13, 0.79, 0], [0.22, 0.14, 0.12], gold);
+    if (g.landed) box([0, 4.2, 0], [0.07, 6, 0.07], [1, 0.45, 0.65], true);
+    else {
+      box([0, 2.45, 0], [1, 0.18, 1], [0.95, 0.95, 0.95]); box([0, 2.28, 0], [1.6, 0.18, 1.6], [0.85, 0.2, 0.2]);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) box([sx * 0.32, 1.45, sz * 0.32], [0.03, 1.6, 0.03], [0.3, 0.3, 0.3]);
+    }
+  }
+  for (const ch of chunks) for (const s of ch.stars) {
+    if (Math.hypot(s[0] - eye[0], s[2] - eye[2]) > 70) continue;
+    const o = [s[0], s[1] + 0.4, s[2]], yaw = now / 1800;
+    pushBox(v, o, yaw, [0, 0, 0], [0.62, 0.2, 0.16], gold, 0, [0, 0], true); pushBox(v, o, yaw, [0, 0, 0], [0.2, 0.75, 0.16], gold, 0, [0, 0], true);
+    pushBox(v, o, yaw, [0, 0, 0], [0.34, 0.4, 0.2], [1, 0.95, 0.6], 0, [0, 0], true);
+  }
+}
+const dotVAO = gl.createVertexArray(), dotVBO = gl.createBuffer();
+gl.bindVertexArray(dotVAO); gl.bindBuffer(gl.ARRAY_BUFFER, dotVBO);
+[[3, 0], [3, 12], [1, 24]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 28, o); });
+gl.bindVertexArray(null);
+function drawDots(mvp, eye, now) {
+  const v = [], beat = Math.floor(now / 600);
+  for (const ch of chunks) for (const b of ch.bulbs) {
+    if (Math.hypot(b[0] - eye[0], b[2] - eye[2]) > 80) continue;
+    const c = BULB_COLORS[b[3] % 4], l = (beat + b[3]) % 2 ? 1 : 0.55; v.push(b[0], b[1], b[2], c[0] * l, c[1] * l, c[2] * l, 0.2);
+  }
+  for (const f of flakes) v.push(f.x, f.y, f.z, 1, 1, 1, f.s);
+  for (const q of sparkles) v.push(...q.pos, ...q.c, Math.min(0.3, q.t * 0.2));
+  if (!v.length) return;
+  gl.useProgram(dotProg); gl.uniformMatrix4fv(U.dmvp, false, mvp); gl.uniform3fv(U.dsky, SKY); gl.uniform1f(U.dpx, canvas.height / (2 * Math.tan(35 * Math.PI / 180)));
+  gl.bindVertexArray(dotVAO); gl.bindBuffer(gl.ARRAY_BUFFER, dotVBO); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW);
+  gl.drawArrays(gl.POINTS, 0, v.length / 7);
+}
+
+// ── 캐롤: 저작권이 끝난 옛 노래를 오르골 소리로 직접 연주한다. 음표는 "음이름/박자" ──
+const CAROLS = [
+  { name: '징글벨', bpm: 176, bells: true,
+    mel: `g4/1 e5/1 d5/1 c5/1 g4/3 g4/.5 g4/.5 g4/1 e5/1 d5/1 c5/1 a4/4 a4/1 f5/1 e5/1 d5/1 b4/4 g5/1 g5/1 f5/1 d5/1 e5/4
+      g4/1 e5/1 d5/1 c5/1 g4/4 g4/1 e5/1 d5/1 c5/1 a4/3 a4/1 a4/1 f5/1 e5/1 d5/1 g5/1 g5/1 g5/1 g5/1 a5/1 g5/1 f5/1 d5/1 c5/2 g5/2
+      e5/1 e5/1 e5/2 e5/1 e5/1 e5/2 e5/1 g5/1 c5/1.5 d5/.5 e5/4 f5/1 f5/1 f5/1.5 f5/.5 f5/1 e5/1 e5/1 e5/.5 e5/.5 e5/1 d5/1 d5/1 e5/1 d5/2 g5/2
+      e5/1 e5/1 e5/2 e5/1 e5/1 e5/2 e5/1 g5/1 c5/1.5 d5/.5 e5/4 f5/1 f5/1 f5/1.5 f5/.5 f5/1 e5/1 e5/1 e5/.5 e5/.5 g5/1 g5/1 f5/1 d5/1 c5/4`,
+    chords: 'C/4 C/4 C/4 F/4 F/4 G/4 G/4 C/4 C/4 C/4 C/4 F/4 F/4 G/4 G/4 C/4 C/4 C/4 C/4 C/4 F/4 C/4 D/4 G/4 C/4 C/4 C/4 C/4 F/4 C/4 G/4 C/4' },
+  { name: '고요한 밤 거룩한 밤', bpm: 92,
+    mel: `g4/1.5 a4/.5 g4/1 e4/3 g4/1.5 a4/.5 g4/1 e4/3 d5/2 d5/1 b4/3 c5/2 c5/1 g4/3 a4/2 a4/1 c5/1.5 b4/.5 a4/1 g4/1.5 a4/.5 g4/1 e4/3
+      a4/2 a4/1 c5/1.5 b4/.5 a4/1 g4/1.5 a4/.5 g4/1 e4/3 d5/2 d5/1 f5/1.5 d5/.5 b4/1 c5/3 e5/3 c5/1 g4/1 e4/1 g4/1.5 f4/.5 d4/1 c4/6`,
+    chords: 'C/3 C/3 C/3 C/3 G/3 G/3 C/3 C/3 F/3 F/3 C/3 C/3 F/3 F/3 C/3 C/3 G/3 G/3 C/3 C/3 C/3 G/3 C/3 C/3' },
+  { name: '위 위시 유 어 메리 크리스마스', bpm: 168, bells: true,
+    mel: `d4/1 g4/1 g4/.5 a4/.5 g4/.5 f#4/.5 e4/1 e4/1 e4/1 a4/1 a4/.5 b4/.5 a4/.5 g4/.5 f#4/1 d4/1 d4/1 b4/1 b4/.5 c5/.5 b4/.5 a4/.5 g4/1 e4/1 d4/.5 d4/.5 e4/1 a4/1 f#4/1 g4/2
+      d4/1 g4/1 g4/1 g4/1 f#4/2 f#4/1 g4/1 f#4/1 e4/1 d4/2 a4/1 b4/1 a4/1 g4/1 d5/1 d4/1 d4/.5 d4/.5 e4/1 a4/1 f#4/1 g4/3`,
+    chords: '-/1 G/3 C/3 A/3 D/3 B/3 Em/3 C/1 D/2 G/3 G/3 D/3 Em/3 D/3 G/3 D/3 C/1 D/2 G/3' },
+  { name: '덱 더 홀스', bpm: 152, bells: true,
+    mel: `g5/1.5 f5/.5 e5/1 d5/1 c5/1 d5/1 e5/1 c5/1 d5/.5 e5/.5 f5/.5 d5/.5 e5/1.5 d5/.5 c5/1 b4/1 c5/2
+      g5/1.5 f5/.5 e5/1 d5/1 c5/1 d5/1 e5/1 c5/1 d5/.5 e5/.5 f5/.5 d5/.5 e5/1.5 d5/.5 c5/1 b4/1 c5/2
+      d5/1.5 e5/.5 f5/1 d5/1 e5/1.5 f5/.5 g5/1 d5/1 e5/.5 f#5/.5 g5/1 a5/.5 b5/.5 c6/1 b5/1 a5/1 g5/2
+      g5/1.5 f5/.5 e5/1 d5/1 c5/1 d5/1 e5/1 c5/1 a5/.5 a5/.5 a5/.5 a5/.5 g5/1.5 f5/.5 e5/1 d5/1 c5/2`,
+    chords: 'C/4 C/4 G/2 C/2 G/2 C/2 C/4 C/4 G/2 C/2 G/2 C/2 G/4 C/4 C/4 D/2 G/2 C/4 C/4 F/2 C/2 G/2 C/2' },
+];
+const SEMI = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 }, hz = (m) => 440 * 2 ** ((m - 69) / 12);
+for (const c of CAROLS) { // 악보를 시간순 목록 [박, 종류, 음(MIDI), 길이]로 바꾼다
+  const read = (text, fn) => { let t = 0; for (const q of text.trim().split(/\s+/)) { const [n, l] = q.split('/'); fn(n, t, +l); t += +l; } return t; };
+  c.ev = [];
+  c.len = read(c.mel, (n, t, l) => c.ev.push([t, 'mel', SEMI[n[0]] + (n[1] === '#' ? 1 : 0) + 12 * (+n.at(-1) + 1), l]));
+  c.chordLen = read(c.chords, (n, t, l) => {
+    if (n === '-') return;
+    const root = 48 + SEMI[n[0].toLowerCase()] - (n[0] > 'E' || n[0] < 'C' ? 12 : 0), third = root + (n[1] === 'm' ? 15 : 16);
+    for (let i = 0; i < l; i++) {
+      if (i === 0) c.ev.push([t, 'bass', root, l]); else { c.ev.push([t + i, 'pad', third, 1]); c.ev.push([t + i, 'pad', root + 19, 1]); }
+      if (c.bells) c.ev.push([t + i, 'bell', 0, 0]);
+    }
+  });
+  c.ev.sort((a, b) => a[0] - b[0]);
+}
+let audio = null, master = null, noiseBuf = null, carolOn = localStorage.getItem('blockworld_carol') !== '0', carolVol = parseFloat(localStorage.getItem('blockworld_vol') ?? '0.5');
+let carolI = 0, carolE = 0, carolT0 = 0;
+function initAudio() { // 브라우저는 누른 뒤에만 소리를 허용한다
+  if (audio) return;
+  try { audio = new AudioContext(); } catch (e) { console.warn('소리를 쓸 수 없음', e); return; }
+  master = audio.createGain(); master.gain.value = carolVol; master.connect(audio.destination);
+  noiseBuf = audio.createBuffer(1, audio.sampleRate * 0.1, audio.sampleRate);
+  const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  carolT0 = audio.currentTime + 0.4; syncAudio(); // 게임 화면으로 들어가기 전에는 멈춰 둔다
+}
+function syncAudio() { // 게임 중일 때만 소리를 낸다
+  if (!audio) return;
+  if (xmasOn && playing && !document.hidden) audio.resume(); else audio.suspend();
+}
+function toggleCarol() {
+  carolOn = !carolOn; localStorage.setItem('blockworld_carol', carolOn ? '1' : '0');
+  if (carolOn && audio) { carolE = 0; carolT0 = audio.currentTime + 0.2; }
+  xmasButtons();
+}
+const carolName = () => xmasOn && carolOn && audio && playing ? CAROLS[carolI].name : '';
+function tone(f, t, len, vol, type = 'sine') {
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = type; o.frequency.value = f; o.connect(g); g.connect(master);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0005, t + len);
+  o.start(t); o.stop(t + len + 0.02);
+}
+function musicBox(m, t, len, vol) { const f = hz(m); tone(f, t, len, vol); tone(f * 2, t, len * 0.6, vol * 0.35); tone(f * 4, t, len * 0.25, vol * 0.15); }
+function jingle(t) {
+  const s = audio.createBufferSource(), h = audio.createBiquadFilter(), g = audio.createGain();
+  s.buffer = noiseBuf; h.type = 'highpass'; h.frequency.value = 7000; s.connect(h); h.connect(g); g.connect(master);
+  g.gain.setValueAtTime(0.07, t); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.09); s.start(t);
+}
+function chime(notes) { if (audio && audio.state === 'running') notes.forEach((m, i) => musicBox(m, audio.currentTime + 0.01 + i * 0.08, 0.7, 0.22)); }
+function tickCarol() {
+  if (!carolOn || !audio || audio.state !== 'running') return;
+  const now = audio.currentTime;
+  for (;;) {
+    const c = CAROLS[carolI], spb = 60 / c.bpm;
+    if (carolE >= c.ev.length) { carolT0 += c.len * spb + 2; carolI = (carolI + 1) % CAROLS.length; carolE = 0; continue; }
+    const [b, kind, m, l] = c.ev[carolE]; let t = carolT0 + b * spb;
+    if (t > now + 0.25) return;
+    if (t < now) { carolT0 += now - t; t = now; } // 화면이 멈췄다 돌아오면 밀린 만큼 늦춘다
+    carolE++;
+    if (kind === 'mel') musicBox(m, t, Math.max(0.5, l * spb * 1.3), 0.3);
+    else if (kind === 'bass') tone(hz(m), t, l * spb, 0.2, 'triangle');
+    else if (kind === 'pad') tone(hz(m), t, spb * 0.9, 0.07, 'triangle');
+    else jingle(t);
+  }
+}
+
 // 게임 진행 한 프레임 (플레이어 이동 제외)
 function updateGame(dt) {
   if (P.dead > 0) {
@@ -922,7 +1230,7 @@ function updateGame(dt) {
     if (mouseHeld === 0 && HOTBAR[selected] === RIFLE) fire(false);
     if (mouseHeld === 2) { repeatT -= dt; if (repeatT <= 0) { repeatT = 0.22; placeBlock(false); } }
   }
-  updateMining(dt); updateFuses(dt); updateAmmo(dt); updateMonsters(dt); updateParticles(dt);
+  updateMining(dt); updateFuses(dt); updateAmmo(dt); updateMonsters(dt); updateXmas(dt); updateParticles(dt);
 }
 
 // ───────────────────────── 저장 / 불러오기 ─────────────────────────
@@ -1116,8 +1424,8 @@ document.getElementById('btn-tut').onclick = () => {
 };
 
 function startPlaying() {
-  msgEl.textContent = '';
-  if (isTouch) { playing = started = true; overlay.classList.add('hidden'); tutShow(); return; }
+  msgEl.textContent = ''; initAudio();
+  if (isTouch) { playing = started = true; overlay.classList.add('hidden'); tutShow(); syncAudio(); return; }
   try {
     const r = canvas.requestPointerLock();
     if (r && r.catch) r.catch(() => { msgEl.textContent = '잠시 후 다시 눌러 주세요.'; });
@@ -1126,12 +1434,12 @@ function startPlaying() {
 function pause() {
   playing = false; overlay.classList.remove('hidden');
   for (const k in keys) keys[k] = false;
-  mouseHeld = -1; tutShow();
+  mouseHeld = -1; tutShow(); syncAudio();
   if (worldDirty) saveWorld(true);
   renderMenu();
 }
 document.addEventListener('pointerlockchange', () => {
-  if (document.pointerLockElement === canvas) { playing = started = true; overlay.classList.add('hidden'); tutShow(); }
+  if (document.pointerLockElement === canvas) { playing = started = true; overlay.classList.add('hidden'); tutShow(); syncAudio(); }
   else if (playing) pause();
 });
 document.getElementById('btn-play').onclick = startPlaying;
@@ -1207,12 +1515,18 @@ const sensEl = document.getElementById('sens');
 sens = parseFloat(localStorage.getItem('blockworld_sens') || '1'); sensEl.value = sens; document.getElementById('sens-v').textContent = sens.toFixed(1);
 sensEl.oninput = () => { sens = parseFloat(sensEl.value); document.getElementById('sens-v').textContent = sens.toFixed(1); localStorage.setItem('blockworld_sens', sens); };
 
+const volEl = document.getElementById('vol'); volEl.value = carolVol;
+volEl.oninput = () => { carolVol = parseFloat(volEl.value); localStorage.setItem('blockworld_vol', carolVol); if (master) master.gain.value = carolVol; };
+document.getElementById('btn-xmas').onclick = () => { localStorage.setItem('blockworld_xmas', xmasOn ? '0' : '1'); setXmas(!xmasOn); };
+document.getElementById('btn-carol').onclick = () => toggleCarol();
+
 // 키보드 / 마우스
 window.addEventListener('keydown', (e) => {
   if (!playing) return;
   keys[e.code] = true;
   if (e.code === 'KeyR' && !e.repeat) toggleRifle();
   if (e.code === 'KeyT' && !e.repeat) selectSlot(HOTBAR.indexOf(B.TNT));
+  if (e.code === 'KeyM' && !e.repeat && xmasOn) { toggleCarol(); toast(carolOn ? '캐롤 켜기 🎵' : '캐롤 끄기 🔇'); }
   if (e.code === 'KeyF' && !e.repeat && P.dead <= 0) { P.fly = !P.fly; P.vel[1] = 0; toast(P.fly ? '비행 모드 ✈' : '걷기 모드'); tutEvent('fly'); }
   if (/^Digit[0-9]$/.test(e.code)) { const n = +e.code.slice(5); selectSlot(n === 0 ? 9 : n - 1); }
   if (e.code === 'Space') e.preventDefault();
@@ -1308,6 +1622,7 @@ function frame(now) {
     worldDirty = true; // 위치·체력·탄알도 저장 대상이라 플레이했다면 늘 저장한다
     autoSaveT += dt; if (autoSaveT > 30) { autoSaveT = 0; if (worldDirty) saveWorld(true); }
   }
+  if (xmasOn) { updateSnow(dt); tickCarol(); }
   target = raycast(6);
   document.getElementById('tb-down').style.display = P.fly ? 'grid' : 'none';
 
@@ -1339,14 +1654,15 @@ function frame(now) {
   gl.bindVertexArray(null);
 
   infoEl.innerHTML = `${esc(me().avatar + ' ' + me().name)} · 물리친 괴물 ${P.kills}<br>위치 ${P.pos[0].toFixed(1)}, ${P.pos[1].toFixed(1)}, ${P.pos[2].toFixed(1)}<br>` +
-    `${P.fly ? '✈ 비행' : '🚶 걷기'} · ${itemName(HOTBAR[selected])}<br>${fps} FPS`;
+    `${P.fly ? '✈ 비행' : '🚶 걷기'} · ${itemName(HOTBAR[selected])}<br>${fps} FPS${carolName() ? `<br>🎵 ${carolName()}` : ''}`;
 }
 
 // ───────────────────────── 시작 ─────────────────────────
+setXmas(xmasOn);
 loadRoster();
 openUser();
 renderMenu();
-document.addEventListener('visibilitychange', () => { if (document.hidden && worldDirty) saveWorld(true); });
+document.addEventListener('visibilitychange', () => { syncAudio(); if (document.hidden && worldDirty) saveWorld(true); });
 window.addEventListener('pagehide', () => { if (worldDirty) saveWorld(true); });
 requestAnimationFrame(frame);
 </script>
