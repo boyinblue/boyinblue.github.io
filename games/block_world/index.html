@@ -187,7 +187,8 @@
       <tr><td>Space</td><td>점프 (비행 중: 올라가기)</td></tr>
       <tr><td>Shift</td><td>달리기 (비행 중: 내려가기)</td></tr>
       <tr><td>F</td><td>비행 모드 켜기/끄기</td></tr>
-      <tr><td>E</td><td>산타 썰매 타기/내리기 (날아서 가까이 가면)</td></tr>
+      <tr><td>C</td><td>산타 부르기 (썰매가 눈앞으로 와요)</td></tr>
+      <tr><td>E</td><td>산타 썰매 타기/내리기</td></tr>
       <tr><td>M</td><td>캐롤 켜기/끄기</td></tr>
       <tr><td>Esc</td><td>메뉴 (자동 저장)</td></tr>
     </table>
@@ -1119,6 +1120,9 @@ const BULB_COLORS = [[1, 0.25, 0.2], [1, 0.85, 0.25], [0.3, 0.65, 1], [1, 0.45, 
 const santa = { a: 0, v: 6, x: W / 2, y: 40, z: D / 2 }; // a: 도는 각도. 산꼭대기보다 높게, 세계 안쪽에서만 돈다
 const RIDE_NEAR = 9;
 let rideCd = 0;
+// 산타 부르기: 도는 길(k=0)과 플레이어 앞(k=1) 사이를 k로 오간다
+const call = { on: false, k: 0, pos: [0, 0, 0], yaw: 0, park: 0, wait: 0, run: 0 };
+const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 let gifts = [], giftT = 0, flakes = [], sparkles = [];
 
 function setXmas(on) {
@@ -1134,7 +1138,7 @@ function xmasButtons() {
 function resetXmas() {
   gifts = []; sparkles = []; giftT = rand(10, 18);
   if (P.ride) { P.ride = false; P.fly = true; }
-  rideHint(); santa.a = Math.atan2(-Math.cos(P.yaw), -Math.sin(P.yaw)) - 0.9; // 곧 눈앞을 지나가게
+  call.on = false; call.k = 0; rideHint(); santa.a = Math.atan2(-Math.cos(P.yaw), -Math.sin(P.yaw)) - 0.9; // 곧 눈앞을 지나가게
   flakes = xmasOn ? Array.from({ length: SNOW_N }, () => newFlake({}, true)) : [];
 }
 function newFlake(f, anywhere) {
@@ -1155,10 +1159,13 @@ function updateSnow(dt) {
 // 썰매에서 앞으로 off만큼 떨어진 자리와 방향
 function santaAt(off) {
   const r = 34 + 8 * Math.sin(santa.a * 0.37), a = santa.a + off / r;
-  return { pos: [santa.x + Math.cos(a) * r, santa.y + Math.sin(a * 3) * 1.5, santa.z + Math.sin(a) * r], yaw: Math.atan2(Math.sin(a), -Math.cos(a)) };
+  const pos = [santa.x + Math.cos(a) * r, santa.y + Math.sin(a * 3) * 1.5, santa.z + Math.sin(a) * r], yaw = Math.atan2(Math.sin(a), -Math.cos(a));
+  if (call.k <= 0) return { pos, yaw };
+  const k = call.k * call.k * (3 - 2 * call.k), to = [call.pos[0] - Math.sin(call.yaw) * off, call.pos[1], call.pos[2] - Math.cos(call.yaw) * off];
+  return { pos: pos.map((v, i) => v + (to[i] - v) * k), yaw: call.yaw };
 }
 function sleighDist() { const p = santaAt(0).pos; return Math.hypot(p[0] - P.pos[0], p[1] + 1.5 - P.pos[1], p[2] - P.pos[2]); }
-const canRide = () => xmasOn && P.dead <= 0 && !P.ride && rideCd <= 0 && sleighDist() < RIDE_NEAR;
+const canRide = () => xmasOn && P.dead <= 0 && !P.ride && ((call.on && call.k >= 1) || (rideCd <= 0 && sleighDist() < RIDE_NEAR)); // 불러서 온 썰매는 거리와 상관없이 탄다
 function sitOnSleigh(yaw0) { // 선물 자루 위에 앉는다. 썰매가 도는 만큼 보는 방향도 함께 돈다
   const { pos, yaw } = santaAt(0), d = yaw - yaw0;
   P.yaw += Math.atan2(Math.sin(d), Math.cos(d));
@@ -1170,16 +1177,58 @@ function toggleRide() {
     while (collidesAt(...P.pos)) P.pos[1] = Math.floor(P.pos[1]) + 1;
     P.peak = P.pos[1]; toast('썰매에서 내렸어요. 지금은 비행 중이에요 ✈');
   } else if (canRide()) {
-    P.ride = P.fly = true; mouseHeld = -1; const yaw = santaAt(0).yaw; P.yaw = yaw; P.pitch = -0.2; sitOnSleigh(yaw);
+    P.ride = P.fly = true; call.on = false; mouseHeld = -1; const yaw = santaAt(0).yaw; P.yaw = yaw; P.pitch = -0.2; sitOnSleigh(yaw);
     toast('🎅 호호호! 꽉 잡아요!'); chime([67, 72, 76, 79]);
   }
   rideHint();
 }
 const rideEl = document.getElementById('ride'), rideBtn = document.getElementById('tb-ride');
 function rideHint() {
-  const near = canRide(), text = P.ride ? '내리기' : near ? '산타 썰매에 타기' : '';
-  rideBtn.style.display = text ? 'grid' : 'none'; rideEl.style.display = text ? 'block' : 'none';
-  if (text) rideEl.textContent = `${isTouch ? '🛷 버튼' : 'E 키'}: ${text}`;
+  const near = canRide(), text = P.ride ? '내리기' : near ? '산타 썰매에 타기' : call.on ? '산타가 오고 있어요!' : '';
+  rideBtn.style.display = xmasOn ? 'grid' : 'none'; rideEl.style.display = text ? 'block' : 'none';
+  if (text) rideEl.textContent = P.ride || near ? `${isTouch ? '🛷 버튼' : 'E 키'}: ${text}` : `🎅 ${text}`;
+}
+// 썰매를 세울 자리: 앞쪽 여러 곳 중 땅과 나무에 안 걸리면서 가장 잘 보이는 곳. 옆모습이 보이게 선다
+function parkingSpot(yaw0) {
+  const eye = [P.pos[0], P.pos[1] + EYE, P.pos[2]];
+  let best = null;
+  for (const turn of [0, 0.3, -0.3, 0.6, -0.6]) for (let dist = 6; dist <= 24; dist += 2) {
+    const look = P.yaw + turn, side = Math.abs(angDiff(look + Math.PI / 2, yaw0)) < Math.PI / 2 ? 1 : -1, yaw = look + side * Math.PI / 2;
+    const dx = -Math.sin(yaw), dz = -Math.cos(yaw), x = P.pos[0] - Math.sin(look) * dist - dx * 3, z = P.pos[2] - Math.cos(look) * dist - dz * 3;
+    const out = x < 3 || z < 3 || x > W - 3 || z > D - 3;
+    const X0 = clamp(x, 3, W - 3), Z0 = clamp(z, 3, D - 3);
+    let y = P.pos[1] - 1, hidden = 0;
+    for (let o = -3; o <= 12; o++) for (let q = -1; q <= 1; q++) {
+      const X = Math.floor(X0 + dx * o - dz * q), Z = Math.floor(Z0 + dz * o + dx * q);
+      if (X >= 0 && Z >= 0 && X < W && Z < D) y = Math.max(y, topOf(X, Z) + 1.2);
+    }
+    const mid = [X0, y + 2.5, Z0], up = Math.atan2(mid[1] - eye[1], Math.hypot(X0 - eye[0], Z0 - eye[2]));
+    for (let i = 1; i < 40; i++) if (get(...eye.map((e, j) => Math.floor(e + (mid[j] - e) * i / 40))) !== 0) hidden++;
+    const score = Math.max(0, up - 0.3) * 60 + (hidden ? 25 + hidden : 0) + (out ? 15 : 0) + dist * 0.4 + Math.abs(turn) * 4;
+    if (!best || score < best.score) best = { score, up, hidden, yaw, pos: [X0, y, Z0] };
+  }
+  return best;
+}
+function callSanta() {
+  if (!xmasOn || P.dead > 0 || P.ride) return;
+  if (canRide()) { toggleRide(); return; }
+  if (call.on) { toast('🎅 산타가 오고 있어요!'); return; }
+  const from = santaAt(0), spot = parkingSpot(from.yaw);
+  if (call.k <= 0) call.yaw = from.yaw;
+  Object.assign(call, { on: true, pos: spot.pos, park: spot.yaw, wait: 40 });
+  toast('🎅 산타를 불렀어요! 지금 가요~'); chime([84, 79, 84, 88]);
+}
+function updateCall(dt) {
+  const p = santaAt(0).pos;
+  call.k = clamp(call.k + (call.on ? dt / 3.5 : -dt / 4.5), 0, 1);
+  if (call.k > 0) { // 오갈 때는 가는 쪽을 보고, 다 오면 옆으로 선다
+    const o = call.on ? call.pos : [santa.x + Math.cos(santa.a) * 34, 0, santa.z + Math.sin(santa.a) * 34];
+    const home = !call.on && call.k < 0.3; // 거의 돌아왔으면 도는 길의 방향에 맞춘다
+    const goal = home ? Math.atan2(Math.sin(santa.a), -Math.cos(santa.a)) : call.on && call.k > 0.55 ? call.park : Math.atan2(-(o[0] - p[0]), -(o[2] - p[2]));
+    call.yaw += angDiff(goal, call.yaw) * Math.min(1, dt * (home ? 5 : 3));
+  }
+  if (!call.on || call.k < 1 || call.wait <= 0) call.run += dt * 9;
+  if (call.on && call.k >= 1 && (call.wait -= dt) <= 0) { call.on = false; toast('🎅 산타가 다시 떠나요. 또 불러 주세요!'); }
 }
 function dropGift(from) {
   const to = randomGround((x, z) => { const l = Math.hypot(x - P.pos[0], z - P.pos[2]); return l > 5 && l < 18; });
@@ -1198,8 +1247,8 @@ function openGift(g) {
 function updateXmas(dt) {
   if (!xmasOn) return;
   const d = !P.ride && P.fly && rideCd <= 0 ? sleighDist() : Infinity; // 날아서 다가오면 늦추다가 멈춰서 기다려 준다
-  santa.v += ((d < 25 ? 0 : d < 50 ? 2 : 6) - santa.v) * Math.min(1, dt * 2.5);
-  const yaw0 = santaAt(0).yaw; santa.a += santa.v / 36 * dt;
+  santa.v += ((call.on || d < 25 ? 0 : d < 50 ? 2 : 6) - santa.v) * Math.min(1, dt * 2.5);
+  const yaw0 = santaAt(0).yaw; santa.a += santa.v / 36 * dt; updateCall(dt);
   if (P.ride) sitOnSleigh(yaw0);
   rideCd -= dt; rideHint();
   const s = santaAt(-3).pos;
@@ -1209,7 +1258,7 @@ function updateXmas(dt) {
 
   giftT -= dt;
   const inside = s[0] > 2 && s[2] > 2 && s[0] < W - 2 && s[2] < D - 2; // 세계 밖은 벽이라 안쪽에 있을 때만 떨어뜨린다
-  if (giftT <= 0 && inside) { giftT = rand(25, 50); if (gifts.length < MAX_GIFTS) dropGift(s); }
+  if (giftT <= 0 && inside && call.k <= 0) { giftT = rand(25, 50); if (gifts.length < MAX_GIFTS) dropGift(s); }
   gifts = gifts.filter(g => {
     const p = g.pos;
     if (g.landed) settle(p, dt);
@@ -1227,7 +1276,7 @@ function updateXmas(dt) {
 function drawReindeer(v, off, side, lead) {
   const K = 1.5, at = santaAt(off), cy = Math.cos(at.yaw), sy = Math.sin(at.yaw), o = [at.pos[0] + side * cy, at.pos[1], at.pos[2] - side * sy];
   const box = (c, s, col, pitch = 0, pv = [0, 0], glow = false) => pushBox(v, o, at.yaw, c.map(q => q * K), s.map(q => q * K), col, pitch, pv.map(q => q * K), glow);
-  const fur = [0.55, 0.36, 0.2], dark = [0.36, 0.23, 0.13], run = Math.sin(santa.a * 45 + off + side) * 0.7;
+  const fur = [0.55, 0.36, 0.2], dark = [0.36, 0.23, 0.13], run = Math.sin(call.run + off + side) * 0.7;
   box([0, 0.9, 0], [0.42, 0.46, 1], fur); box([0, 1.02, 0.52], [0.16, 0.18, 0.1], [0.95, 0.92, 0.88]);
   box([0, 1.28, -0.5], [0.24, 0.55, 0.26], fur, 0.35, [1.1, -0.45]); box([0, 1.58, -0.72], [0.28, 0.28, 0.5], fur);
   box([0, 1.55, -1], lead ? [0.17, 0.17, 0.14] : [0.1, 0.1, 0.06], lead ? [1, 0.08, 0.05] : [0.1, 0.08, 0.08], 0, [0, 0], lead);
@@ -1692,6 +1741,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyR' && !e.repeat) toggleRifle();
   if (e.code === 'KeyT' && !e.repeat) selectSlot(HOTBAR.indexOf(B.TNT));
   if (e.code === 'KeyM' && !e.repeat && xmasOn) { toggleCarol(); toast(carolOn ? '캐롤 켜기 🎵' : '캐롤 끄기 🔇'); }
+  if (e.code === 'KeyC' && !e.repeat) callSanta();
   if (e.code === 'KeyE' && !e.repeat) toggleRide();
   if (e.code === 'KeyF' && !e.repeat && P.ride) toggleRide();
   else if (e.code === 'KeyF' && !e.repeat && P.dead <= 0) { P.fly = !P.fly; P.vel[1] = 0; toast(P.fly ? '비행 모드 ✈' : '걷기 모드'); tutEvent('fly'); }
@@ -1763,7 +1813,7 @@ window.addEventListener('wheel', (e) => { if (playing) selectSlot(selected + (e.
   hold('tb-break', () => { if (P.dead > 0) return; mouseHeld = 0; pressBreak(); }, releaseHold);
   hold('tb-place', () => { if (P.dead > 0) return; mouseHeld = 2; repeatT = 0.35; placeBlock(true); }, releaseHold);
   hold('tb-gun', toggleRifle);
-  hold('tb-ride', toggleRide);
+  hold('tb-ride', () => { if (P.ride) toggleRide(); else callSanta(); });
   hold('tb-fly', () => { if (P.dead > 0) return; if (P.ride) { toggleRide(); return; } P.fly = !P.fly; P.vel[1] = 0; toast(P.fly ? '비행 모드 ✈' : '걷기 모드'); tutEvent('fly'); });
   hold('tb-menu', () => pause());
 })();
@@ -1822,7 +1872,7 @@ function frame(now) {
   gl.bindVertexArray(null);
 
   infoEl.innerHTML = `${esc(me().avatar + ' ' + me().name)} · 물리친 괴물 ${P.kills}<br>위치 ${P.pos[0].toFixed(1)}, ${P.pos[1].toFixed(1)}, ${P.pos[2].toFixed(1)}<br>` +
-    `${P.ride ? '🛷 썰매' : P.fly ? '✈ 비행' : '🚶 걷기'} · ${itemName(HOTBAR[selected])}<br>${fps} FPS${carolName() ? `<br>🎵 ${carolName()}` : ''}`;
+    `${P.ride ? '🛷 썰매' : P.fly ? '✈ 비행' : '🚶 걷기'} · ${itemName(HOTBAR[selected])}<br>${fps} FPS${carolName() ? `<br>🎵 ${carolName()}` : ''}${xmasOn && !P.ride ? `<br>🎅 ${isTouch ? '🛷 버튼' : 'C 키'}: 산타 부르기` : ''}`;
 }
 
 // ───────────────────────── 시작 ─────────────────────────
