@@ -85,6 +85,7 @@
   #tut.ok { animation: pop .5s; background: #d7f5e9; }
   @keyframes pop { 0% { transform: translateX(-50%) scale(1); } 40% { transform: translateX(-50%) scale(1.08); } 100% { transform: translateX(-50%) scale(1); } }
   body:has(#tut.show) #toast { top: 110px; }
+  #say { position: fixed; display: none; transform: translate(-50%, -100%); padding: 6px 12px; border-radius: 14px; background: #fff; color: #1a1a1a; font-size: 14px; font-weight: bold; white-space: nowrap; box-shadow: 0 3px 10px rgba(0,0,0,.3); pointer-events: none; }
   /* 크리스마스 */
   body.xmas .panel { border-top: 10px solid; border-image: repeating-linear-gradient(135deg, #d63a34 0 14px, #fff 14px 28px) 10; }
   body.xmas .panel h1::after { content: " 🎄"; }
@@ -115,6 +116,7 @@
 <div id="hurt"></div>
 <div id="mine"></div>
 <div id="crosshair"></div>
+<div id="say"></div>
 <div id="info"></div>
 <div id="blockname"></div>
 <div id="hp">❤<div><i></i></div><b>100</b></div>
@@ -173,7 +175,7 @@
     <table class="keys">
       <tr><td>W A S D</td><td>이동</td></tr>
       <tr><td>마우스</td><td>둘러보기</td></tr>
-      <tr><td>왼쪽 꾹 누르기</td><td>블록 캐기 (3초) · 라이플을 들면 발사</td></tr>
+      <tr><td>왼쪽 꾹 누르기</td><td>블록 캐기 (1초) · 라이플을 들면 발사</td></tr>
       <tr><td>오른쪽 클릭</td><td>블록 놓기 · 놓인 TNT에 불붙이기</td></tr>
       <tr><td>가운데 클릭</td><td>바라보는 블록 고르기</td></tr>
       <tr><td>1~9, 0 / 휠</td><td>블록 선택</td></tr>
@@ -659,7 +661,7 @@ function placeBlock(pressed) { // pressed: 막 누른 경우 (꾹 눌러 반복 
   const x = target.x + target.n[0], y = target.y + target.n[1], z = target.z + target.n[2];
   if (x < 0 || z < 0 || y < 0 || x >= W || z >= D || y >= H) return;
   if (get(x, y, z) !== 0) return;
-  if ([P, ...monsters].some(e => aabbHitsBlock(e.pos[0], e.pos[1], e.pos[2], x, y, z))) return;
+  if ([P, ...monsters, ...(friend ? [friend] : [])].some(e => aabbHitsBlock(e.pos[0], e.pos[1], e.pos[2], x, y, z))) return;
   setBlock(x, y, z, id); tutEvent('place');
   if (id === B.TNT) { P.tnt--; updateHud(); mouseHeld = -1; }
 }
@@ -712,8 +714,8 @@ function respawnRandom() {
   deathEl.classList.remove('show'); updateHud();
 }
 
-// ───────────────────────── 채굴 (3초) ─────────────────────────
-const MINE_TIME = 3, TNT_CHANCE = 0.12;
+// ───────────────────────── 채굴 (1초) ─────────────────────────
+const MINE_TIME = 1, TNT_CHANCE = 0.12;
 const mineEl = document.getElementById('mine');
 let mining = null, mineHints = 0;
 const blockColor = (b) => TILE_COLOR[BLOCKS[b][1][1]];
@@ -724,7 +726,7 @@ function updateMining(dt) {
     if (!mining || mining.x !== x || mining.y !== y || mining.z !== z) mining = { x, y, z, t: 0, chip: 0 };
     mining.t += dt; mining.chip -= dt;
     if (mining.chip <= 0) { mining.chip = 0.18; burst(x + 0.5 + n[0] * 0.55, y + 0.5 + n[1] * 0.55, z + 0.5 + n[2] * 0.55, blockColor(b), 2, 1.5); }
-    if (mining.t >= MINE_TIME) { breakBlock(); mining = null; }
+    if (mining.t >= MINE_TIME) { breakBlock(); mining = null; mineHints = 3; } // 캘 줄 알면 안내는 그만
   }
   mineEl.style.display = mining ? 'block' : 'none';
   if (mining) mineEl.style.setProperty('--p', (mining.t / MINE_TIME * 100) + '%');
@@ -734,7 +736,7 @@ function pressBreak() {
   else if (target && target.b === B.BEDROCK) toast('기반암은 부술 수 없어요');
 }
 function releaseHold() {
-  if (mouseHeld === 0 && mining && mining.t < 1 && mineHints < 3) { mineHints++; toast('블록은 3초 동안 꾹 눌러야 부서져요 ⛏'); }
+  if (mouseHeld === 0 && mining && mineHints < 3) { mineHints++; toast('블록은 1초 동안 꾹 눌러야 부서져요 ⛏'); }
   mouseHeld = -1;
 }
 
@@ -834,10 +836,10 @@ function spawnMonster() {
   const x = clamp(P.pos[0] + Math.cos(a) * r, 2, W - 2), z = clamp(P.pos[2] + Math.sin(a) * r, 2, D - 2);
   monsters.push({ pos: [x, Math.max(H + 6, P.pos[1] + 20) + rand(0, 5), z], vel: [0, 0, 0], yaw: 0, hp: MONSTER_HP, chute: true, onGround: false, cd: 0, flash: 0, walk: 0, age: 0, stuck: 0, turn: 0, turnT: 0 });
 }
-function hitMonster(m, dmg) {
+function hitMonster(m, dmg, byFriend) {
   if (dmg <= 0 || m.hp <= 0) return;
   m.hp -= dmg; m.flash = 0.14;
-  if (m.hp <= 0) { P.kills++; burst(m.pos[0], m.pos[1] + 1, m.pos[2], [0.36, 0.62, 0.3], 22, 5); toast(`괴물을 물리쳤어요! (${P.kills}마리)`); }
+  if (m.hp <= 0) { if (!byFriend) P.kills++; burst(m.pos[0], m.pos[1] + 1, m.pos[2], [0.36, 0.62, 0.3], 22, 5); toast(byFriend ? '친구가 괴물을 물리쳤어요! 👍' : `괴물을 물리쳤어요! (${P.kills}마리)`); }
 }
 function updateMonsters(dt) {
   if (tutStep < 0) monsterT -= dt; // 연습 중에는 나오지 않는다
@@ -886,7 +888,7 @@ function resetEntities() {
   monsters = []; fuses = []; particles = []; tracers = []; ammoBoxes = []; mining = null; shake = 0;
   monsterT = rand(25, 45); ammoT = rand(12, 25);
   for (let i = 0; i < 5; i++) spawnAmmo();
-  resetXmas();
+  resetXmas(); resetFriend();
 }
 const entVAO = gl.createVertexArray(), entVBO = gl.createBuffer();
 gl.bindVertexArray(entVAO); gl.bindBuffer(gl.ARRAY_BUFFER, entVBO);
@@ -941,6 +943,9 @@ function drawMonster(v, m) {
 function drawEntities(mvp, eye, proj, now) {
   const v = [];
   for (const m of monsters) drawMonster(v, m);
+  if (friend) drawFriend(v, friend);
+  for (const b of balls) pushBox(v, b.pos, now / 100, [0, 0, 0], [0.2, 0.2, 0.2], [0.45, 0.9, 0.72]);
+  placeSay(mvp, eye);
   for (const a of ammoBoxes) {
     const o = [a.pos[0], a.pos[1] + 0.3 + Math.sin(now / 400 + a.pos[0]) * 0.08, a.pos[2]], yaw = now / 900;
     pushBox(v, o, yaw, [0, 0, 0], [0.5, 0.3, 0.34], [0.33, 0.4, 0.2]);
@@ -971,6 +976,133 @@ function drawEntities(mvp, eye, proj, now) {
   if (recoil > 0.6) part([0, 0.012, -0.62], [0.1, 0.1, 0.1], [1, 0.85, 0.35], true);
   gl.clear(gl.DEPTH_BUFFER_BIT); drawBoxes(g, proj, [0, 0, 0], 1000, 2000);
 }
+// ───────────────────────── 친구 NPC ─────────────────────────
+// 가끔 나타나 마음대로 돌아다니다가 사라진다. 괴물이 가까이 오면 공을 던져 같이 싸운다. 다치지 않고 블록도 바꾸지 않는다.
+const FRIEND_SEE = 16, BALL_DMG = 10;
+const FRIEND_ACTS = ['walk', 'walk', 'walk', 'pose', 'wave', 'jump', 'dance', 'follow', 'follow'];
+const FRIEND_SAY = {
+  hello: ['안녕! 같이 놀자!', '나 왔어!', '여기서 뭐 해?'], bye: ['나 이제 갈게, 또 봐!', '재밌었어! 안녕!'],
+  fight: ['괴물이다! 내가 도와줄게!', '저리 가, 괴물아!', '같이 싸우자!'], win: ['해냈다!', '우리가 이겼어!'],
+  pose: ['흠, 멋진 곳인데?', '헬멧은 꼭 써야지!', '다음엔 뭘 만들까?'], wave: ['여기야, 여기!', '안녕~!'],
+  jump: ['폴짝폴짝!', '누가 더 높이 뛰나 볼까?'], dance: ['랄랄라~ ♪', '같이 춤추자!'], follow: ['같이 가!', '어디 가? 나도 갈래!'],
+};
+const sayEl = document.getElementById('say');
+let friend = null, friendT = 30, balls = [];
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+function friendSay(kind) { friend.say = pick(FRIEND_SAY[kind]); friend.sayT = 3; }
+function friendPuff() { for (const c of [[0.45, 0.9, 0.72], [1, 1, 1]]) burst(friend.pos[0], friend.pos[1] + 0.9, friend.pos[2], c, 14, 3); }
+function resetFriend() { friend = null; balls = []; friendT = rand(20, 40); sayEl.style.display = 'none'; }
+function spawnFriend() {
+  const p = randomGround((x, z) => { const l = Math.hypot(x - P.pos[0], z - P.pos[2]); return l > 4 && l < 10; });
+  friend = { pos: p, vel: [0, 0, 0], yaw: 0, walk: 0, onGround: false, act: 'wave', actT: 3, dir: 0, left: rand(60, 110), brave: 10, rest: 0, cd: 0, throwT: 0, t: 0, say: '', sayT: 0, foe: null };
+  friendPuff(); friendSay('hello'); toast('🙋 친구가 놀러 왔어요!');
+}
+function nextAct(f) {
+  f.act = pick(FRIEND_ACTS); f.actT = rand(2.5, 6); f.dir = rand(0, Math.PI * 2);
+  if (FRIEND_SAY[f.act] && Math.random() < 0.6) friendSay(f.act);
+}
+function updateFriend(dt) {
+  updateBalls(dt);
+  if (!friend) { if (tutStep < 0 && P.dead <= 0 && (friendT -= dt) <= 0) spawnFriend(); return; } // 연습 중에는 나오지 않는다
+  const f = friend; f.t += dt; f.left -= dt; f.actT -= dt; f.cd -= dt; f.throwT -= dt; f.sayT -= dt;
+  let foe = null, best = FRIEND_SEE;
+  for (const m of monsters) {
+    const l = Math.min(Math.hypot(m.pos[0] - f.pos[0], m.pos[1] - f.pos[1], m.pos[2] - f.pos[2]), Math.hypot(m.pos[0] - P.pos[0], m.pos[1] - P.pos[1], m.pos[2] - P.pos[2]));
+    if (m.hp > 0 && l < best) { best = l; foe = m; }
+  }
+  if (f.foe) { if ((f.brave -= dt) <= 0) { f.brave = rand(7, 12); f.rest = rand(6, 11); f.actT = 0; } } // 한참 싸우면 잠깐 쉬며 논다
+  if ((f.rest -= dt) > 0 || f.left < -40) foe = null; // 싸움이 길어져도 언젠가는 돌아간다
+  if (foe && !f.foe) friendSay('fight');
+  f.foe = foe;
+  if (!foe && f.left <= 0) { // 인사하고 사라진다
+    if (!f.leaving) { f.leaving = true; f.act = 'wave'; f.actT = 9; f.byeT = 2.5; friendSay('bye'); }
+    if ((f.byeT -= dt) <= 0) { friendPuff(); friend = null; friendT = rand(45, 100); sayEl.style.display = 'none'; return; }
+  } else if (f.leaving) f.leaving = false;
+  if (f.actT <= 0) nextAct(f);
+
+  let gx = 0, gz = 0, sp = 0, hop = false;
+  const px = P.pos[0] - f.pos[0], pz = P.pos[2] - f.pos[2], pd = Math.hypot(px, pz) || 1e-6;
+  const go = (x, z, s) => { const l = Math.hypot(x, z) || 1e-6; gx = x / l; gz = z / l; sp = s; f.yaw = Math.atan2(-gx, -gz); };
+  if (foe) {
+    const dx = foe.pos[0] - f.pos[0], dz = foe.pos[2] - f.pos[2], d = Math.hypot(dx, dz);
+    if (d > 7) go(dx, dz, 4.6); else if (d < 3) { go(-dx, -dz, 3.2); }
+    f.yaw = Math.atan2(-dx, -dz);
+    if (f.cd <= 0 && d < 13) { f.cd = 1.5; f.throwT = 0.3; balls.push({ pos: [f.pos[0], f.pos[1] + 1.5, f.pos[2]], foe, t: 3 }); }
+  } else if (f.leaving) f.yaw = Math.atan2(-px, -pz);
+  else if (pd > 24 || (f.act === 'follow' && pd > 3)) go(px, pz, pd > 10 ? 5 : 3);
+  else if (f.act === 'walk') go(Math.cos(f.dir), Math.sin(f.dir), 2.2);
+  else if (f.act === 'dance') f.yaw += dt * 5;
+  else { f.yaw = Math.atan2(-px, -pz); hop = f.act === 'jump'; }
+
+  const k = Math.min(1, dt * 10);
+  f.vel[0] += (gx * sp - f.vel[0]) * k; f.vel[2] += (gz * sp - f.vel[2]) * k; f.vel[1] = Math.max(-40, f.vel[1] - 28 * dt);
+  f.walk += Math.hypot(f.vel[0], f.vel[2]) * dt * 3.5;
+  if (collidesAt(...f.pos)) f.pos[1] = Math.floor(f.pos[1]) + 1; // 블록에 묻히면 위로
+  const hx = moveAxis(0, f.vel[0] * dt, f), hz = moveAxis(2, f.vel[2] * dt, f);
+  if (f.onGround && (hop || ((hx || hz) && sp > 0))) f.vel[1] = hop ? 6.5 : 8.6;
+  if ((hx || hz) && f.act === 'walk' && !foe && Math.random() < dt * 3) f.dir = rand(0, Math.PI * 2); // 막히면 다른 쪽으로
+  const vy = f.vel[1]; f.onGround = moveAxis(1, vy * dt, f) && vy < 0;
+}
+function updateBalls(dt) {
+  balls = balls.filter(b => {
+    b.t -= dt; if (b.t <= 0 || b.foe.hp <= 0) return false;
+    const d = [0, 1, 2].map(i => b.foe.pos[i] + (i === 1 ? 1.1 : 0) - b.pos[i]), l = Math.hypot(...d), step = 15 * dt;
+    if (l <= step + 0.4) {
+      burst(...b.pos, [0.45, 0.9, 0.72], 8, 3); hitMonster(b.foe, BALL_DMG, true);
+      if (b.foe.hp <= 0 && friend) friendSay('win');
+      return false;
+    }
+    for (let i = 0; i < 3; i++) b.pos[i] += d[i] / l * step;
+    if (b.pos[1] < H && get(...b.pos.map(Math.floor)) !== 0) { burst(...b.pos, [0.45, 0.9, 0.72], 4, 2); return false; } // 벽에 막힘
+    return true;
+  });
+}
+function drawFriend(v, f) {
+  const act = f.foe ? 'fight' : f.act, moving = Math.hypot(f.vel[0], f.vel[2]) > 0.4;
+  const o = [f.pos[0], f.pos[1] + (act === 'dance' ? Math.abs(Math.sin(f.t * 8)) * 0.12 : 0), f.pos[2]];
+  const box = (c, s, col, pitch, pv) => pushBox(v, o, f.yaw, c, s, col.map(q => q * 1.25), pitch, pv); // 정면이 그늘져 보이지 않게 조금 밝게
+  const mint = [0.4, 0.87, 0.71], tee = [0.82, 0.94, 0.78], skin = [0.98, 0.82, 0.71], hair = [0.12, 0.1, 0.12], black = [0.09, 0.09, 0.1], pants = [0.27, 0.33, 0.29];
+  const swing = moving ? Math.sin(f.walk) * 0.6 : 0;
+  // 다리와 긴 티셔츠
+  for (const s of [-1, 1]) {
+    box([s * 0.11, 0.3, 0], [0.17, 0.5, 0.2], pants, s * swing, [0.55, 0]);
+    box([s * 0.11, 0.06, -0.03], [0.18, 0.12, 0.27], [0.95, 0.95, 0.95], s * swing, [0.55, 0]);
+  }
+  box([0, 0.78, 0], [0.46, 0.62, 0.27], tee); box([0, 0.5, 0], [0.5, 0.12, 0.3], tee);
+  // 얼굴
+  box([0, 1.31, 0], [0.42, 0.42, 0.4], skin);
+  for (const s of [-1, 1]) {
+    box([s * 0.1, 1.31, -0.205], [0.065, 0.08, 0.02], hair); box([s * 0.15, 1.22, -0.205], [0.07, 0.04, 0.015], [1, 0.66, 0.62]);
+    box([s * 0.215, 1.27, -0.05], [0.02, 0.32, 0.04], black); // 헬멧 끈
+    box([s * 0.17, 0.9, -0.16], [0.11, 0.36, 0.1], hair); box([s * 0.17, 1.07, -0.16], [0.13, 0.05, 0.12], [0.9, 0.25, 0.22]); // 양 갈래 머리
+  }
+  box([0, 1.17, -0.205], [0.09, 0.03, 0.02], [0.86, 0.42, 0.42]);
+  box([0, 1.43, -0.205], [0.36, 0.08, 0.03], hair); box([0, 1.24, 0.19], [0.44, 0.42, 0.08], hair); box([0, 1.09, -0.12], [0.3, 0.03, 0.2], black);
+  // 민트색 헬멧
+  box([0, 1.5, 0], [0.52, 0.07, 0.52], black); box([0, 1.59, 0.01], [0.54, 0.16, 0.54], mint); box([0, 1.7, 0.01], [0.44, 0.1, 0.44], mint); box([0, 1.4, 0.21], [0.5, 0.2, 0.14], mint);
+  for (const s of [-1, 1]) box([s * 0.1, 1.61, -0.265], [0.08, 0.06, 0.02], black);
+  // 팔: 기본은 허리에 손, 행동에 따라 흔들거나 던진다
+  for (const s of [-1, 1]) {
+    const arm = (p) => { box([s * 0.31, 0.94, 0], [0.18, 0.26, 0.21], tee, p, [1.04, 0]); box([s * 0.31, 0.7, 0], [0.11, 0.26, 0.12], skin, p, [1.04, 0]); };
+    if (act === 'fight') arm(s > 0 ? (f.throwT > 0 ? 1.2 : 2.6) : 0.5);
+    else if (act === 'wave' && s > 0) arm(2.8 + Math.sin(f.t * 10) * 0.35);
+    else if (act === 'dance' || act === 'jump') arm(2.7 + Math.sin(f.t * 8 + s) * 0.4);
+    else if (moving) arm(-s * swing);
+    else { box([s * 0.32, 0.96, 0], [0.2, 0.24, 0.22], tee); box([s * 0.42, 0.8, 0], [0.11, 0.2, 0.12], skin); box([s * 0.32, 0.69, -0.03], [0.22, 0.09, 0.12], skin); }
+  }
+}
+function placeSay(mvp, eye) { // 말풍선을 친구 머리 위에 맞춘다
+  const f = friend;
+  if (f && f.sayT > 0 && playing) {
+    const p = [f.pos[0], f.pos[1] + 2.05, f.pos[2]], c = (r) => mvp[r] * p[0] + mvp[4 + r] * p[1] + mvp[8 + r] * p[2] + mvp[12 + r], w = c(3);
+    if (w > 0.3 && Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]) < 26) {
+      if (sayEl.textContent !== f.say) sayEl.textContent = f.say;
+      sayEl.style.left = (c(0) / w * 0.5 + 0.5) * innerWidth + 'px'; sayEl.style.top = (0.5 - c(1) / w * 0.5) * innerHeight + 'px'; sayEl.style.display = 'block'; return;
+    }
+  }
+  sayEl.style.display = 'none';
+}
+
 // ───────────────────────── 크리스마스 ─────────────────────────
 // 눈·트리 장식·산타·선물은 모두 그리기만 하는 물체라 저장된 세계를 바꾸지 않는다.
 // 메뉴에서 직접 켜고 끈 적이 없으면 12월 1일 ~ 1월 6일에만 켜진다.
@@ -1230,7 +1362,7 @@ function updateGame(dt) {
     if (mouseHeld === 0 && HOTBAR[selected] === RIFLE) fire(false);
     if (mouseHeld === 2) { repeatT -= dt; if (repeatT <= 0) { repeatT = 0.22; placeBlock(false); } }
   }
-  updateMining(dt); updateFuses(dt); updateAmmo(dt); updateMonsters(dt); updateXmas(dt); updateParticles(dt);
+  updateMining(dt); updateFuses(dt); updateAmmo(dt); updateMonsters(dt); updateFriend(dt); updateXmas(dt); updateParticles(dt);
 }
 
 // ───────────────────────── 저장 / 불러오기 ─────────────────────────
@@ -1369,7 +1501,7 @@ const TUT = isTouch ? [
   { ev: 'look', ic: '👉', msg: '화면 오른쪽을 손가락으로 밀어서 주변을 둘러봐요' },
   { ev: 'move', ic: '🕹️', msg: '화면 왼쪽을 누른 채 밀면 걸어가요' },
   { ev: 'jump', ic: '⤒', msg: '⤒ 버튼을 눌러 점프해요' },
-  { ev: 'break', ic: '⛏', msg: '가운데 + 표시로 블록을 겨누고 ⛏ 버튼을 3초 꾹! 블록을 캐요' },
+  { ev: 'break', ic: '⛏', msg: '가운데 + 표시로 블록을 겨누고 ⛏ 버튼을 1초 꾹! 블록을 캐요' },
   { ev: 'place', ic: '🧱', msg: '🧱 버튼을 누르면 블록이 생겨요' },
   { ev: 'select', ic: '🎨', msg: '아래 칸에서 다른 블록을 골라 봐요' },
   { ev: 'gun', ic: '🔫', msg: '🔫 버튼으로 라이플을 꺼내요. ⛏ 버튼이 발사예요' },
@@ -1378,7 +1510,7 @@ const TUT = isTouch ? [
   { ev: 'look', ic: '🖱️', msg: '마우스를 움직여서 주변을 둘러봐요' },
   { ev: 'move', ic: '⌨️', msg: 'W 키를 꾹 누르면 앞으로 걸어가요 (A·S·D는 왼쪽·뒤·오른쪽)' },
   { ev: 'jump', ic: '⬆️', msg: '스페이스바를 눌러 점프해요' },
-  { ev: 'break', ic: '👆', msg: '가운데 + 표시로 블록을 겨누고 왼쪽 버튼을 3초 동안 꾹! 블록을 캐요' },
+  { ev: 'break', ic: '👆', msg: '가운데 + 표시로 블록을 겨누고 왼쪽 버튼을 1초 동안 꾹! 블록을 캐요' },
   { ev: 'place', ic: '👉', msg: '이번엔 오른쪽 클릭! 블록을 놓아요' },
   { ev: 'select', ic: '🎨', msg: '숫자 키(1~9)나 마우스 휠로 다른 블록을 골라요' },
   { ev: 'gun', ic: '🔫', msg: 'R 키로 라이플을 꺼내요. 왼쪽 클릭으로 괴물을 쏴요' },
