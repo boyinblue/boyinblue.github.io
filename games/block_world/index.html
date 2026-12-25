@@ -1116,8 +1116,8 @@ let xmasOn = localStorage.getItem('blockworld_xmas') ? localStorage.getItem('blo
 const SNOW_N = 420, SNOW_R = 22, MAX_GIFTS = 5, GIFT_FALL = 3;
 const GIFT_COLORS = [[0.85, 0.18, 0.2], [0.16, 0.58, 0.3], [0.2, 0.42, 0.85], [0.62, 0.3, 0.75]];
 const BULB_COLORS = [[1, 0.25, 0.2], [1, 0.85, 0.25], [0.3, 0.65, 1], [1, 0.45, 0.85]];
-const santa = { a: 0, v: 8, x: W / 2, y: 40, z: D / 2 }; // a: 도는 각도. 산꼭대기보다 높게, 세계 안쪽에서만 돈다
-const RIDE_NEAR = 5.5;
+const santa = { a: 0, v: 6, x: W / 2, y: 40, z: D / 2 }; // a: 도는 각도. 산꼭대기보다 높게, 세계 안쪽에서만 돈다
+const RIDE_NEAR = 9;
 let rideCd = 0;
 let gifts = [], giftT = 0, flakes = [], sparkles = [];
 
@@ -1166,7 +1166,7 @@ function sitOnSleigh(yaw0) { // 선물 자루 위에 앉는다. 썰매가 도는
 }
 function toggleRide() {
   if (P.ride) { // 날고 있는 상태로 내려서 떨어지지 않는다
-    P.ride = false; P.fly = true; rideCd = 2; P.pos[1] += 0.6;
+    P.ride = false; P.fly = true; rideCd = 4; P.pos[1] += 0.6;
     while (collidesAt(...P.pos)) P.pos[1] = Math.floor(P.pos[1]) + 1;
     P.peak = P.pos[1]; toast('썰매에서 내렸어요. 지금은 비행 중이에요 ✈');
   } else if (canRide()) {
@@ -1197,8 +1197,8 @@ function openGift(g) {
 }
 function updateXmas(dt) {
   if (!xmasOn) return;
-  const slow = !P.ride && P.fly && sleighDist() < 22; // 날아서 다가오면 천천히 가며 기다려 준다
-  santa.v += ((slow ? 3 : 8) - santa.v) * Math.min(1, dt * 1.5);
+  const d = !P.ride && P.fly && rideCd <= 0 ? sleighDist() : Infinity; // 날아서 다가오면 늦추다가 멈춰서 기다려 준다
+  santa.v += ((d < 25 ? 0 : d < 50 ? 2 : 6) - santa.v) * Math.min(1, dt * 2.5);
   const yaw0 = santaAt(0).yaw; santa.a += santa.v / 36 * dt;
   if (P.ride) sitOnSleigh(yaw0);
   rideCd -= dt; rideHint();
