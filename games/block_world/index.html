@@ -85,6 +85,7 @@
   #tut.ok { animation: pop .5s; background: #d7f5e9; }
   @keyframes pop { 0% { transform: translateX(-50%) scale(1); } 40% { transform: translateX(-50%) scale(1.08); } 100% { transform: translateX(-50%) scale(1); } }
   body:has(#tut.show) #toast { top: 110px; }
+  #ride { position: fixed; display: none; left: 50%; bottom: 132px; transform: translateX(-50%); padding: 8px 16px; border-radius: 999px; background: rgba(15,60,40,.92); border: 2px solid #ffd76a; color: #fff; font-size: 15px; font-weight: bold; white-space: nowrap; pointer-events: none; }
   #say { position: fixed; display: none; transform: translate(-50%, -100%); padding: 6px 12px; border-radius: 14px; background: #fff; color: #1a1a1a; font-size: 14px; font-weight: bold; white-space: nowrap; box-shadow: 0 3px 10px rgba(0,0,0,.3); pointer-events: none; }
   /* 크리스마스 */
   body.xmas .panel { border-top: 10px solid; border-image: repeating-linear-gradient(135deg, #d63a34 0 14px, #fff 14px 28px) 10; }
@@ -108,6 +109,7 @@
   #tb-place { right: 86px; bottom: 74px; }
   #tb-fly { right: 18px; top: 60px; width: 46px; height: 46px; font-size: 18px; }
   #tb-menu { right: 72px; top: 60px; width: 46px; height: 46px; font-size: 18px; }
+  #tb-ride { right: 180px; top: 60px; width: 46px; height: 46px; font-size: 18px; display: none; }
   #tb-gun { right: 126px; top: 60px; width: 46px; height: 46px; font-size: 18px; }
 </style>
 </head>
@@ -117,6 +119,7 @@
 <div id="mine"></div>
 <div id="crosshair"></div>
 <div id="say"></div>
+<div id="ride"></div>
 <div id="info"></div>
 <div id="blockname"></div>
 <div id="hp">❤<div><i></i></div><b>100</b></div>
@@ -133,6 +136,7 @@
   <div class="tbtn" id="tb-place">🧱</div>
   <div class="tbtn" id="tb-fly">✈</div>
   <div class="tbtn" id="tb-menu">☰</div>
+  <div class="tbtn" id="tb-ride">🛷</div>
   <div class="tbtn" id="tb-gun">🔫</div>
 </div>
 
@@ -183,6 +187,7 @@
       <tr><td>Space</td><td>점프 (비행 중: 올라가기)</td></tr>
       <tr><td>Shift</td><td>달리기 (비행 중: 내려가기)</td></tr>
       <tr><td>F</td><td>비행 모드 켜기/끄기</td></tr>
+      <tr><td>E</td><td>산타 썰매 타기/내리기 (날아서 가까이 가면)</td></tr>
       <tr><td>M</td><td>캐롤 켜기/끄기</td></tr>
       <tr><td>Esc</td><td>메뉴 (자동 저장)</td></tr>
     </table>
@@ -549,7 +554,7 @@ function mul(a, b) { const o = new Array(16); for (let c = 0; c < 4; c++) for (l
 // ───────────────────────── 플레이어 ─────────────────────────
 const HW = 0.3, PH = 1.8, EYE = 1.62;
 const P = { pos: [W / 2 + 0.5, 30, D / 2 + 0.5], vel: [0, 0, 0], yaw: 0, pitch: -0.2, fly: false, onGround: false, peak: 0,
-  hp: 100, ammo: 10, tnt: 0, kills: 0, dead: 0, invuln: 0, sinceHurt: 99 }; // dead·invuln은 남은 초
+  hp: 100, ammo: 10, tnt: 0, kills: 0, dead: 0, invuln: 0, sinceHurt: 99, ride: false }; // ride: 산타 썰매에 탐, dead·invuln은 남은 초
 let selected = 0, worldDirty = false, sens = 1;
 
 function spawn() {
@@ -561,7 +566,7 @@ function spawn() {
     if (get(X, topOf(X, Z), Z) === B.GRASS) { x = X; z = Z; break search; }
   }
   const y = topOf(x, z);
-  P.pos = [x + 0.5, y + 1, z + 0.5]; P.vel = [0, 0, 0]; P.yaw = 0; P.pitch = -0.2; P.fly = false; P.peak = P.pos[1];
+  P.pos = [x + 0.5, y + 1, z + 0.5]; P.vel = [0, 0, 0]; P.yaw = 0; P.pitch = -0.2; P.fly = false; P.ride = false; P.peak = P.pos[1];
 }
 function aabbHitsBlock(px, py, pz, bx, by, bz) {
   return px + HW > bx && px - HW < bx + 1 && py + PH > by && py < by + 1 && pz + HW > bz && pz - HW < bz + 1;
@@ -690,7 +695,7 @@ function hurt(amount, cause) {
   P.hp -= amount; P.sinceHurt = 0;
   hurtEl.style.opacity = 1; clearTimeout(hurt.h); hurt.h = setTimeout(() => hurtEl.style.opacity = 0, 160);
   if (P.hp <= 0) {
-    P.hp = 0; P.dead = 3; P.fly = false; mouseHeld = -1;
+    P.hp = 0; P.dead = 3; P.fly = P.ride = false; mouseHeld = -1;
     deathEl.querySelector('.why').textContent = cause; deathEl.classList.add('show');
   }
   updateHud();
@@ -1111,7 +1116,9 @@ let xmasOn = localStorage.getItem('blockworld_xmas') ? localStorage.getItem('blo
 const SNOW_N = 420, SNOW_R = 22, MAX_GIFTS = 5, GIFT_FALL = 3;
 const GIFT_COLORS = [[0.85, 0.18, 0.2], [0.16, 0.58, 0.3], [0.2, 0.42, 0.85], [0.62, 0.3, 0.75]];
 const BULB_COLORS = [[1, 0.25, 0.2], [1, 0.85, 0.25], [0.3, 0.65, 1], [1, 0.45, 0.85]];
-const santa = { a: 0, x: 0, y: 40, z: 0 }; // a: 도는 각도, x·z: 도는 중심 (플레이어를 천천히 따라간다)
+const santa = { a: 0, v: 8, x: W / 2, y: 40, z: D / 2 }; // a: 도는 각도. 산꼭대기보다 높게, 세계 안쪽에서만 돈다
+const RIDE_NEAR = 5.5;
+let rideCd = 0;
 let gifts = [], giftT = 0, flakes = [], sparkles = [];
 
 function setXmas(on) {
@@ -1126,7 +1133,8 @@ function xmasButtons() {
 }
 function resetXmas() {
   gifts = []; sparkles = []; giftT = rand(10, 18);
-  Object.assign(santa, { x: P.pos[0], z: P.pos[2], y: Math.max(40, P.pos[1] + 12), a: Math.atan2(-Math.cos(P.yaw), -Math.sin(P.yaw)) - 0.9 }); // 곧 눈앞을 지나가게
+  if (P.ride) { P.ride = false; P.fly = true; }
+  rideHint(); santa.a = Math.atan2(-Math.cos(P.yaw), -Math.sin(P.yaw)) - 0.9; // 곧 눈앞을 지나가게
   flakes = xmasOn ? Array.from({ length: SNOW_N }, () => newFlake({}, true)) : [];
 }
 function newFlake(f, anywhere) {
@@ -1146,8 +1154,32 @@ function updateSnow(dt) {
 }
 // 썰매에서 앞으로 off만큼 떨어진 자리와 방향
 function santaAt(off) {
-  const r = 40 + 10 * Math.sin(santa.a * 0.37), a = santa.a + off / r;
+  const r = 34 + 8 * Math.sin(santa.a * 0.37), a = santa.a + off / r;
   return { pos: [santa.x + Math.cos(a) * r, santa.y + Math.sin(a * 3) * 1.5, santa.z + Math.sin(a) * r], yaw: Math.atan2(Math.sin(a), -Math.cos(a)) };
+}
+function sleighDist() { const p = santaAt(0).pos; return Math.hypot(p[0] - P.pos[0], p[1] + 1.5 - P.pos[1], p[2] - P.pos[2]); }
+const canRide = () => xmasOn && P.dead <= 0 && !P.ride && rideCd <= 0 && sleighDist() < RIDE_NEAR;
+function sitOnSleigh(yaw0) { // 선물 자루 위에 앉는다. 썰매가 도는 만큼 보는 방향도 함께 돈다
+  const { pos, yaw } = santaAt(0), d = yaw - yaw0;
+  P.yaw += Math.atan2(Math.sin(d), Math.cos(d));
+  P.pos = [pos[0] + Math.sin(yaw) * 2, pos[1] + 2.7, pos[2] + Math.cos(yaw) * 2]; P.vel = [0, 0, 0]; P.peak = P.pos[1];
+}
+function toggleRide() {
+  if (P.ride) { // 날고 있는 상태로 내려서 떨어지지 않는다
+    P.ride = false; P.fly = true; rideCd = 2; P.pos[1] += 0.6;
+    while (collidesAt(...P.pos)) P.pos[1] = Math.floor(P.pos[1]) + 1;
+    P.peak = P.pos[1]; toast('썰매에서 내렸어요. 지금은 비행 중이에요 ✈');
+  } else if (canRide()) {
+    P.ride = P.fly = true; mouseHeld = -1; const yaw = santaAt(0).yaw; P.yaw = yaw; P.pitch = -0.2; sitOnSleigh(yaw);
+    toast('🎅 호호호! 꽉 잡아요!'); chime([67, 72, 76, 79]);
+  }
+  rideHint();
+}
+const rideEl = document.getElementById('ride'), rideBtn = document.getElementById('tb-ride');
+function rideHint() {
+  const near = canRide(), text = P.ride ? '내리기' : near ? '산타 썰매에 타기' : '';
+  rideBtn.style.display = text ? 'grid' : 'none'; rideEl.style.display = text ? 'block' : 'none';
+  if (text) rideEl.textContent = `${isTouch ? '🛷 버튼' : 'E 키'}: ${text}`;
 }
 function dropGift(from) {
   const to = randomGround((x, z) => { const l = Math.hypot(x - P.pos[0], z - P.pos[2]); return l > 5 && l < 18; });
@@ -1165,10 +1197,11 @@ function openGift(g) {
 }
 function updateXmas(dt) {
   if (!xmasOn) return;
-  santa.a += 9 / 40 * dt;
-  const k = Math.min(1, dt * 0.15);
-  santa.x += (clamp(P.pos[0], 30, W - 30) - santa.x) * k; santa.z += (clamp(P.pos[2], 30, D - 30) - santa.z) * k;
-  santa.y += (Math.max(40, P.pos[1] + 12) - santa.y) * k;
+  const slow = !P.ride && P.fly && sleighDist() < 22; // 날아서 다가오면 천천히 가며 기다려 준다
+  santa.v += ((slow ? 3 : 8) - santa.v) * Math.min(1, dt * 1.5);
+  const yaw0 = santaAt(0).yaw; santa.a += santa.v / 36 * dt;
+  if (P.ride) sitOnSleigh(yaw0);
+  rideCd -= dt; rideHint();
   const s = santaAt(-3).pos;
   if (sparkles.length < 120) sparkles.push({ pos: s.map(v => v + rand(-0.7, 0.7)), t: rand(1, 2.2), c: BULB_COLORS[1] });
   for (const q of sparkles) { q.t -= dt; q.pos[1] -= 0.8 * dt; }
@@ -1426,7 +1459,7 @@ function loadSlot(i) {
   try {
     const w = rleDecode(fromB64(s.world), W * H * D), pos = s.player.pos.slice();
     world = w; seed = s.seed;
-    Object.assign(P, { pos, yaw: s.player.yaw, pitch: s.player.pitch, fly: !!s.player.fly, vel: [0, 0, 0], peak: pos[1] });
+    Object.assign(P, { pos, yaw: s.player.yaw, pitch: s.player.pitch, fly: !!s.player.fly, ride: false, vel: [0, 0, 0], peak: pos[1] });
   } catch (e) { console.warn('불러오기 실패', e); return false; }
   resetStats(s); selected = clamp(s.selected || 0, 0, HOTBAR.length - 1);
   if (collidesAt(...P.pos)) spawn();
@@ -1659,7 +1692,9 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyR' && !e.repeat) toggleRifle();
   if (e.code === 'KeyT' && !e.repeat) selectSlot(HOTBAR.indexOf(B.TNT));
   if (e.code === 'KeyM' && !e.repeat && xmasOn) { toggleCarol(); toast(carolOn ? '캐롤 켜기 🎵' : '캐롤 끄기 🔇'); }
-  if (e.code === 'KeyF' && !e.repeat && P.dead <= 0) { P.fly = !P.fly; P.vel[1] = 0; toast(P.fly ? '비행 모드 ✈' : '걷기 모드'); tutEvent('fly'); }
+  if (e.code === 'KeyE' && !e.repeat) toggleRide();
+  if (e.code === 'KeyF' && !e.repeat && P.ride) toggleRide();
+  else if (e.code === 'KeyF' && !e.repeat && P.dead <= 0) { P.fly = !P.fly; P.vel[1] = 0; toast(P.fly ? '비행 모드 ✈' : '걷기 모드'); tutEvent('fly'); }
   if (/^Digit[0-9]$/.test(e.code)) { const n = +e.code.slice(5); selectSlot(n === 0 ? 9 : n - 1); }
   if (e.code === 'Space') e.preventDefault();
 });
@@ -1728,7 +1763,8 @@ window.addEventListener('wheel', (e) => { if (playing) selectSlot(selected + (e.
   hold('tb-break', () => { if (P.dead > 0) return; mouseHeld = 0; pressBreak(); }, releaseHold);
   hold('tb-place', () => { if (P.dead > 0) return; mouseHeld = 2; repeatT = 0.35; placeBlock(true); }, releaseHold);
   hold('tb-gun', toggleRifle);
-  hold('tb-fly', () => { if (P.dead > 0) return; P.fly = !P.fly; P.vel[1] = 0; toast(P.fly ? '비행 모드 ✈' : '걷기 모드'); tutEvent('fly'); });
+  hold('tb-ride', toggleRide);
+  hold('tb-fly', () => { if (P.dead > 0) return; if (P.ride) { toggleRide(); return; } P.fly = !P.fly; P.vel[1] = 0; toast(P.fly ? '비행 모드 ✈' : '걷기 모드'); tutEvent('fly'); });
   hold('tb-menu', () => pause());
 })();
 
@@ -1749,7 +1785,7 @@ function frame(now) {
 
   if (playing) {
     // 물리를 잘게 나눠 빠른 낙하에도 블록을 뚫지 않게 한다
-    let rest = dt; while (rest > 0) { const s = Math.min(rest, 1 / 60); if (P.dead <= 0) updatePlayer(s); rest -= s; }
+    let rest = dt; while (rest > 0) { const s = Math.min(rest, 1 / 60); if (P.dead <= 0 && !P.ride) updatePlayer(s); rest -= s; }
     target = raycast(6); updateGame(dt);
     worldDirty = true; // 위치·체력·탄알도 저장 대상이라 플레이했다면 늘 저장한다
     autoSaveT += dt; if (autoSaveT > 30) { autoSaveT = 0; if (worldDirty) saveWorld(true); }
@@ -1786,7 +1822,7 @@ function frame(now) {
   gl.bindVertexArray(null);
 
   infoEl.innerHTML = `${esc(me().avatar + ' ' + me().name)} · 물리친 괴물 ${P.kills}<br>위치 ${P.pos[0].toFixed(1)}, ${P.pos[1].toFixed(1)}, ${P.pos[2].toFixed(1)}<br>` +
-    `${P.fly ? '✈ 비행' : '🚶 걷기'} · ${itemName(HOTBAR[selected])}<br>${fps} FPS${carolName() ? `<br>🎵 ${carolName()}` : ''}`;
+    `${P.ride ? '🛷 썰매' : P.fly ? '✈ 비행' : '🚶 걷기'} · ${itemName(HOTBAR[selected])}<br>${fps} FPS${carolName() ? `<br>🎵 ${carolName()}` : ''}`;
 }
 
 // ───────────────────────── 시작 ─────────────────────────
