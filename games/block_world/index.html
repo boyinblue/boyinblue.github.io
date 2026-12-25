@@ -162,7 +162,7 @@
     <div class="row" id="xmas-row">
       <button class="mini" id="btn-xmas" type="button"></button>
       <button class="mini" id="btn-carol" type="button"></button>
-      <label>🔊 <input type="range" id="vol" min="0" max="1" step="0.05" aria-label="캐롤 소리 크기" /></label>
+      <label>🔊 <input type="range" id="vol" min="0" max="1" step="0.05" aria-label="소리 크기" /></label>
     </div>
     <div class="btns" style="margin-top:14px">
       <a class="btn help" href="help.html">📖 도움말</a>
@@ -790,7 +790,7 @@ let shotCd = 0, recoil = 0, tracers = [], ammoBoxes = [], ammoT = 0;
 function fire(pressed) {
   if (shotCd > 0) return;
   if (P.ammo <= 0) { if (pressed) toast('탄알이 없어요! 노란 빛기둥을 찾아가 봐요'); return; }
-  P.ammo--; shotCd = SHOT_CD; recoil = 1; updateHud();
+  P.ammo--; shotCd = SHOT_CD; recoil = 1; updateHud(); gunSound();
   const o = [P.pos[0], P.pos[1] + EYE, P.pos[2]], d = viewDir(), wall = raycast(SHOT_RANGE);
   let t = wall ? wall.t : SHOT_RANGE, hit = null;
   for (const m of monsters) { const mt = rayMonster(o, d, m); if (mt !== null && mt < t) { t = mt; hit = m; } }
@@ -1133,7 +1133,7 @@ function setXmas(on) {
 function xmasButtons() {
   const set = (id, on, text) => { const b = document.getElementById(id); b.textContent = `${text} ${on ? '켜짐' : '꺼짐'}`; b.classList.toggle('off', !on); };
   set('btn-xmas', xmasOn, '🎄 장식'); set('btn-carol', carolOn, '🎵 캐롤');
-  document.getElementById('btn-carol').disabled = document.getElementById('vol').disabled = !xmasOn;
+  document.getElementById('btn-carol').disabled = !xmasOn;
 }
 function resetXmas() {
   gifts = []; sparkles = []; giftT = rand(10, 18);
@@ -1389,13 +1389,13 @@ function initAudio() { // 브라우저는 누른 뒤에만 소리를 허용한�
   if (audio) return;
   try { audio = new AudioContext(); } catch (e) { console.warn('소리를 쓸 수 없음', e); return; }
   master = audio.createGain(); master.gain.value = carolVol; master.connect(audio.destination);
-  noiseBuf = audio.createBuffer(1, audio.sampleRate * 0.1, audio.sampleRate);
+  noiseBuf = audio.createBuffer(1, audio.sampleRate * 0.5, audio.sampleRate);
   const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   carolT0 = audio.currentTime + 0.4; syncAudio(); // 게임 화면으로 들어가기 전에는 멈춰 둔다
 }
 function syncAudio() { // 게임 중일 때만 소리를 낸다
   if (!audio) return;
-  if (xmasOn && playing && !document.hidden) audio.resume(); else audio.suspend();
+  if (playing && !document.hidden) audio.resume(); else audio.suspend();
 }
 function toggleCarol() {
   carolOn = !carolOn; localStorage.setItem('blockworld_carol', carolOn ? '1' : '0');
@@ -1413,7 +1413,25 @@ function musicBox(m, t, len, vol) { const f = hz(m); tone(f, t, len, vol); tone(
 function jingle(t) {
   const s = audio.createBufferSource(), h = audio.createBiquadFilter(), g = audio.createGain();
   s.buffer = noiseBuf; h.type = 'highpass'; h.frequency.value = 7000; s.connect(h); h.connect(g); g.connect(master);
-  g.gain.setValueAtTime(0.07, t); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.09); s.start(t);
+  g.gain.setValueAtTime(0.07, t); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.09); s.start(t); s.stop(t + 0.1);
+}
+function gunSound() { // 탕! = 날카로운 터짐 + 낮은 쿵 + 멀리 퍼지는 울림
+  if (!audio || audio.state !== 'running') return;
+  const t = audio.currentTime, pitch = rand(0.93, 1.07); // 쏠 때마다 조금씩 다르게
+  const noise = (at, len, vol, f0, f1) => {
+    const s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+    s.buffer = noiseBuf; f.type = 'lowpass'; s.connect(f); f.connect(g); g.connect(master);
+    f.frequency.setValueAtTime(f0 * pitch, at); f.frequency.exponentialRampToValueAtTime(f1 * pitch, at + len);
+    g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(0.0005, at + len);
+    s.start(at); s.stop(at + len);
+  };
+  noise(t, 0.13, 0.5, 9000, 900);
+  noise(t + 0.03, 0.5, 0.45, 2400, 400);
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.connect(g); g.connect(master);
+  o.frequency.setValueAtTime(170 * pitch, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.14);
+  g.gain.setValueAtTime(0.38, t); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.18);
+  o.start(t); o.stop(t + 0.2);
 }
 function chime(notes) { if (audio && audio.state === 'running') notes.forEach((m, i) => musicBox(m, audio.currentTime + 0.01 + i * 0.08, 0.7, 0.22)); }
 function tickCarol() {
