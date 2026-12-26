@@ -12,6 +12,12 @@
   #crosshair::before, #crosshair::after { content: ""; position: absolute; background: rgba(255,255,255,.9); box-shadow: 0 0 2px rgba(0,0,0,.8); }
   #crosshair::before { left: 10px; top: 0; width: 2px; height: 22px; }
   #crosshair::after { top: 10px; left: 0; width: 22px; height: 2px; }
+  #scope { position: fixed; left: 50%; top: 50%; width: 82vmin; height: 82vmin; transform: translate(-50%, -50%); border-radius: 50%; display: none; pointer-events: none; border: 5px solid #15171a; box-shadow: 0 0 0 200vmax #08090b, inset 0 0 50px rgba(0,0,0,.65);
+    background: linear-gradient(#111,#111) center / 1.5px 100% no-repeat, linear-gradient(#111,#111) center / 100% 1.5px no-repeat, linear-gradient(#111,#111) left / 34% 5px no-repeat, linear-gradient(#111,#111) right / 34% 5px no-repeat, linear-gradient(#111,#111) bottom / 5px 34% no-repeat; }
+  #scope::after { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #ff2d20; }
+  #scope b { position: absolute; left: 50%; bottom: 19%; margin-left: 14px; padding: 3px 10px; border-radius: 8px; background: rgba(0,0,0,.6); color: #ffe27a; font-size: 16px; white-space: nowrap; }
+  body.scoped #scope { display: block; }
+  body.scoped #crosshair { display: none; }
   #info { position: fixed; left: 10px; top: 10px; color: #fff; font-size: 13px; line-height: 1.5; text-shadow: 0 1px 2px #000; pointer-events: none; background: rgba(0,0,0,.25); padding: 6px 10px; border-radius: 8px; }
   #hotbar { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 4px; padding: 5px; background: rgba(0,0,0,.45); border-radius: 10px; max-width: calc(100vw - 16px); overflow-x: auto; }
   .slot { position: relative; width: 40px; height: 40px; flex: 0 0 auto; border: 2px solid rgba(255,255,255,.25); border-radius: 6px; background-repeat: no-repeat; image-rendering: pixelated; cursor: pointer; }
@@ -107,6 +113,10 @@
   #tb-down { right: 18px; bottom: 156px; display: none; }
   #tb-break { right: 86px; bottom: 140px; }
   #tb-place { right: 86px; bottom: 74px; }
+  #tb-zin { right: 154px; bottom: 140px; }
+  #tb-zout { right: 154px; bottom: 74px; }
+  #tb-zin, #tb-zout { display: none; }
+  body.scoped #tb-zin, body.scoped #tb-zout { display: grid; }
   #tb-fly { right: 18px; top: 60px; width: 46px; height: 46px; font-size: 18px; }
   #tb-menu { right: 72px; top: 60px; width: 46px; height: 46px; font-size: 18px; }
   #tb-ride { right: 180px; top: 60px; width: 46px; height: 46px; font-size: 18px; display: none; }
@@ -118,6 +128,7 @@
 <div id="hurt"></div>
 <div id="mine"></div>
 <div id="crosshair"></div>
+<div id="scope"><b></b></div>
 <div id="say"></div>
 <div id="ride"></div>
 <div id="info"></div>
@@ -134,6 +145,8 @@
   <div class="tbtn" id="tb-down">⤓</div>
   <div class="tbtn" id="tb-break">⛏</div>
   <div class="tbtn" id="tb-place">🧱</div>
+  <div class="tbtn" id="tb-zin">＋</div>
+  <div class="tbtn" id="tb-zout">－</div>
   <div class="tbtn" id="tb-fly">✈</div>
   <div class="tbtn" id="tb-menu">☰</div>
   <div class="tbtn" id="tb-ride">🛷</div>
@@ -180,9 +193,9 @@
       <tr><td>W A S D</td><td>이동</td></tr>
       <tr><td>마우스</td><td>둘러보기</td></tr>
       <tr><td>왼쪽 꾹 누르기</td><td>블록 캐기 (1초) · 라이플을 들면 발사</td></tr>
-      <tr><td>오른쪽 클릭</td><td>블록 놓기 · 놓인 TNT에 불붙이기</td></tr>
+      <tr><td>오른쪽 클릭</td><td>블록 놓기 · 놓인 TNT에 불붙이기 · 라이플을 들면 저격 모드 켜기/끄기</td></tr>
       <tr><td>가운데 클릭</td><td>바라보는 블록 고르기</td></tr>
-      <tr><td>1~9, 0 / 휠</td><td>블록 선택</td></tr>
+      <tr><td>1~9, 0 / 휠</td><td>블록 선택 (저격 모드에서 휠: 확대/축소)</td></tr>
       <tr><td>R / T</td><td>라이플 / TNT 꺼내기 (R을 다시 누르면 원래 블록)</td></tr>
       <tr><td>Space</td><td>점프 (비행 중: 올라가기)</td></tr>
       <tr><td>Shift</td><td>달리기 (비행 중: 내려가기)</td></tr>
@@ -696,7 +709,7 @@ function hurt(amount, cause) {
   P.hp -= amount; P.sinceHurt = 0;
   hurtEl.style.opacity = 1; clearTimeout(hurt.h); hurt.h = setTimeout(() => hurtEl.style.opacity = 0, 160);
   if (P.hp <= 0) {
-    P.hp = 0; P.dead = 3; P.fly = P.ride = false; mouseHeld = -1;
+    P.hp = 0; P.dead = 3; P.fly = P.ride = false; mouseHeld = -1; setScope(false);
     deathEl.querySelector('.why').textContent = cause; deathEl.classList.add('show');
   }
   updateHud();
@@ -787,6 +800,19 @@ function updateFuses(dt) {
 // ───────────────────────── 라이플 / 탄알 상자 ─────────────────────────
 const SHOT_DMG = 10, SHOT_CD = 0.28, SHOT_RANGE = 90, MAX_AMMO = 99, MAX_BOXES = 10;
 let shotCd = 0, recoil = 0, tracers = [], ammoBoxes = [], ammoT = 0;
+// 저격 모드: 오른쪽 클릭으로 켜고 끄며 휠로 2~10배 확대한다
+const ZOOM_MIN = 2, ZOOM_MAX = 10, FOV_TAN = Math.tan(35 * Math.PI / 180);
+const scopeEl = document.getElementById('scope');
+let scoped = false, zoomSet = 4, zoom = 1; // zoom은 화면에 쓰는 값으로 zoomSet을 부드럽게 따라간다
+function setScope(on) {
+  scoped = on && HOTBAR[selected] === RIFLE && P.dead <= 0;
+  document.body.classList.toggle('scoped', scoped);
+  if (!scoped) zoom = 1;
+  showZoom();
+}
+function showZoom() { scopeEl.firstElementChild.textContent = `🔍 ${zoomSet.toFixed(1)}배`; }
+function zoomBy(k) { zoomSet = clamp(zoomSet * k, ZOOM_MIN, ZOOM_MAX); showZoom(); }
+function updateScope(dt) { if (scoped) zoom += (zoomSet - zoom) * Math.min(1, dt * 14); }
 function fire(pressed) {
   if (shotCd > 0) return;
   if (P.ammo <= 0) { if (pressed) toast('탄알이 없어요! 노란 빛기둥을 찾아가 봐요'); return; }
@@ -946,6 +972,7 @@ function drawMonster(v, m) {
     for (const sz of [-1, 1]) box([sx * 0.35, 2.55, 0], [0.03, 2, 0.03], [0.2, 0.2, 0.2], sz * 0.45, [1.6, 0]);
   }
 }
+const fogRange = () => scoped ? [80, 160] : [45, 110]; // 저격 모드에서는 멀리까지 또렷하게
 function drawEntities(mvp, eye, proj, now) {
   const v = [];
   for (const m of monsters) drawMonster(v, m);
@@ -965,10 +992,10 @@ function drawEntities(mvp, eye, proj, now) {
     pushBox(v, t.a, Math.atan2(-d[0], -d[2]), [0, 0, -l / 2], [0.025, 0.025, l], [1, 0.95, 0.5], Math.asin(clamp(d[1] / l, -1, 1)), [0, 0], true);
   }
   if (xmasOn) drawXmas(v, eye, now);
-  drawBoxes(v, mvp, eye, 45, 110);
+  drawBoxes(v, mvp, eye, ...fogRange());
   if (xmasOn) drawDots(mvp, eye, now);
 
-  if (HOTBAR[selected] !== RIFLE || P.dead > 0) return;
+  if (HOTBAR[selected] !== RIFLE || P.dead > 0 || scoped) return;
   // 손에 든 라이플 (화면 기준 좌표)
   const g = [], o = [0.24, -0.22 + recoil * 0.015, -0.5 + recoil * 0.07], up = recoil * 0.06;
   const part = (c, s, col, glow) => pushBox(g, o, 0, c, s, col, up, [0, 0], glow);
@@ -1340,7 +1367,7 @@ function drawDots(mvp, eye, now) {
   for (const f of flakes) v.push(f.x, f.y, f.z, 1, 1, 1, f.s);
   for (const q of sparkles) v.push(...q.pos, ...q.c, Math.min(0.3, q.t * 0.2));
   if (!v.length) return;
-  gl.useProgram(dotProg); gl.uniformMatrix4fv(U.dmvp, false, mvp); gl.uniform3fv(U.dsky, SKY); gl.uniform1f(U.dpx, canvas.height / (2 * Math.tan(35 * Math.PI / 180)));
+  gl.useProgram(dotProg); gl.uniformMatrix4fv(U.dmvp, false, mvp); gl.uniform3fv(U.dsky, SKY); gl.uniform1f(U.dpx, canvas.height * zoom / (2 * FOV_TAN));
   gl.bindVertexArray(dotVAO); gl.bindBuffer(gl.ARRAY_BUFFER, dotVBO); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW);
   gl.drawArrays(gl.POINTS, 0, v.length / 7);
 }
@@ -1585,7 +1612,9 @@ function selectSlot(i) {
   selected = (i + HOTBAR.length) % HOTBAR.length;
   [...hotbarEl.children].forEach((el, j) => el.classList.toggle('sel', j === selected));
   hotbarEl.children[selected].scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  nameEl.textContent = itemName(HOTBAR[selected]); nameEl.style.opacity = 1;
+  if (HOTBAR[selected] !== RIFLE) setScope(false);
+  document.getElementById('tb-place').textContent = HOTBAR[selected] === RIFLE ? '🔭' : '🧱';
+  nameEl.textContent = itemName(HOTBAR[selected]) + (HOTBAR[selected] === RIFLE ? ` · ${isTouch ? '🔭 버튼' : '오른쪽 클릭'}: 저격 모드` : ''); nameEl.style.opacity = 1;
   clearTimeout(selectSlot.h); selectSlot.h = setTimeout(() => nameEl.style.opacity = 0, 1200);
   tutEvent(HOTBAR[selected] === RIFLE ? 'gun' : 'select');
 }
@@ -1666,7 +1695,7 @@ function startPlaying() {
 function pause() {
   playing = false; overlay.classList.remove('hidden');
   for (const k in keys) keys[k] = false;
-  mouseHeld = -1; tutShow(); syncAudio();
+  mouseHeld = -1; setScope(false); tutShow(); syncAudio();
   if (worldDirty) saveWorld(true);
   renderMenu();
 }
@@ -1770,19 +1799,26 @@ window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 document.addEventListener('mousemove', (e) => {
   if (!playing || document.pointerLockElement !== canvas) return;
-  P.yaw -= e.movementX * 0.0025 * sens; tutLook(Math.abs(e.movementX * 0.0025 * sens) + Math.abs(e.movementY * 0.0025 * sens));
-  P.pitch = clamp(P.pitch - e.movementY * 0.0025 * sens, -1.55, 1.55);
+  const k = 0.0025 * sens / zoom; // 확대한 만큼 천천히 움직여야 겨누기 쉽다
+  P.yaw -= e.movementX * k; tutLook(Math.abs(e.movementX * k) + Math.abs(e.movementY * k));
+  P.pitch = clamp(P.pitch - e.movementY * k, -1.55, 1.55);
 });
 let mouseHeld = -1, repeatT = 0;
 canvas.addEventListener('mousedown', (e) => {
   if (!playing || isTouch || P.dead > 0) return;
   if (e.button === 0) { mouseHeld = 0; pressBreak(); }
+  else if (e.button === 2 && HOTBAR[selected] === RIFLE) setScope(!scoped);
   else if (e.button === 2) { mouseHeld = 2; repeatT = 0.3; placeBlock(true); }
   else if (e.button === 1) { e.preventDefault(); pickBlock(); }
 });
-window.addEventListener('mouseup', releaseHold);
+window.addEventListener('mouseup', (e) => { if (e.button !== 2 || mouseHeld !== 0) releaseHold(); }); // 쏘면서 저격 모드를 켜도 계속 쏜다
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-window.addEventListener('wheel', (e) => { if (playing) selectSlot(selected + (e.deltaY > 0 ? 1 : -1)); }, { passive: true });
+window.addEventListener('wheel', (e) => {
+  if (!playing) return;
+  if (!scoped) { selectSlot(selected + (e.deltaY > 0 ? 1 : -1)); return; }
+  const d = (e.deltaY || e.deltaX) * (e.deltaMode ? 33 : 1); // Shift를 누르면 가로 스크롤로 들어온다
+  zoomBy(Math.exp(-clamp(d, -200, 200) * 0.002));
+}, { passive: true });
 
 // 터치 조작
 (function setupTouch() {
@@ -1808,7 +1844,8 @@ window.addEventListener('wheel', (e) => { if (playing) selectSlot(selected + (e.
         touchMove.x = dx / m; touchMove.z = -dy / m;
       } else if (t.identifier === lookId) {
         tutLook((Math.abs(t.clientX - lookX) + Math.abs(t.clientY - lookY)) * 0.006 * sens);
-        P.yaw -= (t.clientX - lookX) * 0.006 * sens; P.pitch = clamp(P.pitch - (t.clientY - lookY) * 0.006 * sens, -1.55, 1.55);
+        const k = 0.006 * sens / zoom;
+        P.yaw -= (t.clientX - lookX) * k; P.pitch = clamp(P.pitch - (t.clientY - lookY) * k, -1.55, 1.55);
         lookX = t.clientX; lookY = t.clientY;
       }
     }
@@ -1829,7 +1866,8 @@ window.addEventListener('wheel', (e) => { if (playing) selectSlot(selected + (e.
   hold('tb-jump', () => touchBtn.jump = true, () => touchBtn.jump = false);
   hold('tb-down', () => touchBtn.down = true, () => touchBtn.down = false);
   hold('tb-break', () => { if (P.dead > 0) return; mouseHeld = 0; pressBreak(); }, releaseHold);
-  hold('tb-place', () => { if (P.dead > 0) return; mouseHeld = 2; repeatT = 0.35; placeBlock(true); }, releaseHold);
+  hold('tb-place', () => { if (P.dead > 0) return; if (HOTBAR[selected] === RIFLE) { setScope(!scoped); return; } mouseHeld = 2; repeatT = 0.35; placeBlock(true); }, releaseHold);
+  hold('tb-zin', () => zoomBy(1.25)); hold('tb-zout', () => zoomBy(0.8));
   hold('tb-gun', toggleRifle);
   hold('tb-ride', () => { if (P.ride) toggleRide(); else callSanta(); });
   hold('tb-fly', () => { if (P.dead > 0) return; if (P.ride) { toggleRide(); return; } P.fly = !P.fly; P.vel[1] = 0; toast(P.fly ? '비행 모드 ✈' : '걷기 모드'); tutEvent('fly'); });
@@ -1872,16 +1910,17 @@ function frame(now) {
 
   const eye = [P.pos[0], P.pos[1] + (P.dead > 0 ? 0.4 : EYE), P.pos[2]];
   if (shake > 0) for (let i = 0; i < 3; i++) eye[i] += rand(-0.15, 0.15) * shake;
-  const proj = perspective(70 * Math.PI / 180, canvas.width / canvas.height, 0.05, 250);
+  updateScope(dt);
+  const proj = perspective(2 * Math.atan(FOV_TAN / zoom), canvas.width / canvas.height, 0.05, 250);
   const mvp = mul(proj, lookDir(eye, viewDir()));
 
   gl.useProgram(blockProg);
   gl.uniformMatrix4fv(U.mvp, false, mvp); gl.uniform3fv(U.cam, eye);
-  gl.uniform3fv(U.sky, SKY); gl.uniform2f(U.fog, 45, 110);
+  gl.uniform3fv(U.sky, SKY); gl.uniform2f(U.fog, ...fogRange());
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(U.atlas, 0);
   for (const ch of chunks) if (ch.count) { gl.bindVertexArray(ch.vao); gl.drawElements(gl.TRIANGLES, ch.count, gl.UNSIGNED_INT, 0); }
 
-  if (target) {
+  if (target && !scoped) {
     gl.useProgram(lineProg); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.uniformMatrix4fv(U.lmvp, false, mvp); gl.uniform3f(U.loff, target.x, target.y, target.z);
     gl.bindVertexArray(lineVAO); gl.drawArrays(gl.LINES, 0, 24); gl.disable(gl.BLEND);
