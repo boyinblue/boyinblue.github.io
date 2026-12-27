@@ -93,6 +93,33 @@
   body:has(#tut.show) #toast { top: 110px; }
   #ride { position: fixed; display: none; left: 50%; bottom: 132px; transform: translateX(-50%); padding: 8px 16px; border-radius: 999px; background: rgba(15,60,40,.92); border: 2px solid #ffd76a; color: #fff; font-size: 15px; font-weight: bold; white-space: nowrap; pointer-events: none; }
   #say { position: fixed; display: none; transform: translate(-50%, -100%); padding: 6px 12px; border-radius: 14px; background: #fff; color: #1a1a1a; font-size: 14px; font-weight: bold; white-space: nowrap; box-shadow: 0 3px 10px rgba(0,0,0,.3); pointer-events: none; }
+  /* 레벨 · 캐쉬 · 상점 */
+  #lv { position: fixed; right: 10px; top: 10px; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: rgba(0,0,0,.45); color: #fff; font-size: 14px; font-weight: bold; pointer-events: none; }
+  #lv div { width: 90px; height: 9px; border-radius: 5px; background: rgba(255,255,255,.2); overflow: hidden; }
+  #lv i { display: block; height: 100%; width: 0; background: #ffd23f; transition: width .3s; }
+  #lv .cash { color: #ffe27a; }
+  #banner { position: fixed; left: 50%; top: 24%; transform: translateX(-50%); padding: 10px 26px; border-radius: 16px; background: rgba(20,60,120,.85); color: #fff; font-size: clamp(16px, 4vw, 34px); font-weight: bold; white-space: nowrap; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 4; }
+  #banner.alarm { background: rgba(180,20,20,.88); }
+  body.touch #lv { gap: 6px; font-size: 13px; }
+  body.touch #lv div { width: 40px; }
+  #levelup { position: fixed; left: 50%; top: 15%; transform: translateX(-50%) scale(.6); min-width: 260px; padding: 14px 28px; border-radius: 20px; background: linear-gradient(rgba(255,214,79,.96), rgba(242,150,58,.96)); border: 4px solid #fff; color: #4a2500; text-align: center; font-size: 16px; font-weight: bold; line-height: 1.5; box-shadow: 0 10px 40px rgba(0,0,0,.4); opacity: 0; transition: opacity .3s, transform .35s cubic-bezier(.2,1.8,.5,1); pointer-events: none; z-index: 5; }
+  #levelup.show { opacity: 1; transform: translateX(-50%) scale(1); }
+  #levelup b { display: block; font-size: clamp(24px, 5vw, 40px); line-height: 1.2; }
+  #levelup .un { margin-top: 4px; padding: 4px 10px; border-radius: 10px; background: rgba(255,255,255,.75); }
+  body:has(#levelup.show) #banner { top: 56%; }
+  .item.locked { opacity: .65; }
+  #shop { display: none; }
+  #overlay.shopping .panel { display: none; }
+  #overlay.shopping #shop { display: block; }
+  .item { display: flex; align-items: center; gap: 12px; background: #fff; border: 2px solid #d8d2c6; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+  .item .e { font-size: 34px; line-height: 1; }
+  .item .t { flex: 1; font-size: 15px; font-weight: bold; }
+  .item .t span { display: block; font-size: 12px; font-weight: normal; color: #5c5c5c; }
+  .item .mini:disabled { background: #e5e0d4; color: #5c5c5c; cursor: default; }
+  #shop-cash { font-size: 20px; font-weight: bold; margin: 0 0 12px; }
+  #shop-msg { min-height: 20px; margin: 4px 0 8px; font-size: 14px; font-weight: bold; color: #157a72; }
+  #tb-shop { right: 18px; top: 114px; width: 46px; height: 46px; font-size: 18px; }
+  #tb-eat { right: 72px; top: 114px; width: 46px; height: 46px; font-size: 18px; display: none; }
   /* 크리스마스 */
   body.xmas .panel { border-top: 10px solid; border-image: repeating-linear-gradient(135deg, #d63a34 0 14px, #fff 14px 28px) 10; }
   body.xmas .panel h1::after { content: " 🎄"; }
@@ -103,7 +130,7 @@
   #touch { display: none; }
   body.touch #touch { display: block; }
   body.touch #info { font-size: 11px; }
-  body.touch #hp { left: 10px; bottom: auto; top: 96px; transform: none; }
+  body.touch #hp { left: 10px; bottom: auto; top: 162px; transform: none; }
   body.touch #hp div { width: 90px; }
   #joy { position: fixed; width: 110px; height: 110px; border-radius: 50%; background: rgba(255,255,255,.15); border: 2px solid rgba(255,255,255,.4); display: none; pointer-events: none; }
   #joy i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: rgba(255,255,255,.6); }
@@ -137,6 +164,9 @@
 <div id="hotbar"></div>
 <div id="death"><h2>💀 쓰러졌어요</h2><p class="why"></p><p class="cnt"></p></div>
 <div id="toast"></div>
+<div id="lv"><span class="n"></span><div><i></i></div><span class="cash"></span><span class="meat"></span></div>
+<div id="banner"></div>
+<div id="levelup"></div>
 <div id="tut"><div class="ic"></div><div class="tx"><div class="st"></div><div class="msg"></div><div class="bar"><i></i></div></div></div>
 
 <div id="touch">
@@ -150,16 +180,30 @@
   <div class="tbtn" id="tb-fly">✈</div>
   <div class="tbtn" id="tb-menu">☰</div>
   <div class="tbtn" id="tb-ride">🛷</div>
+  <div class="tbtn" id="tb-shop">🛒</div>
+  <div class="tbtn" id="tb-eat">🍖</div>
   <div class="tbtn" id="tb-gun">🔫</div>
 </div>
 
 <div id="overlay">
+  <div class="panel" id="shop">
+    <h1>🛒 상점</h1>
+    <p class="sub">괴물을 물리치거나 고기를 팔면 캐쉬가 모여요. 레벨이 오르면 새 물건이 열려요. 상점에 있는 동안 게임은 멈춰요.</p>
+    <div id="shop-cash"></div>
+    <div id="shop-msg"></div>
+    <h3>🍖 팔기</h3>
+    <div id="shop-sell"></div>
+    <h3>🛍️ 사기</h3>
+    <div id="shop-items"></div>
+    <button class="btn big" id="btn-shop-close">▶ 게임으로 돌아가기</button>
+  </div>
   <div class="panel">
     <h1>🧱 블록 월드</h1>
     <p class="sub">3D 세상에서 블록을 캐고 쌓으며, 하늘에서 내려오는 괴물도 막아 보세요.</p>
     <div id="msg"></div>
     <button class="btn big" id="btn-play">▶ 시작하기</button>
     <p class="hint" id="play-hint">누르면 마우스 화살표가 사라지고 게임 속으로 들어가요. 멈추고 싶으면 <b>Esc</b> 키!</p>
+    <div class="btns" style="margin:0"><button class="btn alt" id="btn-shop" type="button">🛒 상점</button></div>
     <h3>👤 누가 하나요?</h3>
     <div id="users"></div>
     <div id="user-tools"></div>
@@ -171,10 +215,11 @@
     </form>
     <h3>💾 저장 슬롯</h3>
     <div id="slots"></div>
-    <h3>🎅 크리스마스</h3>
+    <h3>🎅 크리스마스 · 🎵 소리</h3>
     <div class="row" id="xmas-row">
       <button class="mini" id="btn-xmas" type="button"></button>
       <button class="mini" id="btn-carol" type="button"></button>
+      <button class="mini" id="btn-battle" type="button"></button>
       <label>🔊 <input type="range" id="vol" min="0" max="1" step="0.05" aria-label="소리 크기" /></label>
     </div>
     <div class="btns" style="margin-top:14px">
@@ -192,17 +237,20 @@
     <table class="keys">
       <tr><td>W A S D</td><td>이동</td></tr>
       <tr><td>마우스</td><td>둘러보기</td></tr>
-      <tr><td>왼쪽 꾹 누르기</td><td>블록 캐기 (1초) · 라이플을 들면 발사</td></tr>
+      <tr><td>왼쪽 꾹 누르기</td><td>블록 캐기 (1초) · 라이플을 들면 발사 · 가까운 동물 잡기</td></tr>
       <tr><td>오른쪽 클릭</td><td>블록 놓기 · 놓인 TNT에 불붙이기 · 라이플을 들면 저격 모드 켜기/끄기</td></tr>
       <tr><td>가운데 클릭</td><td>바라보는 블록 고르기</td></tr>
       <tr><td>1~9, 0 / 휠</td><td>블록 선택 (저격 모드에서 휠: 확대/축소)</td></tr>
       <tr><td>R / T</td><td>라이플 / TNT 꺼내기 (R을 다시 누르면 원래 블록)</td></tr>
+      <tr><td>B</td><td>상점 열기/닫기 (물건 사기, 고기 팔기)</td></tr>
+      <tr><td>G</td><td>방어 타워 꺼내기 (오른쪽 클릭으로 설치)</td></tr>
+      <tr><td>H</td><td>고기 먹기 (체력 회복)</td></tr>
       <tr><td>Space</td><td>점프 (비행 중: 올라가기)</td></tr>
       <tr><td>Shift</td><td>달리기 (비행 중: 내려가기)</td></tr>
       <tr><td>F</td><td>비행 모드 켜기/끄기</td></tr>
       <tr><td>C</td><td>산타 부르기 (썰매가 눈앞으로 와요)</td></tr>
-      <tr><td>E</td><td>산타 썰매 타기/내리기</td></tr>
-      <tr><td>M</td><td>캐롤 켜기/끄기</td></tr>
+      <tr><td>E</td><td>산타 객차 타기/내리기 · 상점 가게에서 거래하기</td></tr>
+      <tr><td>M</td><td>캐롤 켜기/끄기 (괴물이 있을 때는 전투 음악)</td></tr>
       <tr><td>Esc</td><td>메뉴 (자동 저장)</td></tr>
     </table>
     </details>
@@ -219,7 +267,7 @@ const OLD_SAVE_KEY = 'blockworld_save_v1'; // 슬롯이 생기기 전의 저장
 const SKY = [0.56, 0.77, 1.0];
 
 // 블록 종류: [이름, [윗면, 옆면, 아랫면 타일]]
-const B = { AIR: 0, GRASS: 1, DIRT: 2, STONE: 3, COBBLE: 4, SAND: 5, LOG: 6, LEAVES: 7, PLANKS: 8, BRICK: 9, GLASS: 10, LAMP: 11, SNOW: 12, RED: 13, BLUE: 14, YELLOW: 15, BEDROCK: 16, TNT: 17, GIFT: 18, CANDY: 19, LIGHTS: 20 };
+const B = { AIR: 0, GRASS: 1, DIRT: 2, STONE: 3, COBBLE: 4, SAND: 5, LOG: 6, LEAVES: 7, PLANKS: 8, BRICK: 9, GLASS: 10, LAMP: 11, SNOW: 12, RED: 13, BLUE: 14, YELLOW: 15, BEDROCK: 16, TNT: 17, GIFT: 18, CANDY: 19, LIGHTS: 20, TOWER: 21 };
 const RIFLE = 100; // 블록이 아닌 도구
 const BLOCKS = [
   null,
@@ -227,11 +275,12 @@ const BLOCKS = [
   ['원목', [7, 6, 7]], ['나뭇잎', [8, 8, 8]], ['판자', [9, 9, 9]], ['벽돌', [10, 10, 10]], ['유리', [11, 11, 11]],
   ['조명', [12, 12, 12]], ['눈', [13, 13, 13]], ['빨강 블록', [14, 14, 14]], ['파랑 블록', [15, 15, 15]], ['노랑 블록', [16, 16, 16]],
   ['기반암', [17, 17, 17]], ['TNT', [19, 18, 19]],
-  ['선물 상자', [22, 21, 22]], ['지팡이 사탕', [23, 23, 23]], ['꼬마전구', [24, 24, 24]],
+  ['선물 상자', [22, 21, 22]], ['지팡이 사탕', [23, 23, 23]], ['꼬마전구', [24, 24, 24]], ['방어 타워', [25, 25, 25]],
 ];
 const TRANSPARENT = new Uint8Array(32); TRANSPARENT[B.LEAVES] = 1; TRANSPARENT[B.GLASS] = 1;
-const HOTBAR = [1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, B.TNT, RIFLE, B.GIFT, B.CANDY, B.LIGHTS]; // 저장에는 칸 번호가 들어가므로 새 칸은 뒤에만 붙인다
+const HOTBAR = [1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, B.TNT, RIFLE, B.GIFT, B.CANDY, B.LIGHTS, B.TOWER]; // 저장에는 칸 번호가 들어가므로 새 칸은 뒤에만 붙인다
 const itemName = (id) => id === RIFLE ? '라이플' : BLOCKS[id][0];
+const stockOf = (id) => id === RIFLE ? P.ammo : id === B.TNT ? P.tnt : id === B.TOWER ? P.towers : null; // 개수가 정해진 물건 (null이면 무한)
 const itemTile = (id) => id === RIFLE ? 20 : BLOCKS[id][1][1];
 
 // ───────────────────────── 유틸 ─────────────────────────
@@ -374,7 +423,12 @@ const atlas = document.createElement('canvas'); atlas.width = atlas.height = 128
     const bx = x % 5, by = (y + Math.floor(x / 5) * 2) % 5;
     return bx < 2 && by < 2 ? BULBS[(Math.floor(x / 5) + Math.floor((y + Math.floor(x / 5) * 2) / 5)) % 4] : vary([30, 92, 46], r, 34);
   });
-  for (let t = 0; t < 25; t++) {
+  paint(25, (x, y, r) => { // 방어 타워 받침: 강철판과 파란 불빛
+    if (Math.abs(x - 7.5) < 3 && Math.abs(y - 7.5) < 3) return Math.abs(x - 7.5) < 2 && Math.abs(y - 7.5) < 2 ? [90, 215, 255] : [40, 46, 56];
+    if ((x === 2 || x === 13) && (y === 2 || y === 13)) return [205, 212, 222];
+    return x === 0 || y === 0 || x === 15 || y === 15 ? vary([62, 70, 84], r, 8) : vary([112, 122, 140], r, 12);
+  });
+  for (let t = 0; t < 26; t++) {
     const s = [0, 0, 0]; let n = 0;
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
       const i = ((Math.floor(t / 8) * 16 + y) * 128 + (t % 8) * 16 + x) * 4;
@@ -547,7 +601,11 @@ function markDirty(x, z) {
   if (lx === 0 && lz === 0) mark(cx - 1, cz - 1); if (lx === CS - 1 && lz === 0) mark(cx + 1, cz - 1);
   if (lx === 0 && lz === CS - 1) mark(cx - 1, cz + 1); if (lx === CS - 1 && lz === CS - 1) mark(cx + 1, cz + 1);
 }
-function setBlock(x, y, z, b) { world[idx(x, y, z)] = b; markDirty(x, z); worldDirty = true; }
+function setBlock(x, y, z, b) {
+  if (get(x, y, z) === B.TOWER) towers = towers.filter(t => t.x !== x || t.y !== y || t.z !== z);
+  if (b === B.TOWER) towers.push(newTower(x, y, z));
+  world[idx(x, y, z)] = b; markDirty(x, z); worldDirty = true;
+}
 
 // ───────────────────────── 행렬 ─────────────────────────
 function perspective(fovy, aspect, near, far) {
@@ -568,7 +626,8 @@ function mul(a, b) { const o = new Array(16); for (let c = 0; c < 4; c++) for (l
 // ───────────────────────── 플레이어 ─────────────────────────
 const HW = 0.3, PH = 1.8, EYE = 1.62;
 const P = { pos: [W / 2 + 0.5, 30, D / 2 + 0.5], vel: [0, 0, 0], yaw: 0, pitch: -0.2, fly: false, onGround: false, peak: 0,
-  hp: 100, ammo: 10, tnt: 0, kills: 0, dead: 0, invuln: 0, sinceHurt: 99, ride: false }; // ride: 산타 썰매에 탐, dead·invuln은 남은 초
+  hp: 100, ammo: 10, tnt: 0, towers: 0, kills: 0, xp: 0, cash: 0, meat: 0, up: [], dead: 0, invuln: 0, sinceHurt: 99, ride: false }; // ride: 산타 썰매에 탐, dead·invuln은 남은 초
+const has = (id) => P.up.includes(id); // 상점에서 산, 계속 쓰는 물건
 let selected = 0, worldDirty = false, sens = 1;
 
 function spawn() {
@@ -619,7 +678,7 @@ function updatePlayer(dt) {
   const len = Math.hypot(fx, fz); if (len > 1) { fx /= len; fz /= len; }
   const sy = Math.sin(P.yaw), cy = Math.cos(P.yaw);
   const up = keys.Space || touchBtn.jump, down = keys.ShiftLeft || keys.ShiftRight || touchBtn.down;
-  const speed = P.fly ? 10 : (down ? 6.5 : 4.3);
+  const speed = (P.fly ? 10 : (down ? 6.5 : 4.3)) * (has('boots') ? 1.35 : 1);
   const tx = (-sy * fz + cy * fx) * speed, tz = (-cy * fz - sy * fx) * speed;
   const k = Math.min(1, dt * (P.onGround || P.fly ? 14 : 4));
   P.vel[0] += (tx - P.vel[0]) * k; P.vel[2] += (tz - P.vel[2]) * k;
@@ -669,20 +728,26 @@ function breakBlock() {
   if (!target || target.b === B.BEDROCK) return;
   const { x, y, z, b } = target;
   setBlock(x, y, z, 0); burst(x + 0.5, y + 0.5, z + 0.5, blockColor(b), 10, 3); tutEvent('break');
-  if (b === B.TNT) { P.tnt++; updateHud(); } // 놓았던 TNT는 그대로 돌려받는다
-  else if (Math.random() < TNT_CHANCE) { P.tnt++; updateHud(); toast('TNT를 찾았어요! 🧨'); }
+  if (b === B.TNT) { P.tnt++; updateHud(); return; } // 놓았던 TNT와 타워는 그대로 돌려받는다
+  if (b === B.TOWER) { P.towers++; updateHud(); return; }
+  gainXp(XP_BLOCK);
+  if (Math.random() < TNT_CHANCE) { P.tnt++; updateHud(); toast('TNT를 찾았어요! 🧨'); }
 }
 function placeBlock(pressed) { // pressed: 막 누른 경우 (꾹 눌러 반복 중이면 false)
   if (!target) return;
   if (target.b === B.TNT && pressed) { ignite(target.x, target.y, target.z, FUSE); toast('불붙였어요! 멀리 도망가요! 🧨'); mouseHeld = -1; return; }
   const id = HOTBAR[selected]; if (id === RIFLE) return;
   if (id === B.TNT && P.tnt <= 0) { if (pressed) toast('TNT가 없어요. 블록을 캐다 보면 나와요'); return; }
+  if (id === B.TOWER && P.towers <= 0) { if (pressed) toast(`방어 타워가 없어요. 레벨 ${SHOP.find(q => q.id === 'tower').lv}부터 ${isTouch ? '🛒 버튼' : 'B 키'}로 상점에서 살 수 있어요`); return; }
+  if (id === B.TOWER && towers.length >= MAX_TOWERS) { if (pressed) toast(`방어 타워는 ${MAX_TOWERS}개까지 세울 수 있어요`); return; }
   const x = target.x + target.n[0], y = target.y + target.n[1], z = target.z + target.n[2];
   if (x < 0 || z < 0 || y < 0 || x >= W || z >= D || y >= H) return;
   if (get(x, y, z) !== 0) return;
+  if (get(x, y - 1, z) === B.TOWER || (id === B.TOWER && get(x, y + 1, z) !== 0)) { if (pressed) toast('방어 타워 바로 위는 비워 두어야 해요'); return; }
   if ([P, ...monsters, ...(friend ? [friend] : [])].some(e => aabbHitsBlock(e.pos[0], e.pos[1], e.pos[2], x, y, z))) return;
   setBlock(x, y, z, id); tutEvent('place');
   if (id === B.TNT) { P.tnt--; updateHud(); mouseHeld = -1; }
+  if (id === B.TOWER) { P.towers--; updateHud(); mouseHeld = -1; toast('방어 타워를 세웠어요! 괴물이 오면 알아서 쏴요 🗼'); }
 }
 function pickBlock() {
   if (!target) return;
@@ -699,13 +764,18 @@ function updateHud() {
   document.querySelector('#hp b').textContent = hp;
   document.getElementById('hp').classList.toggle('low', hp <= 30);
   HOTBAR.forEach((id, i) => {
-    if (id !== B.TNT && id !== RIFLE) return;
-    const n = id === RIFLE ? P.ammo : P.tnt, slot = hotbarEl.children[i];
+    const n = stockOf(id); if (n === null) return;
+    const slot = hotbarEl.children[i];
     slot.querySelector('.n').textContent = n; slot.classList.toggle('empty', n === 0);
   });
+  const l = levelInfo(P.xp);
+  document.querySelector('#lv .n').textContent = `⭐ 레벨 ${l.lv}`; document.querySelector('#lv .cash').textContent = `💰 ${P.cash}`; document.querySelector('#lv .meat').textContent = `🍖 ${P.meat}`;
+  document.getElementById('tb-eat').style.display = P.meat > 0 ? 'grid' : 'none';
+  document.querySelector('#lv i').style.width = (l.need ? l.cur / l.need * 100 : 100) + '%';
 }
 function hurt(amount, cause) {
   if (P.dead > 0 || P.invuln > 0 || amount <= 0) return;
+  if (has('armor')) amount *= 0.6;
   P.hp -= amount; P.sinceHurt = 0;
   hurtEl.style.opacity = 1; clearTimeout(hurt.h); hurt.h = setTimeout(() => hurtEl.style.opacity = 0, 160);
   if (P.hp <= 0) {
@@ -720,7 +790,7 @@ function randomGround(ok) {
   let best = null;
   for (let i = 0; i < 80; i++) {
     const x = Math.floor(rand(2, W - 2)), z = Math.floor(rand(2, D - 2)), y = topOf(x, z), b = get(x, y, z);
-    if (b === B.LEAVES || b === B.LOG || b === B.TNT) continue;
+    if (b === B.LEAVES || b === B.LOG || b === B.TNT || b === B.TOWER) continue;
     best = [x + 0.5, y + 1, z + 0.5];
     if (ok(x, z)) return best;
   }
@@ -752,6 +822,7 @@ function updateMining(dt) {
 }
 function pressBreak() {
   if (HOTBAR[selected] === RIFLE) fire(true);
+  else if (punch()) mouseHeld = -1;
   else if (target && target.b === B.BEDROCK) toast('기반암은 부술 수 없어요');
 }
 function releaseHold() {
@@ -772,7 +843,7 @@ function explode(x, y, z) {
   for (let dy = -r; dy <= r; dy++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
     if (Math.hypot(dx, dy, dz) > BLAST - Math.random() * 0.6) continue;
     const X = x + dx, Y = y + dy, Z = z + dz, b = get(X, Y, Z);
-    if (b === 0 || b === B.BEDROCK) continue;
+    if (b === 0 || b === B.BEDROCK || b === B.TOWER) continue; // 타워는 터지지 않는다
     if (b === B.TNT) { ignite(X, Y, Z, rand(0.1, 0.4)); continue; } // 연쇄 폭발
     setBlock(X, Y, Z, 0);
     if (Math.random() < 0.25) burst(X + 0.5, Y + 0.5, Z + 0.5, blockColor(b), 1, 7);
@@ -786,6 +857,7 @@ function explode(x, y, z) {
   };
   hurt(blast(P), 'TNT가 바로 옆에서 터졌어요');
   for (const m of monsters) hitMonster(m, blast(m));
+  for (const a of animals) hitAnimal(a, blast(a));
 }
 function updateFuses(dt) {
   const due = [];
@@ -819,11 +891,11 @@ function fire(pressed) {
   P.ammo--; shotCd = SHOT_CD; recoil = 1; updateHud(); gunSound();
   const o = [P.pos[0], P.pos[1] + EYE, P.pos[2]], d = viewDir(), wall = raycast(SHOT_RANGE);
   let t = wall ? wall.t : SHOT_RANGE, hit = null;
-  for (const m of monsters) { const mt = rayMonster(o, d, m); if (mt !== null && mt < t) { t = mt; hit = m; } }
+  for (const m of [...monsters, ...animals]) { const mt = rayMonster(o, d, m); if (mt !== null && mt < t) { t = mt; hit = m; } }
   const end = [0, 1, 2].map(i => o[i] + d[i] * t);
   const cy = Math.cos(P.yaw), sy = Math.sin(P.yaw);
   tracers.push({ a: [o[0] + cy * 0.2 + d[0] * 0.9, o[1] - 0.14 + d[1] * 0.9, o[2] - sy * 0.2 + d[2] * 0.9], b: end, t: 0.07 });
-  if (hit) { burst(...end, [0.7, 0.1, 0.1], 6, 3); hitMonster(hit, SHOT_DMG); }
+  if (hit) { burst(...end, [0.7, 0.1, 0.1], 6, 3); (hit.kind ? hitAnimal : hitMonster)(hit, has('rifle') ? 15 : SHOT_DMG); }
   else if (wall) {
     burst(...end, blockColor(wall.b), 4, 2.5);
     if (wall.b === B.TNT) ignite(wall.x, wall.y, wall.z, 0.05);
@@ -832,7 +904,7 @@ function fire(pressed) {
 function rayMonster(o, d, m) {
   let t0 = 0, t1 = Infinity;
   for (let i = 0; i < 3; i++) {
-    const lo = m.pos[i] - (i === 1 ? 0 : 0.4), hi = m.pos[i] + (i === 1 ? 1.95 : 0.4);
+    const lo = m.pos[i] - (i === 1 ? 0 : 0.4), hi = m.pos[i] + (i === 1 ? (m.kind ? m.kind.h : 1.95) : 0.4);
     if (Math.abs(d[i]) < 1e-9) { if (o[i] < lo || o[i] > hi) return null; continue; }
     const a = (lo - o[i]) / d[i], b = (hi - o[i]) / d[i];
     t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b));
@@ -861,25 +933,33 @@ function updateAmmo(dt) {
 }
 
 // ───────────────────────── 낙하산 괴물 ─────────────────────────
-const MAX_MONSTERS = 6, MONSTER_HP = 30, MONSTER_DMG = 12;
+const MONSTER_HP = 30, MONSTER_DMG = 12;
+// 레벨이 오를수록 한 번에 내려오는 수와 동시에 있을 수 있는 수가 늘어난다
+const waveSize = (lv) => Math.floor(rand(1, 4)) + Math.floor((lv - 1) * 0.7), maxMonsters = (lv) => Math.min(24, 6 + (lv - 1) * 2);
 let monsters = [], monsterT = 30;
 function spawnMonster() {
   const a = rand(0, Math.PI * 2), r = rand(10, 24);
   const x = clamp(P.pos[0] + Math.cos(a) * r, 2, W - 2), z = clamp(P.pos[2] + Math.sin(a) * r, 2, D - 2);
   monsters.push({ pos: [x, Math.max(H + 6, P.pos[1] + 20) + rand(0, 5), z], vel: [0, 0, 0], yaw: 0, hp: MONSTER_HP, chute: true, onGround: false, cd: 0, flash: 0, walk: 0, age: 0, stuck: 0, turn: 0, turnT: 0 });
 }
-function hitMonster(m, dmg, byFriend) {
+function hitMonster(m, dmg, by) { // by: 'friend' 친구, 'tower' 방어 타워, 없으면 플레이어
   if (dmg <= 0 || m.hp <= 0) return;
   m.hp -= dmg; m.flash = 0.14;
-  if (m.hp <= 0) { if (!byFriend) P.kills++; burst(m.pos[0], m.pos[1] + 1, m.pos[2], [0.36, 0.62, 0.3], 22, 5); toast(byFriend ? '친구가 괴물을 물리쳤어요! 👍' : `괴물을 물리쳤어요! (${P.kills}마리)`); }
+  if (m.hp > 0) return;
+  burst(m.pos[0], m.pos[1] + 1, m.pos[2], [0.36, 0.62, 0.3], 22, 5);
+  const half = by === 'friend' ? 0.5 : 1, xp = XP_KILL * half, cash = Math.round((10 + levelInfo(P.xp).lv - 1) * half); // 친구가 잡으면 절반
+  if (by !== 'friend') P.kills++;
+  P.cash += cash;
+  toast(`${by === 'friend' ? '친구가 괴물을 물리쳤어요! 👍' : by === 'tower' ? '방어 타워가 괴물을 물리쳤어요! 🗼' : '괴물을 물리쳤어요!'} 💰 +${cash}`);
+  gainXp(xp); updateHud();
 }
 function updateMonsters(dt) {
   if (tutStep < 0) monsterT -= dt; // 연습 중에는 나오지 않는다
   if (monsterT <= 0) {
     monsterT = rand(35, 75);
-    const n = Math.min(Math.floor(rand(1, 4)), MAX_MONSTERS - monsters.length);
+    const lv = levelInfo(P.xp).lv, n = Math.min(waveSize(lv), maxMonsters(lv) - monsters.length);
     for (let i = 0; i < n; i++) spawnMonster();
-    if (n > 0) toast('🪂 하늘에서 괴물이 내려와요!');
+    if (n > 0) { banner(`🚨 괴물 ${n}마리가 내려와요!`, true); siren(); }
   }
   for (const m of monsters) {
     const dx = P.pos[0] - m.pos[0], dz = P.pos[2] - m.pos[2], dist = Math.hypot(dx, dz) || 1e-6;
@@ -900,9 +980,195 @@ function updateMonsters(dt) {
     if (!m.chute && chase && (hx || hz)) m.stuck += dt; // 벽에 닿은 시간이 쌓이면 돌아갈 방향을 고른다
     if (m.stuck > 0.5) { m.stuck = 0; m.turnT = rand(0.8, 2); m.turn = (Math.random() < 0.5 ? -1 : 1) * rand(0.9, 2); }
     if (!m.chute) m.age += dt;
-    if (!m.chute && dist < 1.3 && Math.abs(P.pos[1] - m.pos[1]) < 1.8 && m.cd <= 0 && P.dead <= 0) { m.cd = 1; hurt(MONSTER_DMG, '괴물에게 당했어요'); }
+    if (!m.chute && dist < 1.3 && Math.abs(P.pos[1] - m.pos[1]) < 1.8 && m.cd <= 0 && P.dead <= 0 && P.invuln <= 0) { m.cd = 1; hurt(MONSTER_DMG, '괴물에게 당했어요'); P.invuln = 0.35; } // 여럿에게 둘러싸여도 한순간에 쓰러지지 않게
   }
   monsters = monsters.filter(m => m.hp > 0 && m.age < 180);
+}
+
+// ───────────────────────── 경험치 / 레벨 / 캐쉬 ─────────────────────────
+const XP_BLOCK = 1, XP_KILL = 20, XP_GIFT = 10, CASH_GIFT = 20, CASH_START = 50, CASH_LEVEL = 30, MAX_LEVEL = 30;
+function levelInfo(xp) { // 레벨 n에서 다음 레벨까지 50n 경험치가 든다
+  let lv = 1, cur = xp; while (lv < MAX_LEVEL && cur >= lv * 50) { cur -= lv * 50; lv++; }
+  return { lv, cur, need: lv < MAX_LEVEL ? lv * 50 : 0 };
+}
+function gainXp(n) {
+  const a = levelInfo(P.xp).lv; P.xp += n; const b = levelInfo(P.xp).lv;
+  if (b > a) {
+    P.cash += CASH_LEVEL * (b - a); if (P.dead <= 0) P.hp = MAX_HP;
+    showLevelUp(a, b); chime([67, 72, 76, 79, 84, 88]);
+    for (const c of BULB_COLORS) burst(P.pos[0] - Math.sin(P.yaw) * 5, P.pos[1] + 3, P.pos[2] - Math.cos(P.yaw) * 5, c, 10, 4); // 눈앞을 가리지 않게 조금 앞에서
+  }
+  updateHud();
+}
+const levelEl = document.getElementById('levelup');
+function showLevelUp(a, b) { // 새로 열린 상점 물건도 함께 알려 준다
+  const open = SHOP.filter(q => q.lv > a && q.lv <= b);
+  levelEl.replaceChildren(make('b', '', '🎉 레벨 업!'), make('div', '', `⭐ 레벨 ${b} · 💰 +${CASH_LEVEL * (b - a)} · ❤ 가득`));
+  if (open.length) levelEl.append(make('div', 'un', `🔓 상점에 새 물건: ${open.map(q => `${q.ic} ${q.name}`).join(', ')}`));
+  levelEl.classList.add('show'); clearTimeout(showLevelUp.h); showLevelUp.h = setTimeout(() => levelEl.classList.remove('show'), 4500);
+}
+const bannerEl = document.getElementById('banner');
+function banner(text, alarm = false) {
+  bannerEl.textContent = text; bannerEl.classList.toggle('alarm', alarm); bannerEl.style.opacity = 1;
+  clearTimeout(banner.h); banner.h = setTimeout(() => bannerEl.style.opacity = 0, 2600);
+}
+
+// ───────────────────────── 방어 타워 ─────────────────────────
+// 받침은 세계에 저장되는 블록이고, 위에 얹힌 포탑은 그리기만 한다. 탄알은 필요 없다.
+const TOWER_CD = 0.9, MAX_TOWERS = 20;
+const towerRange = () => has('tower2') ? 32 : 24, towerDmg = () => has('tower2') ? 20 : 10;
+let towers = [];
+const newTower = (x, y, z) => ({ x, y, z, yaw: 0, pitch: 0, cd: rand(0, TOWER_CD), look: 0, kick: 0, foe: null });
+function findTowers() { towers = []; for (let i = 0; i < world.length; i++) if (world[i] === B.TOWER) towers.push(newTower(i % W, Math.floor(i / (W * D)), Math.floor(i / W) % D)); }
+const towerHit = (d) => clamp(0.95 - 0.7 * (d - 4) / (towerRange() - 4), 0.25, 0.95); // 명중률: 4칸 안 95% → 사거리 끝 25%
+const towerEye = (t) => [t.x + 0.5, t.y + 1.55, t.z + 0.5];
+function clearShot(a, b) { // 나뭇잎 말고 다른 블록이 가로막으면 쏘지 못한다
+  const d = [0, 1, 2].map(i => b[i] - a[i]), n = Math.ceil(Math.hypot(...d) / 0.3);
+  for (let i = 1; i < n; i++) { const q = get(...a.map((v, k) => Math.floor(v + d[k] * i / n))); if (q !== 0 && q !== B.LEAVES && q !== B.TOWER) return false; }
+  return true;
+}
+function updateTowers(dt) {
+  for (const t of towers) {
+    const o = towerEye(t), aim = (m) => [m.pos[0], m.pos[1] + 1.1, m.pos[2]], far = (m) => Math.hypot(...aim(m).map((v, i) => v - o[i]));
+    t.cd -= dt; t.kick = Math.max(0, t.kick - dt * 5);
+    if ((t.look -= dt) <= 0 || (t.foe && t.foe.hp <= 0)) { // 쏠 수 있는 가장 가까운 괴물
+      t.look = 0.25; t.foe = monsters.filter(m => m.hp > 0 && far(m) <= towerRange()).sort((a, b) => far(a) - far(b)).find(m => clearShot(o, aim(m))) || null;
+    }
+    if (!t.foe) { t.yaw += dt * 0.5; t.pitch *= 1 - Math.min(1, dt * 3); continue; }
+    const p = aim(t.foe), d = p.map((v, i) => v - o[i]), l = Math.hypot(...d) || 1, off = angDiff(Math.atan2(-d[0], -d[2]), t.yaw);
+    t.yaw += off * Math.min(1, dt * 10); t.pitch += (Math.asin(clamp(d[1] / l, -1, 1)) - t.pitch) * Math.min(1, dt * 10);
+    if (t.cd > 0 || Math.abs(off) > 0.25) continue;
+    t.cd = TOWER_CD; t.kick = 1;
+    const hit = Math.random() < towerHit(l), miss = () => hit ? 0 : (Math.random() < 0.5 ? -1 : 1) * rand(0.7, 1.4);
+    const end = [p[0] + miss(), p[1] + miss() * 0.5, p[2] + miss()];
+    tracers.push({ a: [0, 1, 2].map(i => o[i] + d[i] / l * 0.8), b: end, t: 0.09 });
+    const near = 1 - Math.hypot(o[0] - P.pos[0], o[1] - P.pos[1], o[2] - P.pos[2]) / 50; if (near > 0) gunSound(near * 0.5, 1.5);
+    if (hit) { burst(...end, [0.7, 0.1, 0.1], 5, 3); hitMonster(t.foe, towerDmg(), 'tower'); } else burst(...end, [0.75, 0.75, 0.75], 3, 1.5);
+  }
+}
+function drawTower(v, t) {
+  const o = [t.x + 0.5, t.y + 1, t.z + 0.5], steel = [0.44, 0.48, 0.56], dark = [0.18, 0.2, 0.25];
+  pushBox(v, o, 0, [0, 0.16, 0], [0.34, 0.32, 0.34], dark);
+  const box = (c, s, col, glow) => pushBox(v, o, t.yaw, c, s, col, t.pitch, [0.55, 0], glow);
+  box([0, 0.55, 0.05], [0.62, 0.42, 0.62], steel);
+  box([0, 0.8, 0.1], [0.3, 0.1, 0.3], [0.2, 0.45, 0.85]);
+  for (const s of [-1, 1]) box([s * 0.15, 0.55, -0.5 + t.kick * 0.12], [0.11, 0.11, 0.55], dark);
+  box([0, 0.66, -0.27], [0.34, 0.07, 0.03], t.foe ? [1, 0.2, 0.15] : [0.3, 1, 0.5], true); // 초록: 쉬는 중, 빨강: 싸우는 중
+  if (t.kick > 0.7) for (const s of [-1, 1]) box([s * 0.15, 0.55, -0.85], [0.16, 0.16, 0.16], [1, 0.85, 0.35], true);
+}
+
+// ───────────────────────── 동물 ─────────────────────────
+// 풀밭에 나타나 돌아다닌다. 맞으면 달아나고, 잡으면 고기를 얻는다. 저장하지 않는다.
+const KINDS = [ // h: 키, s: 크기
+  { name: '돼지', hp: 20, meat: 2, h: 1, s: 1, body: [0.95, 0.65, 0.66], head: [0.97, 0.7, 0.7], leg: [0.85, 0.52, 0.54] },
+  { name: '소', hp: 30, meat: 3, h: 1.4, s: 1.3, body: [0.42, 0.28, 0.2], head: [0.36, 0.24, 0.17], leg: [0.3, 0.2, 0.15] },
+  { name: '양', hp: 20, meat: 2, h: 1.2, s: 1.05, body: [0.94, 0.93, 0.89], head: [0.3, 0.27, 0.26], leg: [0.3, 0.27, 0.26] },
+  { name: '닭', hp: 10, meat: 1, h: 0.8, s: 0.6, body: [0.97, 0.97, 0.95], head: [0.97, 0.97, 0.95], leg: [0.95, 0.7, 0.2] },
+];
+const MAX_ANIMALS = 10, XP_ANIMAL = 5, MEAT_HEAL = 25, PUNCH_REACH = 3.5;
+let animals = [], animalT = 0;
+function spawnAnimal(near = 10) {
+  const grass = (x, z) => { const l = Math.hypot(x - P.pos[0], z - P.pos[2]); return l > near && l < 40 && get(x, topOf(x, z), z) === B.GRASS; };
+  const p = randomGround(grass); if (!grass(Math.floor(p[0]), Math.floor(p[2]))) return;
+  const kind = pick(KINDS);
+  animals.push({ kind, pos: p, vel: [0, 0, 0], yaw: rand(0, 6.3), hp: kind.hp, onGround: false, walk: 0, flash: 0, dir: rand(0, 6.3), go: false, actT: 0, scare: 0 });
+}
+function hitAnimal(a, dmg) {
+  if (dmg <= 0 || a.hp <= 0) return;
+  a.hp -= dmg; a.flash = 0.14; a.scare = 4; a.dir = Math.atan2(a.pos[2] - P.pos[2], a.pos[0] - P.pos[0]);
+  if (a.hp > 0) return;
+  burst(a.pos[0], a.pos[1] + 0.5, a.pos[2], [1, 1, 1], 16, 3);
+  P.meat += a.kind.meat; toast(`${a.kind.name} 잡기 성공! 🍖 고기 +${a.kind.meat}`); chime([64, 71]); gainXp(XP_ANIMAL);
+}
+let punchCd = 0;
+function punch() { // 라이플이 없어도 가까운 동물은 손으로 잡는다
+  const o = [P.pos[0], P.pos[1] + EYE, P.pos[2]], d = viewDir(); let t = Math.min(PUNCH_REACH, target ? target.t : Infinity), hit = null;
+  for (const a of animals) { const at = rayMonster(o, d, a); if (at !== null && at < t) { t = at; hit = a; } }
+  if (hit && punchCd <= 0) { punchCd = 0.25; burst(...[0, 1, 2].map(i => o[i] + d[i] * t), [1, 0.9, 0.6], 4, 2); hitAnimal(hit, 10); }
+  return !!hit;
+}
+function eatMeat() {
+  if (P.dead > 0) return '';
+  const text = P.meat <= 0 ? '고기가 없어요. 동물을 잡아 봐요 🐷' : P.hp >= MAX_HP ? '배가 불러요! 체력이 가득해요 ❤' : '';
+  if (text) return text;
+  P.meat--; P.hp = Math.min(MAX_HP, P.hp + MEAT_HEAL); updateHud(); return `냠냠! 체력 +${MEAT_HEAL} 🍖`;
+}
+function updateAnimals(dt) {
+  punchCd -= dt;
+  if ((animalT -= dt) <= 0) { animalT = rand(8, 16); if (animals.length < MAX_ANIMALS) spawnAnimal(); }
+  for (const a of animals) {
+    a.flash -= dt; a.scare -= dt;
+    if ((a.actT -= dt) <= 0) { a.actT = rand(2, 5); a.go = Math.random() < 0.6; if (a.scare <= 0) a.dir = rand(0, 6.3); }
+    const sp = a.scare > 0 ? 3.8 : a.go ? 1.2 : 0, gx = Math.cos(a.dir), gz = Math.sin(a.dir), k = Math.min(1, dt * 8);
+    if (sp) a.yaw += angDiff(Math.atan2(-gx, -gz), a.yaw) * k;
+    a.vel[0] += (gx * sp - a.vel[0]) * k; a.vel[2] += (gz * sp - a.vel[2]) * k; a.vel[1] = Math.max(-40, a.vel[1] - 28 * dt);
+    a.walk += Math.hypot(a.vel[0], a.vel[2]) * dt * 5;
+    if (collidesAt(...a.pos)) a.pos[1] = Math.floor(a.pos[1]) + 1; // 블록에 묻히면 위로
+    const hx = moveAxis(0, a.vel[0] * dt, a), hz = moveAxis(2, a.vel[2] * dt, a);
+    if ((hx || hz) && sp) { if (a.onGround) a.vel[1] = 8.6; if (Math.random() < dt * 3) a.dir = rand(0, 6.3); }
+    const vy = a.vel[1]; a.onGround = moveAxis(1, vy * dt, a) && vy < 0;
+  }
+  animals = animals.filter(a => a.hp > 0);
+}
+function drawAnimal(v, a) {
+  const q = a.kind, K = q.s, swing = Math.sin(a.walk) * 0.5, black = [0.08, 0.08, 0.08], white = [0.96, 0.96, 0.96];
+  const box = (c, s, col, pitch = 0, pv = [0, 0]) => pushBox(v, a.pos, a.yaw, c.map(n => n * K), s.map(n => n * K), a.flash > 0 ? [1, 0.45, 0.45] : col.map(n => n * 1.1), pitch, pv.map(n => n * K));
+  if (q.name === '닭') {
+    box([0, 0.62, 0], [0.5, 0.5, 0.65], q.body); box([0, 0.78, 0.4], [0.3, 0.35, 0.18], q.body); box([0, 1.02, -0.3], [0.3, 0.45, 0.28], q.head);
+    box([0, 1, -0.5], [0.16, 0.1, 0.16], [0.98, 0.65, 0.15]); box([0, 1.3, -0.3], [0.08, 0.14, 0.24], [0.88, 0.15, 0.12]); box([0, 0.86, -0.46], [0.1, 0.14, 0.06], [0.88, 0.15, 0.12]);
+    for (const s of [-1, 1]) { box([s * 0.28, 0.64, 0.02], [0.07, 0.34, 0.45], [0.88, 0.88, 0.86]); box([s * 0.155, 1.1, -0.34], [0.03, 0.07, 0.07], black); box([s * 0.12, 0.2, 0], [0.07, 0.4, 0.07], q.leg, s * swing, [0.4, 0]); }
+    return;
+  }
+  const wool = q.name === '양' ? 0.14 : 0;
+  box([0, 0.62, 0.05], [0.56 + wool, 0.5 + wool, 0.95 + wool], q.body); box([0, 0.82, -0.58], [0.4, 0.4, 0.36], q.head);
+  for (const s of [-1, 1]) {
+    box([s * 0.13, 0.9, -0.77], [0.07, 0.09, 0.03], q.name === '돼지' ? black : white); if (q.name !== '돼지') box([s * 0.12, 0.9, -0.79], [0.035, 0.06, 0.02], black);
+    box([s * 0.24, 0.98, -0.52], [0.12, 0.1, 0.1], q.leg);
+    for (const z of [-0.28, 0.36]) box([s * 0.18, 0.2, z], [0.16, 0.42, 0.16], q.leg, s * (z < 0 ? 1 : -1) * swing, [0.4, z]);
+  }
+  if (q.name === '돼지') { box([0, 0.76, -0.79], [0.2, 0.14, 0.08], [0.88, 0.5, 0.53]); box([0, 0.78, 0.56], [0.07, 0.07, 0.1], q.leg); }
+  if (q.name === '양') box([0, 1.05, -0.5], [0.36, 0.14, 0.3], q.body);
+  if (q.name === '소') {
+    box([0, 0.72, -0.78], [0.3, 0.16, 0.06], [0.92, 0.75, 0.7]); box([0.2, 0.72, 0.15], [0.2, 0.32, 0.36], white); box([-0.2, 0.62, -0.15], [0.2, 0.3, 0.3], white);
+    for (const s of [-1, 1]) box([s * 0.2, 1.1, -0.56], [0.06, 0.16, 0.06], [0.9, 0.87, 0.78]);
+    box([0, 0.6, 0.56], [0.06, 0.4, 0.06], q.leg);
+  }
+}
+
+// ───────────────────────── 상점 가게 ─────────────────────────
+// 세계 가운데 근처의 평평한 땅에 서 있는 가게. 그리기만 하므로 저장된 세계는 바뀌지 않는다.
+const stall = { pos: [0, 0, 0], t: 0 }, STALL_NEAR = 5;
+function placeStall() {
+  const cx = Math.floor(W / 2), cz = Math.floor(D / 2); let best = null;
+  for (let z = cz - 20; z <= cz + 20; z++) for (let x = cx - 20; x <= cx + 20; x++) {
+    const r = Math.hypot(x - cx, z - cz); if (r < 6) continue;
+    const y = topOf(x, z); let bad = r * 0.3;
+    for (let dz = -5; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { // 앞쪽(-z)은 손님이 설 자리까지 비어 있는지 본다
+      const h = topOf(x + dx, z + dz), b = get(x + dx, h, z + dz);
+      bad += Math.abs(h - y) * 4 + (b === B.GRASS || b === B.SAND || b === B.SNOW || b === B.DIRT || b === B.STONE ? 0 : 6);
+    }
+    if (!best || bad < best.bad) best = { bad, pos: [x + 0.5, y + 1, z + 0.5] };
+  }
+  stall.pos = best.pos;
+}
+const nearStall = () => P.dead <= 0 && !P.ride && Math.hypot(P.pos[0] - stall.pos[0], P.pos[1] - stall.pos[1], P.pos[2] - stall.pos[2]) < STALL_NEAR;
+function drawStall(v, now) {
+  const o = stall.pos, box = (c, s, col, pitch, pv, glow) => pushBox(v, o, 0, c, s, col, pitch, pv, glow);
+  const wood = [0.62, 0.42, 0.24], dark = [0.42, 0.28, 0.16], white = [0.97, 0.96, 0.92], red = [0.88, 0.22, 0.2], skin = [0.93, 0.74, 0.6];
+  box([0, 0.5, -0.9], [3.2, 1, 0.6], wood); box([0, 1.04, -0.9], [3.4, 0.1, 0.8], dark);
+  for (const s of [-1, 1]) { box([s * 1.6, 1.5, -1.1], [0.14, 3, 0.14], dark); box([s * 1.6, 1.6, 1], [0.14, 3.2, 0.14], dark); }
+  box([0, 1.1, 1.05], [3.2, 2.2, 0.1], wood);
+  for (let i = 0; i < 7; i++) box([(i - 3) * 0.52, 3.12, -0.1], [0.52, 0.12, 2.9], i % 2 ? white : red, 0.12, [3.12, 0]);
+  for (let i = 0; i < 7; i++) box([(i - 3) * 0.52, 2.84, -1.5], [0.52, 0.34, 0.06], i % 2 ? white : red);
+  // 진열된 물건: 고기, 탄알 상자, TNT
+  box([-1.1, 1.2, -0.9], [0.4, 0.22, 0.26], [0.75, 0.3, 0.22]); box([-0.84, 1.2, -0.9], [0.16, 0.09, 0.09], white);
+  box([1.1, 1.24, -0.9], [0.42, 0.3, 0.3], [0.33, 0.4, 0.2]); box([0.55, 1.25, -0.95], [0.28, 0.32, 0.28], red); box([0.55, 1.25, -0.95], [0.3, 0.1, 0.3], white);
+  // 가게 주인: 손님이 오면 손을 흔든다
+  const wave = nearStall() ? 2.7 + Math.sin(now / 130) * 0.3 : 0.1, blue = [0.22, 0.42, 0.72];
+  box([0, 0.9, 0], [0.55, 1.2, 0.32], blue); box([0, 0.95, -0.17], [0.4, 0.9, 0.04], white); box([0, 1.76, 0], [0.5, 0.5, 0.46], skin);
+  box([0, 2.05, 0], [0.6, 0.12, 0.56], dark); box([0, 2.17, 0], [0.42, 0.18, 0.4], dark); box([0, 1.64, -0.24], [0.3, 0.09, 0.05], [0.45, 0.3, 0.18]);
+  for (const s of [-1, 1]) { box([s * 0.12, 1.82, -0.24], [0.07, 0.08, 0.03], [0.1, 0.1, 0.1]); box([s * 0.37, 1.15, 0], [0.17, 0.65, 0.19], blue, s > 0 ? wave : 0.1, [1.42, 0]); }
+  box([0, 6.6, 0], [0.09, 6, 0.09], [0.35, 0.75, 1], 0, [0, 0], true); // 멀리서도 보이는 파란 빛기둥
 }
 
 // ───────────────────────── 조각(파티클)과 물체 그리기 ─────────────────────────
@@ -920,7 +1186,8 @@ function resetEntities() {
   monsters = []; fuses = []; particles = []; tracers = []; ammoBoxes = []; mining = null; shake = 0;
   monsterT = rand(25, 45); ammoT = rand(12, 25);
   for (let i = 0; i < 5; i++) spawnAmmo();
-  resetXmas(); resetFriend();
+  resetXmas(); resetFriend(); battle = false; bannerEl.style.opacity = 0; levelEl.classList.remove('show');
+  placeStall(); animals = []; animalT = rand(8, 16); for (let i = 0; i < 6; i++) spawnAnimal(6);
 }
 const entVAO = gl.createVertexArray(), entVBO = gl.createBuffer();
 gl.bindVertexArray(entVAO); gl.bindBuffer(gl.ARRAY_BUFFER, entVBO);
@@ -976,6 +1243,9 @@ const fogRange = () => scoped ? [80, 160] : [45, 110]; // 저격 모드에서는
 function drawEntities(mvp, eye, proj, now) {
   const v = [];
   for (const m of monsters) drawMonster(v, m);
+  for (const t of towers) drawTower(v, t);
+  for (const a of animals) drawAnimal(v, a);
+  drawStall(v, now);
   if (friend) drawFriend(v, friend);
   for (const b of balls) pushBox(v, b.pos, now / 100, [0, 0, 0], [0.2, 0.2, 0.2], [0.45, 0.9, 0.72]);
   placeSay(mvp, eye);
@@ -1081,7 +1351,7 @@ function updateBalls(dt) {
     b.t -= dt; if (b.t <= 0 || b.foe.hp <= 0) return false;
     const d = [0, 1, 2].map(i => b.foe.pos[i] + (i === 1 ? 1.1 : 0) - b.pos[i]), l = Math.hypot(...d), step = 15 * dt;
     if (l <= step + 0.4) {
-      burst(...b.pos, [0.45, 0.9, 0.72], 8, 3); hitMonster(b.foe, BALL_DMG, true);
+      burst(...b.pos, [0.45, 0.9, 0.72], 8, 3); hitMonster(b.foe, BALL_DMG, 'friend');
       if (b.foe.hp <= 0 && friend) friendSay('win');
       return false;
     }
@@ -1145,7 +1415,7 @@ const SNOW_N = 420, SNOW_R = 22, MAX_GIFTS = 5, GIFT_FALL = 3;
 const GIFT_COLORS = [[0.85, 0.18, 0.2], [0.16, 0.58, 0.3], [0.2, 0.42, 0.85], [0.62, 0.3, 0.75]];
 const BULB_COLORS = [[1, 0.25, 0.2], [1, 0.85, 0.25], [0.3, 0.65, 1], [1, 0.45, 0.85]];
 const santa = { a: 0, v: 6, x: W / 2, y: 40, z: D / 2 }; // a: 도는 각도. 산꼭대기보다 높게, 세계 안쪽에서만 돈다
-const RIDE_NEAR = 9;
+const RIDE_NEAR = 9, COACH = -5.2; // COACH: 썰매 뒤에 매달린 손님용 객차의 자리
 let rideCd = 0;
 // 산타 부르기: 도는 길(k=0)과 플레이어 앞(k=1) 사이를 k로 오간다
 const call = { on: false, k: 0, pos: [0, 0, 0], yaw: 0, park: 0, wait: 0, run: 0 };
@@ -1160,7 +1430,7 @@ function setXmas(on) {
 function xmasButtons() {
   const set = (id, on, text) => { const b = document.getElementById(id); b.textContent = `${text} ${on ? '켜짐' : '꺼짐'}`; b.classList.toggle('off', !on); };
   set('btn-xmas', xmasOn, '🎄 장식'); set('btn-carol', carolOn, '🎵 캐롤');
-  document.getElementById('btn-carol').disabled = !xmasOn;
+  document.getElementById('btn-carol').disabled = !xmasOn; set('btn-battle', battleOn, '⚔ 전투 음악');
 }
 function resetXmas() {
   gifts = []; sparkles = []; giftT = rand(10, 18);
@@ -1191,29 +1461,31 @@ function santaAt(off) {
   const k = call.k * call.k * (3 - 2 * call.k), to = [call.pos[0] - Math.sin(call.yaw) * off, call.pos[1], call.pos[2] - Math.cos(call.yaw) * off];
   return { pos: pos.map((v, i) => v + (to[i] - v) * k), yaw: call.yaw };
 }
-function sleighDist() { const p = santaAt(0).pos; return Math.hypot(p[0] - P.pos[0], p[1] + 1.5 - P.pos[1], p[2] - P.pos[2]); }
+function sleighDist() { return Math.min(...[0, COACH].map(off => { const p = santaAt(off).pos; return Math.hypot(p[0] - P.pos[0], p[1] + 1.5 - P.pos[1], p[2] - P.pos[2]); })); }
 const canRide = () => xmasOn && P.dead <= 0 && !P.ride && ((call.on && call.k >= 1) || (rideCd <= 0 && sleighDist() < RIDE_NEAR)); // 불러서 온 썰매는 거리와 상관없이 탄다
-function sitOnSleigh(yaw0) { // 선물 자루 위에 앉는다. 썰매가 도는 만큼 보는 방향도 함께 돈다
-  const { pos, yaw } = santaAt(0), d = yaw - yaw0;
+function sitOnSleigh(yaw0) { // 객차 의자에 앉는다. 객차가 도는 만큼 보는 방향도 함께 돈다
+  const { pos, yaw } = santaAt(COACH), d = yaw - yaw0;
   P.yaw += Math.atan2(Math.sin(d), Math.cos(d));
-  P.pos = [pos[0] + Math.sin(yaw) * 2, pos[1] + 2.7, pos[2] + Math.cos(yaw) * 2]; P.vel = [0, 0, 0]; P.peak = P.pos[1];
+  P.pos = [pos[0] + Math.sin(yaw) * 0.5, pos[1] + 0.55, pos[2] + Math.cos(yaw) * 0.5]; P.vel = [0, 0, 0]; P.peak = P.pos[1];
 }
 function toggleRide() {
   if (P.ride) { // 날고 있는 상태로 내려서 떨어지지 않는다
-    P.ride = false; P.fly = true; rideCd = 4; P.pos[1] += 0.6;
+    const yaw = santaAt(COACH).yaw; // 문이 있는 옆으로 내린다
+    P.ride = false; P.fly = true; rideCd = 4; P.pos = [clamp(P.pos[0] + Math.cos(yaw) * 2.4, 1, W - 1), P.pos[1] + 0.4, clamp(P.pos[2] - Math.sin(yaw) * 2.4, 1, D - 1)];
     while (collidesAt(...P.pos)) P.pos[1] = Math.floor(P.pos[1]) + 1;
-    P.peak = P.pos[1]; toast('썰매에서 내렸어요. 지금은 비행 중이에요 ✈');
+    P.peak = P.pos[1]; toast('객차에서 내렸어요. 지금은 비행 중이에요 ✈');
   } else if (canRide()) {
-    P.ride = P.fly = true; call.on = false; mouseHeld = -1; const yaw = santaAt(0).yaw; P.yaw = yaw; P.pitch = -0.2; sitOnSleigh(yaw);
-    toast('🎅 호호호! 꽉 잡아요!'); chime([67, 72, 76, 79]);
+    P.ride = P.fly = true; call.on = false; mouseHeld = -1; const yaw = santaAt(COACH).yaw; P.yaw = yaw; P.pitch = -0.05; sitOnSleigh(yaw);
+    toast('🎅 호호호! 손님, 출발합니다!'); chime([67, 72, 76, 79]);
   }
   rideHint();
 }
 const rideEl = document.getElementById('ride'), rideBtn = document.getElementById('tb-ride');
 function rideHint() {
-  const near = canRide(), text = P.ride ? '내리기' : near ? '산타 썰매에 타기' : call.on ? '산타가 오고 있어요!' : '';
+  const near = canRide(), text = P.ride ? '내리기' : near ? '산타 객차에 타기' : call.on ? '산타가 오고 있어요!' : nearStall() ? '상점에서 거래하기' : '';
   rideBtn.style.display = xmasOn ? 'grid' : 'none'; rideEl.style.display = text ? 'block' : 'none';
-  if (text) rideEl.textContent = P.ride || near ? `${isTouch ? '🛷 버튼' : 'E 키'}: ${text}` : `🎅 ${text}`;
+  if (text && !P.ride && !near && !call.on) rideEl.textContent = `${isTouch ? '🛒 버튼' : 'E 키'}: ${text}`;
+  else if (text) rideEl.textContent = P.ride || near ? `${isTouch ? '🛷 버튼' : 'E 키'}: ${text}` : `🎅 ${text}`;
 }
 // 썰매를 세울 자리: 앞쪽 여러 곳 중 땅과 나무에 안 걸리면서 가장 잘 보이는 곳. 옆모습이 보이게 선다
 function parkingSpot(yaw0) {
@@ -1221,15 +1493,15 @@ function parkingSpot(yaw0) {
   let best = null;
   for (const turn of [0, 0.3, -0.3, 0.6, -0.6]) for (let dist = 6; dist <= 24; dist += 2) {
     const look = P.yaw + turn, side = Math.abs(angDiff(look + Math.PI / 2, yaw0)) < Math.PI / 2 ? 1 : -1, yaw = look + side * Math.PI / 2;
-    const dx = -Math.sin(yaw), dz = -Math.cos(yaw), x = P.pos[0] - Math.sin(look) * dist - dx * 3, z = P.pos[2] - Math.cos(look) * dist - dz * 3;
+    const dx = -Math.sin(yaw), dz = -Math.cos(yaw), x = P.pos[0] - Math.sin(look) * dist + dx * 2, z = P.pos[2] - Math.cos(look) * dist + dz * 2; // 객차와 썰매 사이가 화면 가운데 오게
     const out = x < 3 || z < 3 || x > W - 3 || z > D - 3;
     const X0 = clamp(x, 3, W - 3), Z0 = clamp(z, 3, D - 3);
     let y = P.pos[1] - 1, hidden = 0;
-    for (let o = -3; o <= 12; o++) for (let q = -1; q <= 1; q++) {
+    for (let o = -8; o <= 12; o++) for (let q = -1; q <= 1; q++) {
       const X = Math.floor(X0 + dx * o - dz * q), Z = Math.floor(Z0 + dz * o + dx * q);
       if (X >= 0 && Z >= 0 && X < W && Z < D) y = Math.max(y, topOf(X, Z) + 1.2);
     }
-    const mid = [X0, y + 2.5, Z0], up = Math.atan2(mid[1] - eye[1], Math.hypot(X0 - eye[0], Z0 - eye[2]));
+    const mid = [X0 - dx * 2, y + 2, Z0 - dz * 2], up = Math.atan2(mid[1] - eye[1], Math.hypot(mid[0] - eye[0], mid[2] - eye[2]));
     for (let i = 1; i < 40; i++) if (get(...eye.map((e, j) => Math.floor(e + (mid[j] - e) * i / 40))) !== 0) hidden++;
     const score = Math.max(0, up - 0.3) * 60 + (hidden ? 25 + hidden : 0) + (out ? 15 : 0) + dist * 0.4 + Math.abs(turn) * 4;
     if (!best || score < best.score) best = { score, up, hidden, yaw, pos: [X0, y, Z0] };
@@ -1269,16 +1541,16 @@ function openGift(g) {
   else if (roll < 0.65 && P.hp < MAX_HP) { P.hp = MAX_HP; text = '체력이 가득 찼어요 ❤'; }
   else { P.ammo = Math.min(MAX_AMMO, P.ammo + 15); text = '탄알 +15'; }
   for (const c of BULB_COLORS) burst(g.pos[0], g.pos[1] + 0.5, g.pos[2], c, 9, 5);
-  toast(`🎁 메리 크리스마스! ${text}`); chime([72, 76, 79, 84, 88]); updateHud();
+  P.cash += CASH_GIFT; toast(`🎁 메리 크리스마스! ${text} · 💰 +${CASH_GIFT}`); chime([72, 76, 79, 84, 88]); gainXp(XP_GIFT);
 }
 function updateXmas(dt) {
   if (!xmasOn) return;
   const d = !P.ride && P.fly && rideCd <= 0 ? sleighDist() : Infinity; // 날아서 다가오면 늦추다가 멈춰서 기다려 준다
   santa.v += ((call.on || d < 25 ? 0 : d < 50 ? 2 : 6) - santa.v) * Math.min(1, dt * 2.5);
-  const yaw0 = santaAt(0).yaw; santa.a += santa.v / 36 * dt; updateCall(dt);
+  const yaw0 = santaAt(COACH).yaw; santa.a += santa.v / 36 * dt; updateCall(dt);
   if (P.ride) sitOnSleigh(yaw0);
-  rideCd -= dt; rideHint();
-  const s = santaAt(-3).pos;
+  rideCd -= dt;
+  const s = santaAt(COACH - 3).pos;
   if (sparkles.length < 120) sparkles.push({ pos: s.map(v => v + rand(-0.7, 0.7)), t: rand(1, 2.2), c: BULB_COLORS[1] });
   for (const q of sparkles) { q.t -= dt; q.pos[1] -= 0.8 * dt; }
   sparkles = sparkles.filter(q => q.t > 0);
@@ -1333,8 +1605,23 @@ function drawSanta(v) {
   for (const s of [-1, 1]) { drawReindeer(v, 4.2, s * 0.75, false); drawReindeer(v, 7.2, s * 0.75, false); }
   drawReindeer(v, 10.2, 0, true); // 맨 앞은 루돌프
 }
+function drawCoach(v) { // 의자와 지붕이 있는 손님용 객차
+  const at = santaAt(COACH), box = (c, s, col, glow) => pushBox(v, at.pos, at.yaw, c, s, col, 0, [0, 0], glow);
+  const red = [0.8, 0.12, 0.15], green = [0.13, 0.45, 0.27], gold = [0.95, 0.75, 0.25], seat = [0.62, 0.2, 0.3], cream = [0.97, 0.93, 0.82];
+  box([0, 0.42, 0], [2.1, 0.16, 4], [0.5, 0.33, 0.2]); box([0, 0.35, -2.7], [0.14, 0.14, 1.6], gold); // 바닥과 썰매에 잇는 고리
+  for (const s of [-1, 1]) {
+    box([s * 0.8, 0.06, 0], [0.14, 0.1, 4.4], gold); for (const z of [-1.4, 1.4]) box([s * 0.8, 0.24, z], [0.1, 0.32, 0.1], gold);
+    if (s < 0) { box([s, 0.85, 0], [0.12, 0.75, 4], green); box([s, 1.26, 0], [0.16, 0.08, 4], gold); }
+    else for (const z of [-1.3, 1.3]) { box([s, 0.85, z], [0.12, 0.75, 1.4], green); box([s, 1.26, z], [0.16, 0.08, 1.4], gold); } // 가운데는 타고 내리는 문
+    for (const z of [-1.93, 1.93]) box([s, 1.85, z], [0.13, 2.8, 0.13], gold);
+    for (let i = -3; i <= 3; i++) box([s * 1.12, 3.1, i * 0.6], [0.12, 0.14, 0.12], BULB_COLORS[(i + 3 + (s > 0 ? 1 : 0)) % 4], true);
+  }
+  box([0, 0.85, -1.95], [2.1, 0.75, 0.1], green); box([0, 0.95, 1.95], [2.1, 0.95, 0.1], green); box([0, 1.26, -1.95], [2.1, 0.08, 0.14], gold);
+  box([0, 0.75, 0.75], [1.8, 0.24, 0.6], seat); box([0, 1.15, 1.1], [1.8, 0.8, 0.14], seat); box([0, 0.75, -1.5], [1.8, 0.24, 0.5], seat); // 의자 두 줄
+  box([0, 3.3, 0], [2.4, 0.14, 4.4], red); box([0, 3.42, 0], [1.7, 0.12, 3.7], cream); box([0, 3.21, 0], [2.1, 0.05, 4], cream);
+}
 function drawXmas(v, eye, now) {
-  drawSanta(v);
+  drawSanta(v); drawCoach(v);
   const gold = [1, 0.82, 0.25];
   for (const g of gifts) {
     const yaw = g.landed ? 0.5 : now / 1500, o = g.pos;
@@ -1412,10 +1699,15 @@ for (const c of CAROLS) { // 악보를 시간순 목록 [박, 종류, 음(MIDI),
 }
 let audio = null, master = null, noiseBuf = null, carolOn = localStorage.getItem('blockworld_carol') !== '0', carolVol = parseFloat(localStorage.getItem('blockworld_vol') ?? '0.5');
 let carolI = 0, carolE = 0, carolT0 = 0;
+function limiter(ctx = audio) {
+  const c = ctx.createDynamicsCompressor();
+  c.threshold.value = -4; c.knee.value = 0; c.ratio.value = 20; c.attack.value = 0.001; c.release.value = 0.12;
+  master.connect(c); return c;
+}
 function initAudio() { // 브라우저는 누른 뒤에만 소리를 허용한다
   if (audio) return;
   try { audio = new AudioContext(); } catch (e) { console.warn('소리를 쓸 수 없음', e); return; }
-  master = audio.createGain(); master.gain.value = carolVol; master.connect(audio.destination);
+  master = audio.createGain(); master.gain.value = carolVol; limiter().connect(audio.destination); // 소리가 많이 겹쳐도 찢어지지 않게
   noiseBuf = audio.createBuffer(1, audio.sampleRate * 0.5, audio.sampleRate);
   const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   carolT0 = audio.currentTime + 0.4; syncAudio(); // 게임 화면으로 들어가기 전에는 멈춰 둔다
@@ -1429,7 +1721,7 @@ function toggleCarol() {
   if (carolOn && audio) { carolE = 0; carolT0 = audio.currentTime + 0.2; }
   xmasButtons();
 }
-const carolName = () => xmasOn && carolOn && audio && playing ? CAROLS[carolI].name : '';
+const carolName = () => xmasOn && !battle && carolOn && audio && playing ? CAROLS[carolI].name : '';
 function tone(f, t, len, vol, type = 'sine') {
   const o = audio.createOscillator(), g = audio.createGain();
   o.type = type; o.frequency.value = f; o.connect(g); g.connect(master);
@@ -1442,14 +1734,15 @@ function jingle(t) {
   s.buffer = noiseBuf; h.type = 'highpass'; h.frequency.value = 7000; s.connect(h); h.connect(g); g.connect(master);
   g.gain.setValueAtTime(0.07, t); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.09); s.start(t); s.stop(t + 0.1);
 }
-function gunSound() { // 탕! = 날카로운 터짐 + 낮은 쿵 + 멀리 퍼지는 울림
+function gunSound(loud = 1, high = 1) { // 탕! = 날카로운 터짐 + 낮은 쿵 + 멀리 퍼지는 울림
   if (!audio || audio.state !== 'running') return;
-  const t = audio.currentTime, pitch = rand(0.93, 1.07); // 쏠 때마다 조금씩 다르게
+  const t = audio.currentTime, pitch = rand(0.93, 1.07) * high; // 쏠 때마다 조금씩 다르게
+  if (loud < 1) { if (t - gunSound.last < 0.07) return; gunSound.last = t; } // 타워 여럿이 한꺼번에 쏠 때 소리가 겹쳐 커지지 않게
   const noise = (at, len, vol, f0, f1) => {
     const s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
     s.buffer = noiseBuf; f.type = 'lowpass'; s.connect(f); f.connect(g); g.connect(master);
     f.frequency.setValueAtTime(f0 * pitch, at); f.frequency.exponentialRampToValueAtTime(f1 * pitch, at + len);
-    g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(0.0005, at + len);
+    g.gain.setValueAtTime(vol * loud, at); g.gain.exponentialRampToValueAtTime(0.0005, at + len);
     s.start(at); s.stop(at + len);
   };
   noise(t, 0.13, 0.5, 9000, 900);
@@ -1457,12 +1750,45 @@ function gunSound() { // 탕! = 날카로운 터짐 + 낮은 쿵 + 멀리 퍼지
   const o = audio.createOscillator(), g = audio.createGain();
   o.connect(g); g.connect(master);
   o.frequency.setValueAtTime(170 * pitch, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.14);
-  g.gain.setValueAtTime(0.38, t); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.18);
+  g.gain.setValueAtTime(0.38 * loud, t); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.18);
   o.start(t); o.stop(t + 0.2);
+}
+gunSound.last = 0;
+// ── 괴물이 있는 동안: 사이렌 → 긴장되는 음악 (캐롤은 쉰다) ──
+let battle = false, battleOn = localStorage.getItem('blockworld_battle') !== '0', batI = 0, batT = 0;
+function toggleBattle() { battleOn = !battleOn; localStorage.setItem('blockworld_battle', battleOn ? '1' : '0'); xmasButtons(); }
+function siren() { // 애앵~ 하고 세 번 오르내린다
+  if (!audio || audio.state !== 'running') return;
+  const t = audio.currentTime + 0.02, o = audio.createOscillator(), f = audio.createBiquadFilter(), g = audio.createGain();
+  o.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 1800; o.connect(f); f.connect(g); g.connect(master);
+  o.frequency.setValueAtTime(420, t);
+  for (let i = 0; i < 3; i++) { o.frequency.linearRampToValueAtTime(900, t + i + 0.5); o.frequency.linearRampToValueAtTime(420, t + i + 1); }
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.2, t + 0.1); g.gain.setValueAtTime(0.2, t + 2.6); g.gain.linearRampToValueAtTime(0, t + 3);
+  o.start(t); o.stop(t + 3.05);
+  if (!battle) { batI = 0; batT = t + 2.7; }
+}
+function updateBattle() {
+  if (battle === monsters.length > 0) return;
+  battle = !battle;
+  if (!battle && P.dead <= 0) chime([72, 76, 79]); // 다 물리치면 다시 평화롭게
+}
+const BAT_ROOT = [40, 40, 41, 39], BAT_RIFF = [0, 0, 12, 0, 1, 0, 12, 6]; // 반음과 감5도로 불안하게
+function tickBattle() {
+  if (!battle || !battleOn || !audio || audio.state !== 'running') return;
+  const now = audio.currentTime, step = 60 / 144 / 2; // 8분음표
+  if (batT < now) batT = now + 0.02;
+  for (; batT < now + 0.25; batT += step, batI++) {
+    const bar = BAT_ROOT[Math.floor(batI / 8) % 4], s = batI % 8, t = batT;
+    tone(hz(bar + BAT_RIFF[s]), t, step * 0.95, 0.34, 'triangle'); tone(hz(bar + 12 + BAT_RIFF[s]), t, step * 0.8, 0.08, 'sawtooth');
+    if (s === 0 || s === 3) tone(55, t, 0.22, 0.5); // 심장 소리 같은 북
+    if (s % 2) jingle(t);
+    if (s === 0) for (const k of [24, 27, 30]) tone(hz(bar + k), t, step * 7.5, 0.08, 'triangle');
+    if (batI % 32 === 28) for (const k of [24, 25, 31]) tone(hz(bar + k), t, step * 3, 0.1, 'sawtooth');
+  }
 }
 function chime(notes) { if (audio && audio.state === 'running') notes.forEach((m, i) => musicBox(m, audio.currentTime + 0.01 + i * 0.08, 0.7, 0.22)); }
 function tickCarol() {
-  if (!carolOn || !audio || audio.state !== 'running') return;
+  if (battle || !carolOn || !audio || audio.state !== 'running') return;
   const now = audio.currentTime;
   for (;;) {
     const c = CAROLS[carolI], spb = 60 / c.bpm;
@@ -1489,7 +1815,7 @@ function updateGame(dt) {
     if (mouseHeld === 0 && HOTBAR[selected] === RIFLE) fire(false);
     if (mouseHeld === 2) { repeatT -= dt; if (repeatT <= 0) { repeatT = 0.22; placeBlock(false); } }
   }
-  updateMining(dt); updateFuses(dt); updateAmmo(dt); updateMonsters(dt); updateFriend(dt); updateXmas(dt); updateParticles(dt);
+  updateMining(dt); updateFuses(dt); updateAmmo(dt); updateMonsters(dt); updateTowers(dt); updateBattle(); updateAnimals(dt); settle(stall.pos, dt); updateFriend(dt); updateXmas(dt); updateParticles(dt); rideHint();
 }
 
 // ───────────────────────── 저장 / 불러오기 ─────────────────────────
@@ -1535,7 +1861,7 @@ function loadRoster() {
 
 function saveWorld(silent, slot = me().slot) {
   try {
-    const data = { v: 2, w: W, h: H, d: D, seed, selected, savedAt: Date.now(), hp: P.hp, ammo: P.ammo, tnt: P.tnt, kills: P.kills,
+    const data = { v: 2, w: W, h: H, d: D, seed, selected, savedAt: Date.now(), hp: P.hp, ammo: P.ammo, tnt: P.tnt, towers: P.towers, kills: P.kills, xp: P.xp, cash: P.cash, meat: P.meat, up: P.up,
       player: { pos: P.pos, yaw: P.yaw, pitch: P.pitch, fly: P.fly }, world: toB64(rleEncode(world)) };
     localStorage.setItem(slotKey(me().id, slot), JSON.stringify(data));
     if (slot === me().slot) worldDirty = false;
@@ -1562,10 +1888,10 @@ function loadSlot(i) {
   afterWorldChange(); return true;
 }
 function resetStats(s = {}) {
-  Object.assign(P, { hp: s.hp ?? MAX_HP, ammo: s.ammo ?? 10, tnt: s.tnt ?? 0, kills: s.kills ?? 0, dead: 0, invuln: 3, sinceHurt: 99 });
+  Object.assign(P, { hp: s.hp ?? MAX_HP, ammo: s.ammo ?? 10, tnt: s.tnt ?? 0, towers: s.towers ?? 0, kills: s.kills ?? 0, xp: s.xp ?? 0, cash: s.cash ?? CASH_START, meat: s.meat ?? 0, up: [...(s.up ?? [])], dead: 0, invuln: 3, sinceHurt: 99 });
   deathEl.classList.remove('show');
 }
-function afterWorldChange() { chunks.forEach(c => c.dirty = true); worldDirty = false; selectSlot(selected); updateHud(); }
+function afterWorldChange() { findTowers(); chunks.forEach(c => c.dirty = true); worldDirty = false; selectSlot(selected); updateHud(); }
 function freshWorld() { generate((Math.random() * 1e9) | 0); spawn(); resetStats(); selected = 0; resetEntities(); afterWorldChange(); }
 function newWorldIn(i) {
   if (i !== me().slot && worldDirty && !saveWorld(true)) return;
@@ -1600,8 +1926,8 @@ HOTBAR.forEach((id, i) => {
   el.style.backgroundSize = '288px 288px';
   el.style.backgroundPosition = `${-(t % 8) * 36}px ${-Math.floor(t / 8) * 36}px`;
   el.title = itemName(id);
-  const key = i < 10 ? (i + 1) % 10 : id === B.TNT ? 'T' : id === RIFLE ? 'R' : '';
-  el.innerHTML = `<span class="k">${key}</span>` + (id === B.TNT || id === RIFLE ? '<span class="n"></span>' : '');
+  const key = i < 10 ? (i + 1) % 10 : id === B.TNT ? 'T' : id === RIFLE ? 'R' : id === B.TOWER ? 'G' : '';
+  el.innerHTML = `<span class="k">${key}</span>` + (stockOf(id) !== null ? '<span class="n"></span>' : '');
   el.addEventListener('click', () => selectSlot(i));
   el.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); selectSlot(i); }, { passive: false });
   hotbarEl.appendChild(el);
@@ -1614,7 +1940,7 @@ function selectSlot(i) {
   hotbarEl.children[selected].scrollIntoView({ block: 'nearest', inline: 'nearest' });
   if (HOTBAR[selected] !== RIFLE) setScope(false);
   document.getElementById('tb-place').textContent = HOTBAR[selected] === RIFLE ? '🔭' : '🧱';
-  nameEl.textContent = itemName(HOTBAR[selected]) + (HOTBAR[selected] === RIFLE ? ` · ${isTouch ? '🔭 버튼' : '오른쪽 클릭'}: 저격 모드` : ''); nameEl.style.opacity = 1;
+  nameEl.textContent = itemName(HOTBAR[selected]) + (HOTBAR[selected] === RIFLE ? ` · ${isTouch ? '🔭 버튼' : '오른쪽 클릭'}: 저격 모드` : HOTBAR[selected] === B.TOWER ? ` · 사거리 ${towerRange()}칸` : ''); nameEl.style.opacity = 1;
   clearTimeout(selectSlot.h); selectSlot.h = setTimeout(() => nameEl.style.opacity = 0, 1200);
   tutEvent(HOTBAR[selected] === RIFLE ? 'gun' : 'select');
 }
@@ -1684,16 +2010,17 @@ document.getElementById('btn-tut').onclick = () => {
   toast('연습을 처음부터 다시 해요'); startPlaying();
 };
 
+function lockFailed() { msgEl.textContent = shopMsg.textContent = '잠시 후 다시 눌러 주세요.'; }
 function startPlaying() {
   msgEl.textContent = ''; initAudio();
   if (isTouch) { playing = started = true; overlay.classList.add('hidden'); tutShow(); syncAudio(); return; }
   try {
     const r = canvas.requestPointerLock();
-    if (r && r.catch) r.catch(() => { msgEl.textContent = '잠시 후 다시 눌러 주세요.'; });
-  } catch (e) { msgEl.textContent = '잠시 후 다시 눌러 주세요.'; }
+    if (r && r.catch) r.catch(lockFailed);
+  } catch (e) { lockFailed(); }
 }
 function pause() {
-  playing = false; overlay.classList.remove('hidden');
+  playing = false; overlay.classList.remove('hidden', 'shopping');
   for (const k in keys) keys[k] = false;
   mouseHeld = -1; setScope(false); tutShow(); syncAudio();
   if (worldDirty) saveWorld(true);
@@ -1704,6 +2031,53 @@ document.addEventListener('pointerlockchange', () => {
   else if (playing) pause();
 });
 document.getElementById('btn-play').onclick = startPlaying;
+// ───────────────────────── 상점 ─────────────────────────
+const MEAT_PRICE = 5;
+// lv: 이 레벨부터 살 수 있다. once: 한 번 사면 계속 쓰는 물건
+const SHOP = [
+  { id: 'tower', ic: '🗼', name: '방어 타워', lv: 3, price: 100, info: () => `괴물을 알아서 쏴요. 가까울수록 잘 맞아요 (사거리 ${towerRange()}칸). 가진 것 ${P.towers}개`, buy() { P.towers++; selectSlot(HOTBAR.indexOf(B.TOWER)); return isTouch ? '방어 타워를 샀어요! 땅을 보고 🧱 버튼으로 세워요' : '방어 타워를 샀어요! 땅을 보고 오른쪽 클릭으로 세워요'; } },
+  { ic: '📦', name: '탄알 20발', lv: 1, price: 20, info: () => `지금 ${P.ammo}발`, full: () => P.ammo >= MAX_AMMO, buy() { P.ammo = Math.min(MAX_AMMO, P.ammo + 20); return '탄알을 샀어요!'; } },
+  { ic: '🧨', name: 'TNT 3개', lv: 2, price: 40, info: () => `지금 ${P.tnt}개`, buy() { P.tnt += 3; return 'TNT를 샀어요!'; } },
+  { ic: '❤️', name: '체력 가득 채우기', lv: 1, price: 30, info: () => `지금 ${Math.ceil(P.hp)}`, full: () => P.hp >= MAX_HP, buy() { P.hp = MAX_HP; return '체력이 가득 찼어요!'; } },
+  { id: 'armor', once: true, ic: '🛡️', name: '튼튼한 갑옷', lv: 4, price: 150, info: () => '다칠 때 체력이 40% 덜 줄어요' },
+  { id: 'rifle', once: true, ic: '🔫', name: '강한 라이플', lv: 5, price: 200, info: () => '괴물을 두 번만 맞혀도 물리쳐요' },
+  { id: 'boots', once: true, ic: '👟', name: '빠른 신발', lv: 6, price: 200, info: () => '걷기와 날기가 35% 빨라져요' },
+  { ic: '🎒', name: '탄알 60발', lv: 7, price: 50, info: () => `한꺼번에 사면 더 싸요. 지금 ${P.ammo}발`, full: () => P.ammo >= MAX_AMMO, buy() { P.ammo = Math.min(MAX_AMMO, P.ammo + 60); return '탄알을 많이 샀어요!'; } },
+  { id: 'tower2', once: true, ic: '🚀', name: '타워 강화', lv: 8, price: 400, info: () => '모든 방어 타워가 두 배로 세지고 사거리가 32칸이 돼요' },
+].sort((a, b) => a.lv - b.lv);
+function buyItem(it) {
+  P.cash -= it.price;
+  if (it.once) P.up.push(it.id);
+  shopMsg.textContent = it.once ? `${it.ic} ${it.name}: 이제부터 계속 쓸 수 있어요!` : it.buy();
+  afterTrade();
+}
+function sellMeat(n) { P.meat -= n; P.cash += n * MEAT_PRICE; shopMsg.textContent = `고기 ${n}개를 팔았어요! 💰 +${n * MEAT_PRICE}`; afterTrade(); }
+function afterTrade() { updateHud(); saveWorld(true); renderShop(); }
+const shopMsg = document.getElementById('shop-msg');
+function renderShop() {
+  document.getElementById('shop-cash').textContent = `💰 내 캐쉬 ${P.cash} · ⭐ 레벨 ${levelInfo(P.xp).lv}`;
+  const lv = levelInfo(P.xp).lv, sell = make('div', 'item'), st = make('div', 't', `고기 ${P.meat}개`);
+  st.append(make('span', '', `1개에 💰 ${MEAT_PRICE}. 팔지 않고 먹으면 체력 +${MEAT_HEAL}`));
+  const act = (label, off, fn, cls = '') => { const b = make('button', 'mini ' + cls, label); b.disabled = off; b.onclick = fn; return b; };
+  sell.append(make('div', 'e', '🍖'), st, act('1개 팔기', P.meat < 1, () => sellMeat(1)), act('모두 팔기', P.meat < 1, () => sellMeat(P.meat)),
+    act('먹기', P.meat < 1 || P.hp >= MAX_HP, () => { shopMsg.textContent = eatMeat(); afterTrade(); }, 'alt'));
+  document.getElementById('shop-sell').replaceChildren(sell);
+  document.getElementById('shop-items').replaceChildren(...SHOP.map(it => {
+    const locked = lv < it.lv, own = it.once && has(it.id), row = make('div', 'item' + (locked ? ' locked' : '')), t = make('div', 't', it.name), full = it.full && it.full(), lack = it.price - P.cash;
+    t.append(make('span', '', it.info()));
+    const b = make('button', 'mini', locked ? `🔒 레벨 ${it.lv}` : own ? '✔ 샀어요' : full ? '가득 찼어요' : lack > 0 ? `💰 ${lack} 더 필요해요` : `💰 ${it.price} 사기`);
+    b.disabled = locked || own || full || lack > 0;
+    b.onclick = () => buyItem(it);
+    row.append(make('div', 'e', it.ic), t, b); return row;
+  }));
+}
+function openShop() {
+  if (P.dead > 0) return;
+  pause(); overlay.classList.add('shopping'); shopMsg.textContent = ''; renderShop();
+  if (document.pointerLockElement) document.exitPointerLock();
+}
+document.getElementById('btn-shop').onclick = openShop;
+document.getElementById('btn-shop-close').onclick = startPlaying;
 // ───────────────────────── 메뉴: 사용자와 저장 슬롯 ─────────────────────────
 function make(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; }
 function menuBtn(label, cls, fn, confirmText) { // confirmText가 있으면 두 번 눌러야 실행
@@ -1757,7 +2131,7 @@ function renderMenu() {
   document.getElementById('slots').replaceChildren(...Array.from({ length: SLOTS }, (_, i) => {
     const s = readSlot(i), row = make('div', 'sv' + (i === cur ? ' on' : '')), tx = make('div', 'sv-t');
     const when = s && s.savedAt ? new Date(s.savedAt).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '이전 버전 저장';
-    const info = !s ? (i === cur ? '아직 저장 전' : '비어 있음') : s.bad ? '읽을 수 없는 저장' : `${when} · ❤ ${Math.ceil(s.hp ?? MAX_HP)} · 물리친 괴물 ${s.kills ?? 0}`;
+    const info = !s ? (i === cur ? '아직 저장 전' : '비어 있음') : s.bad ? '읽을 수 없는 저장' : `${when} · ⭐ ${levelInfo(s.xp ?? 0).lv} · ❤ ${Math.ceil(s.hp ?? MAX_HP)} · 물리친 괴물 ${s.kills ?? 0}`;
     tx.append(make('b', '', `${i + 1}번 슬롯${i === cur ? ' · 지금 세계' : ''}`), make('span', '', info));
     row.append(tx);
     if (i === cur) row.append(menuBtn('저장', '', () => saveWorld(false)), menuBtn('새 세계', 'danger', () => newWorldIn(i), '지금 세계를 지울까요?'));
@@ -1780,16 +2154,24 @@ const volEl = document.getElementById('vol'); volEl.value = carolVol;
 volEl.oninput = () => { carolVol = parseFloat(volEl.value); localStorage.setItem('blockworld_vol', carolVol); if (master) master.gain.value = carolVol; };
 document.getElementById('btn-xmas').onclick = () => { localStorage.setItem('blockworld_xmas', xmasOn ? '0' : '1'); setXmas(!xmasOn); };
 document.getElementById('btn-carol').onclick = () => toggleCarol();
+document.getElementById('btn-battle').onclick = () => toggleBattle();
 
 // 키보드 / 마우스
 window.addEventListener('keydown', (e) => {
-  if (!playing) return;
+  if (!playing) {
+    if (overlay.classList.contains('shopping') && !e.repeat) { if (e.code === 'KeyB' || e.code === 'KeyE') startPlaying(); else if (e.code === 'Escape') pause(); }
+    return;
+  }
+  if (e.code === 'KeyB' && !e.repeat) { openShop(); return; }
   keys[e.code] = true;
   if (e.code === 'KeyR' && !e.repeat) toggleRifle();
   if (e.code === 'KeyT' && !e.repeat) selectSlot(HOTBAR.indexOf(B.TNT));
-  if (e.code === 'KeyM' && !e.repeat && xmasOn) { toggleCarol(); toast(carolOn ? '캐롤 켜기 🎵' : '캐롤 끄기 🔇'); }
+  if (e.code === 'KeyG' && !e.repeat) selectSlot(HOTBAR.indexOf(B.TOWER));
+  if (e.code === 'KeyM' && !e.repeat && battle) { toggleBattle(); toast(battleOn ? '전투 음악 켜기 🎵' : '전투 음악 끄기 🔇'); }
+  else if (e.code === 'KeyM' && !e.repeat && xmasOn) { toggleCarol(); toast(carolOn ? '캐롤 켜기 🎵' : '캐롤 끄기 🔇'); }
   if (e.code === 'KeyC' && !e.repeat) callSanta();
-  if (e.code === 'KeyE' && !e.repeat) toggleRide();
+  if (e.code === 'KeyE' && !e.repeat) { if (!P.ride && !canRide() && nearStall()) { openShop(); return; } toggleRide(); }
+  if (e.code === 'KeyH' && !e.repeat) { const t = eatMeat(); if (t) toast(t); }
   if (e.code === 'KeyF' && !e.repeat && P.ride) toggleRide();
   else if (e.code === 'KeyF' && !e.repeat && P.dead <= 0) { P.fly = !P.fly; P.vel[1] = 0; toast(P.fly ? '비행 모드 ✈' : '걷기 모드'); tutEvent('fly'); }
   if (/^Digit[0-9]$/.test(e.code)) { const n = +e.code.slice(5); selectSlot(n === 0 ? 9 : n - 1); }
@@ -1871,7 +2253,7 @@ window.addEventListener('wheel', (e) => {
   hold('tb-gun', toggleRifle);
   hold('tb-ride', () => { if (P.ride) toggleRide(); else callSanta(); });
   hold('tb-fly', () => { if (P.dead > 0) return; if (P.ride) { toggleRide(); return; } P.fly = !P.fly; P.vel[1] = 0; toast(P.fly ? '비행 모드 ✈' : '걷기 모드'); tutEvent('fly'); });
-  hold('tb-menu', () => pause());
+  hold('tb-menu', () => pause()); hold('tb-shop', openShop); hold('tb-eat', () => { const t = eatMeat(); if (t) toast(t); });
 })();
 
 // ───────────────────────── 렌더 루프 ─────────────────────────
@@ -1886,7 +2268,7 @@ const infoEl = document.getElementById('info');
 let last = performance.now(), fpsAcc = 0, fpsN = 0, fps = 0, autoSaveT = 0;
 function frame(now) {
   requestAnimationFrame(frame);
-  let dt = Math.min(0.05, (now - last) / 1000); last = now;
+  let dt = clamp((now - last) / 1000, 0, 0.05); last = now;
   fpsAcc += dt; fpsN++; if (fpsAcc >= 0.5) { fps = Math.round(fpsN / fpsAcc); fpsAcc = 0; fpsN = 0; }
 
   if (playing) {
@@ -1897,6 +2279,7 @@ function frame(now) {
     autoSaveT += dt; if (autoSaveT > 30) { autoSaveT = 0; if (worldDirty) saveWorld(true); }
   }
   if (xmasOn) { updateSnow(dt); tickCarol(); }
+  tickBattle();
   target = raycast(6);
   document.getElementById('tb-down').style.display = P.fly ? 'grid' : 'none';
 
@@ -1929,7 +2312,7 @@ function frame(now) {
   gl.bindVertexArray(null);
 
   infoEl.innerHTML = `${esc(me().avatar + ' ' + me().name)} · 물리친 괴물 ${P.kills}<br>위치 ${P.pos[0].toFixed(1)}, ${P.pos[1].toFixed(1)}, ${P.pos[2].toFixed(1)}<br>` +
-    `${P.ride ? '🛷 썰매' : P.fly ? '✈ 비행' : '🚶 걷기'} · ${itemName(HOTBAR[selected])}<br>${fps} FPS${carolName() ? `<br>🎵 ${carolName()}` : ''}${xmasOn && !P.ride ? `<br>🎅 ${isTouch ? '🛷 버튼' : 'C 키'}: 산타 부르기` : ''}`;
+    `${P.ride ? '🛷 산타 객차' : P.fly ? '✈ 비행' : '🚶 걷기'} · ${itemName(HOTBAR[selected])}<br>${fps} FPS${carolName() ? `<br>🎵 ${carolName()}` : ''}${xmasOn && !P.ride ? `<br>🎅 ${isTouch ? '🛷 버튼' : 'C 키'}: 산타 부르기` : ''}<br>🛒 ${isTouch ? '🛒 버튼' : 'B 키'}: 상점${monsters.length ? `<br>🚨 남은 괴물 ${monsters.length}마리` : ''}`;
 }
 
 // ───────────────────────── 시작 ─────────────────────────
