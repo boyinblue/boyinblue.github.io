@@ -231,6 +231,11 @@
       <button class="mini" id="btn-battle" type="button"></button>
       <label>🔊 <input type="range" id="vol" min="0" max="1" step="0.05" aria-label="소리 크기" /></label>
     </div>
+    <h3>🌗 낮과 밤</h3>
+    <div class="row" id="day-row">
+      <button class="mini" id="btn-days" type="button"></button>
+      <button class="mini" id="btn-skip" type="button"></button>
+    </div>
     <div class="btns" style="margin-top:14px">
       <a class="btn help" href="help.html">📖 도움말</a>
       <button class="btn ghost" id="btn-tut">🎯 연습 다시 하기</button>
@@ -280,6 +285,28 @@ const CS = 16;                          // 청크 가로/세로 크기
 const CX = W / CS, CZ = D / CS;
 const OLD_SAVE_KEY = 'blockworld_save_v1'; // 슬롯이 생기기 전의 저장
 const DAY = [0.56, 0.77, 1.0], SKY = DAY.slice(); // SKY: 지금 하늘색. 높이 올라가면 우주처럼 어두워진다
+
+// ── 낮과 밤 ── 하루는 10분: 낮 6분, 밤 4분. P.time은 0 해돋이 → 0.6 해넘이 → 1 다시 해돋이
+const DAY_LEN = 600, DAY_PART = 0.6, MORNING = 0.06, EVENING = 0.64;
+const NIGHT_SKY = [0.045, 0.065, 0.17], DUSK_SKY = [1, 0.58, 0.38], NIGHT_LIGHT = [0.36, 0.42, 0.66], LAMP_LIGHT = [1, 0.88, 0.66];
+const LIGHT = [1, 1, 1]; // 지금 바깥 빛의 색
+const sun = { night: 0, dusk: 0, dir: [0, 1, 0] }; // night: 0 낮 ~ 1 밤, dusk: 노을의 세기
+let daysOn = localStorage.getItem('blockworld_days') !== '0'; // 끄면 늘 낮
+const isNight = () => daysOn && P.time >= DAY_PART;
+function updateSun() {
+  const t = daysOn ? P.time : DAY_PART / 2, a = t < DAY_PART ? Math.PI * t / DAY_PART : Math.PI * (1 + (t - DAY_PART) / (1 - DAY_PART)), h = Math.sin(a);
+  const n = clamp((0.16 - h) / 0.42, 0, 1); sun.night = n * n * (3 - 2 * n); sun.dusk = clamp(1 - Math.abs(h - 0.02) / 0.3, 0, 1);
+  sun.dir = [Math.cos(a) * 0.95, h, -0.3];
+  for (let i = 0; i < 3; i++) {
+    const c = DAY[i] + (NIGHT_SKY[i] - DAY[i]) * sun.night; SKY[i] = c + (DUSK_SKY[i] * (1 - 0.6 * sun.night) - c) * Math.min(1, sun.dusk * 1.25) * 0.9;
+    LIGHT[i] = (1 + (NIGHT_LIGHT[i] - 1) * sun.night) * (1 - sun.dusk * [0, 0.1, 0.2][i]);
+  }
+}
+function updateTime(dt) {
+  if (!daysOn || tutStep >= 0) return; // 연습 중에는 해가 멈춰 있다
+  const was = isNight(); P.time = (P.time + dt / DAY_LEN) % 1;
+  if (isNight() !== was) toast(was ? '☀️ 아침이 밝았어요!' : '🌙 밤이 됐어요. 조명 블록을 놓으면 환해져요 💡');
+}
 
 // 블록 종류: [이름, [윗면, 옆면, 아랫면 타일]]
 const B = { AIR: 0, GRASS: 1, DIRT: 2, STONE: 3, COBBLE: 4, SAND: 5, LOG: 6, LEAVES: 7, PLANKS: 8, BRICK: 9, GLASS: 10, LAMP: 11, SNOW: 12, RED: 13, BLUE: 14, YELLOW: 15, BEDROCK: 16, TNT: 17, GIFT: 18, CANDY: 19, LIGHTS: 20, TOWER: 21, MISSILE: 22 };
@@ -490,21 +517,22 @@ function shader(type, src) { const s = gl.createShader(type); gl.shaderSource(s,
 function program(vs, fs) { const p = gl.createProgram(); gl.attachShader(p, shader(gl.VERTEX_SHADER, vs)); gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; }
 
 const blockProg = program(`#version 300 es
-layout(location=0) in vec3 aPos; layout(location=1) in vec2 aUV; layout(location=2) in float aTile; layout(location=3) in float aShade;
+layout(location=0) in vec3 aPos; layout(location=1) in vec2 aUV; layout(location=2) in float aTile; layout(location=3) in float aShade; layout(location=4) in float aLamp;
 uniform mat4 uMVP; uniform vec3 uCam;
-out vec2 vUV; flat out float vTile; out float vShade; out float vDist;
-void main(){ vUV=aUV; vTile=aTile; vShade=aShade; vDist=length(aPos-uCam); gl_Position=uMVP*vec4(aPos,1.0); }`,
+out vec2 vUV; flat out float vTile; out float vShade; out float vLamp; out float vDist;
+void main(){ vUV=aUV; vTile=aTile; vShade=aShade; vLamp=aLamp; vDist=length(aPos-uCam); gl_Position=uMVP*vec4(aPos,1.0); }`,
 `#version 300 es
 precision mediump float;
-in vec2 vUV; flat in float vTile; in float vShade; in float vDist;
-uniform sampler2D uAtlas; uniform vec3 uSky; uniform vec2 uFog;
+in vec2 vUV; flat in float vTile; in float vShade; in float vLamp; in float vDist;
+uniform sampler2D uAtlas; uniform vec3 uSky; uniform vec3 uLight; uniform vec3 uLamp; uniform vec2 uFog;
 out vec4 o;
 void main(){
   vec2 cell=vec2(mod(vTile,8.0), floor(vTile/8.0));
   vec2 uv=(cell+clamp(vec2(vUV.x,1.0-vUV.y),0.002,0.998))/8.0;
   vec4 t=texture(uAtlas,uv);
   if(t.a<0.5) discard;
-  vec3 c=min(t.rgb*vShade, vec3(1.0));
+  vec3 lit=vShade>1.1 ? vec3(1.0) : max(uLight, uLamp*min(1.0,vLamp*1.3)); // 조명 블록은 스스로 빛난다
+  vec3 c=min(t.rgb*vShade*lit, vec3(1.0));
   float f=clamp((vDist-uFog.x)/(uFog.y-uFog.x),0.0,1.0);
   o=vec4(mix(c,uSky,f),1.0);
 }`);
@@ -512,7 +540,7 @@ const lineProg = program(`#version 300 es
 layout(location=0) in vec3 aPos; uniform mat4 uMVP; uniform vec3 uOff;
 void main(){ gl_Position=uMVP*vec4(aPos+uOff,1.0); }`,
 `#version 300 es
-precision mediump float; out vec4 o; void main(){ o=vec4(0.05,0.05,0.08,0.75); }`);
+precision mediump float; uniform vec3 uCol; out vec4 o; void main(){ o=vec4(uCol,0.75); }`);
 
 const entProg = program(`#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aCol; uniform mat4 uMVP; uniform vec3 uCam; out vec3 vCol; out float vDist;
@@ -534,6 +562,7 @@ const U = {
   emvp: gl.getUniformLocation(entProg, 'uMVP'), ecam: gl.getUniformLocation(entProg, 'uCam'), esky: gl.getUniformLocation(entProg, 'uSky'), efog: gl.getUniformLocation(entProg, 'uFog'),
   mvp: gl.getUniformLocation(blockProg, 'uMVP'), cam: gl.getUniformLocation(blockProg, 'uCam'),
   atlas: gl.getUniformLocation(blockProg, 'uAtlas'), sky: gl.getUniformLocation(blockProg, 'uSky'), fog: gl.getUniformLocation(blockProg, 'uFog'),
+  light: gl.getUniformLocation(blockProg, 'uLight'), lamp: gl.getUniformLocation(blockProg, 'uLamp'), lcol: gl.getUniformLocation(lineProg, 'uCol'),
   lmvp: gl.getUniformLocation(lineProg, 'uMVP'), loff: gl.getUniformLocation(lineProg, 'uOff'),
 };
 
@@ -574,11 +603,39 @@ function faceVisible(id, nb) { if (nb === 0) return true; if (!TRANSPARENT[nb]) 
 const chunks = []; // {vao, vbo, ibo, count, dirty}
 for (let i = 0; i < CX * CZ; i++) chunks.push({ vao: gl.createVertexArray(), vbo: gl.createBuffer(), ibo: gl.createBuffer(), count: 0, dirty: true, bulbs: [], stars: [] }); // bulbs·stars: 나무 장식 위치
 
+// 조명 블록의 빛: 한 칸 갈 때마다 1씩 약해지고 벽은 지나가지 못한다. 청크를 만들 때 둘레 LM칸까지 함께 계산해 꼭짓점에 적는다
+const LM = 10, LN = CS + LM * 2, glowOf = (id) => id === B.LAMP ? LM : id === B.LIGHTS ? 7 : 0;
+const lamps = new Map(), lampMap = new Uint8Array(LN * LN * H); // lamps: 칸 번호 → [x, y, z, 밝기]
+let lampX = 0, lampZ = 0, lampUsed = false;
+function findLamps() { lamps.clear(); for (let i = 0; i < world.length; i++) { const l = glowOf(world[i]); if (l) lamps.set(i, [i % W, Math.floor(i / (W * D)), Math.floor(i / W) % D, l]); } }
+function spreadLamps(x0, z0) {
+  if (lampUsed) lampMap.fill(0);
+  lampX = x0 - LM; lampZ = z0 - LM; lampUsed = false;
+  const q = [], put = (x, y, z, l) => {
+    const X = x - lampX, Z = z - lampZ; if (X < 0 || Z < 0 || X >= LN || Z >= LN || y < 0 || y >= H) return;
+    const i = (y * LN + Z) * LN + X; if (lampMap[i] < l) { lampMap[i] = l; q.push(x, y, z, l); }
+  };
+  for (const [x, y, z, l] of lamps.values()) put(x, y, z, l);
+  lampUsed = q.length > 0;
+  for (let p = 0; p < q.length; p += 4) {
+    const x = q[p], y = q[p + 1], z = q[p + 2], l = q[p + 3] - 1; if (l <= 0) continue;
+    for (const { n } of FACES) { const b = get(x + n[0], y + n[1], z + n[2]); if (b === 0 || TRANSPARENT[b]) put(x + n[0], y + n[1], z + n[2], l); }
+  }
+}
+const lampAt = (x, y, z) => y < 0 || y >= H ? 0 : lampMap[(y * LN + z - lampZ) * LN + x - lampX];
+function relight(x, y, z, was, now) { // 바뀐 블록 때문에 밝기가 달라질 수 있는 청크를 다시 만든다
+  let r = Math.max(glowOf(was), glowOf(now));
+  for (const l of lamps.values()) r = Math.max(r, l[3] - Math.abs(l[0] - x) - Math.abs(l[1] - y) - Math.abs(l[2] - z));
+  if (r <= 0) return;
+  for (let cz = Math.max(0, Math.floor((z - r) / CS)); cz <= Math.min(CZ - 1, Math.floor((z + r) / CS)); cz++)
+    for (let cx = Math.max(0, Math.floor((x - r) / CS)); cx <= Math.min(CX - 1, Math.floor((x + r) / CS)); cx++) chunks[cz * CX + cx].dirty = true;
+}
+
 function buildChunk(ci) {
   const ch = chunks[ci], cx = ci % CX, cz = Math.floor(ci / CX);
   const v = [], ind = [];
   ch.bulbs = []; ch.stars = [];
-  const ao = [0, 0, 0, 0];
+  const ao = [0, 0, 0, 0], lm = [0, 0, 0, 0]; spreadLamps(cx * CS, cz * CS);
   for (let y = 0; y < H; y++) for (let z = cz * CS; z < cz * CS + CS; z++) for (let x = cx * CS; x < cx * CS + CS; x++) {
     const id = world[idx(x, y, z)];
     if (id === 0) continue;
@@ -598,12 +655,16 @@ function buildChunk(ci) {
         const s2 = occludes(get(nx + su * u[0], ny + su * u[1], nz + su * u[2])) ? 1 : 0;
         const cc = occludes(get(nx + sr * r[0] + su * u[0], ny + sr * r[1] + su * u[1], nz + sr * r[2] + su * u[2])) ? 1 : 0;
         ao[c] = (s1 && s2) ? 0 : 3 - (s1 + s2 + cc);
+        if (lampUsed) { // 모서리에 닿은 네 칸의 평균이라 밝기가 부드럽게 이어진다
+          const ax = nx + sr * r[0], ay = ny + sr * r[1], az = nz + sr * r[2], ux = su * u[0], uy = su * u[1], uz = su * u[2];
+          lm[c] = (lampAt(nx, ny, nz) + (s1 ? 0 : lampAt(ax, ay, az)) + (s2 ? 0 : lampAt(nx + ux, ny + uy, nz + uz)) + (s1 && s2 || cc ? 0 : lampAt(ax + ux, ay + uy, az + uz))) / (4 - s1 - s2 - (s1 && s2 || cc ? 1 : 0)) / LM;
+        }
       }
-      const base = v.length / 7, tile = tiles[f.kind];
+      const base = v.length / 8, tile = tiles[f.kind];
       for (let c = 0; c < 4; c++) {
         const ar = (c === 1 || c === 2) ? 1 : 0, au = c >= 2 ? 1 : 0;
         const shade = id === B.LAMP || id === B.LIGHTS ? 1.25 : f.light * AO_MUL[ao[c]];
-        v.push(x + f.o[0] + ar * r[0] + au * u[0], y + f.o[1] + ar * r[1] + au * u[1], z + f.o[2] + ar * r[2] + au * u[2], ar, au, tile, shade);
+        v.push(x + f.o[0] + ar * r[0] + au * u[0], y + f.o[1] + ar * r[1] + au * u[1], z + f.o[2] + ar * r[2] + au * u[2], ar, au, tile, shade, lampUsed ? lm[c] : 0);
       }
       if (ao[0] + ao[2] < ao[1] + ao[3]) ind.push(base + 1, base + 2, base + 3, base + 1, base + 3, base);
       else ind.push(base, base + 1, base + 2, base, base + 2, base + 3);
@@ -612,11 +673,12 @@ function buildChunk(ci) {
   gl.bindVertexArray(ch.vao);
   gl.bindBuffer(gl.ARRAY_BUFFER, ch.vbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ch.ibo); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(ind), gl.STATIC_DRAW);
-  const S = 28;
+  const S = 32;
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, S, 0);
   gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, S, 12);
   gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, S, 20);
   gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, S, 24);
+  gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 1, gl.FLOAT, false, S, 28);
   gl.bindVertexArray(null);
   ch.count = ind.length; ch.vbytes = v.length * 4; ch.dirty = false;
 }
@@ -658,7 +720,9 @@ function markDirty(x, z) {
 function setBlock(x, y, z, b) {
   if (isTower(get(x, y, z))) towers = towers.filter(t => t.x !== x || t.y !== y || t.z !== z);
   if (isTower(b)) towers.push(newTower(x, y, z, b));
-  world[idx(x, y, z)] = b; markDirty(x, z); worldDirty = true;
+  const i = idx(x, y, z), was = world[i], l = glowOf(b);
+  if (l) lamps.set(i, [x, y, z, l]); else lamps.delete(i);
+  world[i] = b; markDirty(x, z); relight(x, y, z, was, b); worldDirty = true;
 }
 
 // ───────────────────────── 행렬 ─────────────────────────
@@ -680,7 +744,7 @@ function mul(a, b) { const o = new Array(16); for (let c = 0; c < 4; c++) for (l
 // ───────────────────────── 플레이어 ─────────────────────────
 const HW = 0.3, PH = 1.8, EYE = 1.62;
 const P = { pos: [W / 2 + 0.5, 30, D / 2 + 0.5], vel: [0, 0, 0], yaw: 0, pitch: -0.2, fly: false, onGround: false, peak: 0,
-  hp: 100, ammo: 30, rockets: 0, nukes: 0, tnt: 0, towers: 0, missiles: 0, wave: 0, kills: 0, xp: 0, cash: 0, meat: 0, up: [], dead: 0, invuln: 0, sinceHurt: 99, ride: false, drive: '' }; // ride: 산타 썰매에 탐, drive: 'car'·'plane'·'ship'이면 운전 중, wave: 지금까지 온 습격 수, dead·invuln은 남은 초
+  hp: 100, ammo: 30, rockets: 0, nukes: 0, tnt: 0, towers: 0, missiles: 0, wave: 0, kills: 0, xp: 0, cash: 0, meat: 0, up: [], time: MORNING, dead: 0, invuln: 0, sinceHurt: 99, ride: false, drive: '' }; // ride: 산타 썰매에 탐, drive: 'car'·'plane'·'ship'이면 운전 중, wave: 지금까지 온 습격 수, dead·invuln은 남은 초
 const has = (id) => P.up.includes(id); // 상점에서 산, 계속 쓰는 물건
 let selected = 0, worldDirty = false, sens = 1;
 
@@ -1588,11 +1652,18 @@ gl.bindVertexArray(entVAO); gl.bindBuffer(gl.ARRAY_BUFFER, entVBO);
 gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
 gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
 gl.bindVertexArray(null);
+// 움직이는 것에 닿는 빛: 바깥 빛과 가까운 조명 가운데 밝은 쪽
+const FULL = [1, 1, 1]; let amb = FULL, nearLamps = [];
+function ambAt(p) {
+  let k = 0; for (const l of nearLamps) k = Math.max(k, (l[3] - Math.abs(l[0] + 0.5 - p[0]) - Math.abs(l[1] - p[1]) - Math.abs(l[2] + 0.5 - p[2])) / LM);
+  if (k <= 0) return LIGHT;
+  k = Math.min(1, k * 1.3); return LIGHT.map((c, i) => Math.max(c, LAMP_LIGHT[i] * k));
+}
 // 상자 하나: 중심 c, 크기 s (물체 기준 좌표). 높이 HUB의 앞뒤 축을 따라 roll만큼 돌리고, 축 pv[y, z]에서 pitch만큼 기울이고, yaw로 돌린 뒤 org로 옮긴다.
 function pushBox(out, org, yaw, c, s, col, pitch = 0, pv = [0, 0], glow = false, roll = 0) {
   const cr = Math.cos(roll), sr = Math.sin(roll), cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
   for (const f of FACES) {
-    const l = glow ? 1 : f.light;
+    const l = glow ? 1 : f.light, lr = glow ? 1 : l * amb[0], lg = glow ? 1 : l * amb[1], lb = glow ? 1 : l * amb[2];
     for (const q of [0, 1, 2, 0, 2, 3]) {
       const ar = (q === 1 || q === 2) ? 1 : 0, au = q >= 2 ? 1 : 0;
       let x = c[0] + (f.o[0] + ar * f.r[0] + au * f.u[0] - 0.5) * s[0];
@@ -1601,7 +1672,7 @@ function pushBox(out, org, yaw, c, s, col, pitch = 0, pv = [0, 0], glow = false,
       y0 -= pv[0];
       const z0 = c[2] + (f.o[2] + ar * f.r[2] + au * f.u[2] - 0.5) * s[2] - pv[1];
       const y = pv[0] + y0 * cp - z0 * sp, z = pv[1] + y0 * sp + z0 * cp;
-      out.push(org[0] + x * cy + z * sy, org[1] + y, org[2] - x * sy + z * cy, col[0] * l, col[1] * l, col[2] * l);
+      out.push(org[0] + x * cy + z * sy, org[1] + y, org[2] - x * sy + z * cy, col[0] * lr, col[1] * lg, col[2] * lb);
     }
   }
 }
@@ -1643,29 +1714,35 @@ let space = 0; // 0: 땅 가까이, 1: 우주
 const fogRange = () => scoped ? [80, Math.max(160, 110 + 90 * space)] : [45 + 75 * space, 110 + 90 * space]; // 높이 올라가면 세계가 한눈에 보인다. 저격 모드에서는 멀리까지 또렷하게
 // 우주: 별과 달, 고리 있는 행성. 눈에서 늘 같은 거리에 있어 아무리 가도 가까워지지 않는다
 const STARS = (() => { const r = mulberry(77), a = []; while (a.length < 320) { const d = [r() * 2 - 1, r() * 1.5 - 0.5, r() * 2 - 1], l = Math.hypot(...d); if (l > 0.2 && l < 1) a.push([...d.map(q => q / l * 200), 0.5 + r() * 0.9, r()]); } return a; })();
-function drawSpace(mvp, eye, now) {
-  if (space < 0.02) return;
-  const v = [], lit = (c) => c.map((q, i) => SKY[i] + (q - SKY[i]) * space), at = (d) => d.map((q, i) => eye[i] + q);
-  for (const [x, y, z, s, c] of STARS) { const k = 0.75 + 0.25 * Math.sin(now / 500 + c * 40); pushBox(v, at([x, y, z]), 0, [0, 0, 0], [s, s, s], lit(c > 0.8 ? [1, 0.8 * k, 0.6 * k] : c > 0.6 ? [0.65 * k, 0.8 * k, 1] : [k, k, k]), 0, [0, 0], true); }
-  const moon = at([90, 70, -130]), pl = at([-120, 45, 95]);
-  pushBox(v, moon, 0.7, [0, 0, 0], [26, 26, 26], lit([0.85, 0.85, 0.8]), 0.3);
-  for (const [x, y, s] of [[-6, 5, 6], [5, -4, 8], [7, 8, 4], [-7, -8, 4]]) for (const w of [0.7, 0.7 - Math.PI / 2, 0.7 + Math.PI / 2, 0.7 + Math.PI]) pushBox(v, moon, w, [x, y, -13], [s, s, 0.6], lit([0.66, 0.66, 0.62]), w === 0.7 ? 0.3 : 0);
-  pushBox(v, pl, 0.4, [0, 0, 0], [24, 24, 24], lit([0.95, 0.62, 0.32]), 0.35); pushBox(v, pl, 0.4, [0, 3, 0], [24.4, 4, 24.4], lit([1, 0.78, 0.5]), 0.35); pushBox(v, pl, 0.4, [0, 0, 0], [48, 0.8, 48], lit([0.8, 0.7, 0.95]), 0.35);
+function drawSpace(mvp, eye, now) { // 해는 낮에, 별과 달은 밤이나 우주에서, 행성은 우주에서만 보인다
+  const dark = Math.max(space, sun.night), v = [], mix = (c, k) => c.map((q, i) => SKY[i] + (q - SKY[i]) * k), lit = (c) => mix(c, dark), at = (d) => d.map((q, i) => eye[i] + q);
+  amb = FULL;
+  const up = clamp((sun.dir[1] + 0.12) / 0.14, 0, 1);
+  if (up > 0) { const o = at(sun.dir.map(q => q * 165)), w = Math.atan2(-sun.dir[0], -sun.dir[2]), d = sun.dusk * (1 - space); pushBox(v, o, w, [0, 0, 0], [24, 24, 24], mix([1, 0.96 - 0.32 * d, 0.62 - 0.4 * d], up), Math.asin(clamp(sun.dir[1], -1, 1)), [0, 0], true); }
+  if (dark >= 0.02) for (const [x, y, z, s, c] of STARS) { const k = 0.75 + 0.25 * Math.sin(now / 500 + c * 40); pushBox(v, at([x, y, z]), 0, [0, 0, 0], [s, s, s], lit(c > 0.8 ? [1, 0.8 * k, 0.6 * k] : c > 0.6 ? [0.65 * k, 0.8 * k, 1] : [k, k, k]), 0, [0, 0], true); }
+  const ma = (daysOn ? P.time : 0) * Math.PI * 2 + 3.6, moon = at([Math.cos(ma) * 125, 100, Math.sin(ma) * 125]), mw = Math.atan2(Math.cos(ma), Math.sin(ma)), pl = at([-120, 45, 95]); // 달은 높은 곳에서 천천히 돈다
+  if (dark >= 0.02) {
+    pushBox(v, moon, mw, [0, 0, 0], [24, 24, 24], lit([0.95, 0.95, 0.86]), -0.67, [0, 0], true);
+    for (const [x, y, s] of [[-6, 5, 6], [5, -4, 7], [7, 8, 4], [-7, -8, 4]]) pushBox(v, moon, mw, [x, y, -12.2], [s, s, 0.6], lit([0.76, 0.76, 0.7]), -0.67, [0, 0], true);
+  }
+  if (space >= 0.02) for (const lit of [(c) => mix(c, space)]) { pushBox(v, pl, 0.4, [0, 0, 0], [24, 24, 24], lit([0.95, 0.62, 0.32]), 0.35); pushBox(v, pl, 0.4, [0, 3, 0], [24.4, 4, 24.4], lit([1, 0.78, 0.5]), 0.35); pushBox(v, pl, 0.4, [0, 0, 0], [48, 0.8, 48], lit([0.8, 0.7, 0.95]), 0.35); }
   drawBoxes(v, mvp, eye, 1000, 2000); gl.clear(gl.DEPTH_BUFFER_BIT);
 }
 function drawEntities(mvp, eye, proj, now) {
   const v = [];
   const far = fogRange()[1], seen = (x, z) => Math.hypot(x - eye[0], z - eye[2]) < far; // 안개 너머는 그리지 않는다
-  for (const m of monsters) if (seen(m.pos[0], m.pos[2])) drawMonster(v, m);
-  for (const t of towers) if (seen(t.x, t.z)) drawTower(v, t);
-  for (const q of missiles) drawMissile(v, q);
+  nearLamps = sun.night > 0 ? [...lamps.values()].filter(l => seen(l[0], l[2])) : [];
+  const at = (p) => { amb = ambAt(p); };
+  for (const m of monsters) if (seen(m.pos[0], m.pos[2])) { at(m.pos); drawMonster(v, m); }
+  for (const t of towers) if (seen(t.x, t.z)) { at([t.x + 0.5, t.y + 1, t.z + 0.5]); drawTower(v, t); }
+  amb = FULL; for (const q of missiles) drawMissile(v, q);
   for (const q of rockets) drawMissile(v, q);
   drawNuke(v, now);
-  for (const c of Object.values(vehicles)) if (c.id !== P.drive || !camNear) drawVehicle(v, c, now);
-  for (const a of animals) drawAnimal(v, a);
-  if (seen(stall.pos[0], stall.pos[2])) drawStall(v, now);
-  if (friend) drawFriend(v, friend);
-  for (const b of balls) pushBox(v, b.pos, now / 100, [0, 0, 0], [0.2, 0.2, 0.2], [0.45, 0.9, 0.72]);
+  for (const c of Object.values(vehicles)) if (c.id !== P.drive || !camNear) { at(c.pos); drawVehicle(v, c, now); }
+  for (const a of animals) { at(a.pos); drawAnimal(v, a); }
+  if (seen(stall.pos[0], stall.pos[2])) { amb = LIGHT.map((c, i) => Math.max(c, LAMP_LIGHT[i] * 0.95)); drawStall(v, now); } // 가게는 밤에도 불을 켜 둔다
+  if (friend) { at(friend.pos); drawFriend(v, friend); }
+  amb = FULL; for (const b of balls) pushBox(v, b.pos, now / 100, [0, 0, 0], [0.2, 0.2, 0.2], [0.45, 0.9, 0.72]);
   placeSay(mvp, eye);
   for (const a of ammoBoxes) {
     const o = [a.pos[0], a.pos[1] + 0.3 + Math.sin(now / 400 + a.pos[0]) * 0.08, a.pos[2]], yaw = now / 900;
@@ -1679,8 +1756,8 @@ function drawEntities(mvp, eye, proj, now) {
     const d = [0, 1, 2].map(i => t.b[i] - t.a[i]), l = Math.hypot(...d) || 1;
     pushBox(v, t.a, Math.atan2(-d[0], -d[2]), [0, 0, -l / 2], [0.025, 0.025, l], [1, 0.95, 0.5], Math.asin(clamp(d[1] / l, -1, 1)), [0, 0], true);
   }
-  if (xmasOn) drawXmas(v, eye, now);
-  drawBoxes(v, mvp, eye, ...fogRange());
+  amb = LIGHT.map(c => Math.min(1, c * 1.35)); if (xmasOn) drawXmas(v, eye, now); // 산타와 선물은 밤에도 잘 보이게
+  drawBoxes(v, mvp, eye, ...fogRange()); amb = ambAt(eye);
   if (xmasOn) drawDots(mvp, eye, now);
 
   const tool = HOTBAR[selected]; if (!isTool(tool) || P.dead > 0 || scoped || P.drive) return;
@@ -2084,12 +2161,12 @@ gl.bindVertexArray(dotVAO); gl.bindBuffer(gl.ARRAY_BUFFER, dotVBO);
 [[3, 0], [3, 12], [1, 24]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 28, o); });
 gl.bindVertexArray(null);
 function drawDots(mvp, eye, now) {
-  const v = [], beat = Math.floor(now / 600);
+  const v = [], beat = Math.floor(now / 600), snow = LIGHT.map(c => 0.5 + c * 0.5);
   for (const ch of chunks) for (const b of ch.bulbs) {
     if (Math.hypot(b[0] - eye[0], b[2] - eye[2]) > 80) continue;
     const c = BULB_COLORS[b[3] % 4], l = (beat + b[3]) % 2 ? 1 : 0.55; v.push(b[0], b[1], b[2], c[0] * l, c[1] * l, c[2] * l, 0.2);
   }
-  if (space < 0.4) for (const f of flakes) v.push(f.x, f.y, f.z, 1, 1, 1, f.s);
+  if (space < 0.4) for (const f of flakes) v.push(f.x, f.y, f.z, ...snow, f.s);
   for (const q of sparkles) v.push(...q.pos, ...q.c, Math.min(0.3, q.t * 0.2));
   if (!v.length) return;
   gl.useProgram(dotProg); gl.uniformMatrix4fv(U.dmvp, false, mvp); gl.uniform3fv(U.dsky, SKY); gl.uniform1f(U.dpx, canvas.height * zoom / (2 * FOV_TAN));
@@ -2272,7 +2349,7 @@ function updateGame(dt) {
     if (mouseHeld === 0 && HOTBAR[selected] === RPG) fireRpg(false);
     if (mouseHeld === 2) { repeatT -= dt; if (repeatT <= 0) { repeatT = 0.22; placeBlock(false); } }
   }
-  updateMining(dt); updateFuses(dt); updateAmmo(dt); updateMonsters(dt); updateTowers(dt); updateMissiles(dt); updateRockets(dt); updateNuke(dt); updateParked(dt); updateEngine(); updateBattle(); updateAnimals(dt); settle(stall.pos, dt); updateFriend(dt); updateXmas(dt); updateParticles(dt); rideHint();
+  updateTime(dt); updateMining(dt); updateFuses(dt); updateAmmo(dt); updateMonsters(dt); updateTowers(dt); updateMissiles(dt); updateRockets(dt); updateNuke(dt); updateParked(dt); updateEngine(); updateBattle(); updateAnimals(dt); settle(stall.pos, dt); updateFriend(dt); updateXmas(dt); updateParticles(dt); rideHint();
 }
 
 // ───────────────────────── 저장 / 불러오기 ─────────────────────────
@@ -2329,7 +2406,7 @@ function loadRoster() {
 
 function saveWorld(silent, slot = me().slot) {
   try {
-    const data = { v: 3, sum: baseSum, w: W, h: H, d: D, seed, selected, savedAt: Date.now(), hp: P.hp, ammo: P.ammo, rockets: P.rockets, nukes: P.nukes, tnt: P.tnt, towers: P.towers, missiles: P.missiles, wave: P.wave, kills: P.kills, xp: P.xp, cash: P.cash, meat: P.meat, up: P.up,
+    const data = { v: 3, sum: baseSum, w: W, h: H, d: D, seed, selected, savedAt: Date.now(), hp: P.hp, ammo: P.ammo, rockets: P.rockets, nukes: P.nukes, tnt: P.tnt, towers: P.towers, missiles: P.missiles, wave: P.wave, kills: P.kills, xp: P.xp, cash: P.cash, meat: P.meat, up: P.up, time: P.time,
       player: { pos: P.pos, yaw: P.yaw, pitch: P.pitch, fly: P.fly }, edits: toB64(diffEncode(world, base)) };
     localStorage.setItem(slotKey(me().id, slot), JSON.stringify(data));
     if (slot === me().slot) worldDirty = false;
@@ -2361,10 +2438,10 @@ function loadSlot(i) {
   afterWorldChange(); return true;
 }
 function resetStats(s = {}) {
-  Object.assign(P, { hp: s.hp ?? MAX_HP, ammo: s.ammo ?? 30, rockets: s.rockets ?? 0, nukes: s.nukes ?? 0, tnt: s.tnt ?? 0, towers: s.towers ?? 0, missiles: s.missiles ?? 0, wave: s.wave ?? 0, kills: s.kills ?? 0, xp: s.xp ?? 0, cash: s.cash ?? CASH_START, meat: s.meat ?? 0, up: [...(s.up ?? [])], dead: 0, invuln: 3, sinceHurt: 99 });
+  Object.assign(P, { hp: s.hp ?? MAX_HP, ammo: s.ammo ?? 30, rockets: s.rockets ?? 0, nukes: s.nukes ?? 0, tnt: s.tnt ?? 0, towers: s.towers ?? 0, missiles: s.missiles ?? 0, wave: s.wave ?? 0, kills: s.kills ?? 0, xp: s.xp ?? 0, cash: s.cash ?? CASH_START, meat: s.meat ?? 0, up: [...(s.up ?? [])], time: s.time >= 0 && s.time < 1 ? s.time : MORNING, dead: 0, invuln: 3, sinceHurt: 99 });
   deathEl.classList.remove('show');
 }
-function afterWorldChange() { findTowers(); chunks.forEach(c => c.dirty = true); worldDirty = false; selectSlot(selected); updateHud(); }
+function afterWorldChange() { findTowers(); findLamps(); chunks.forEach(c => c.dirty = true); worldDirty = false; selectSlot(selected); updateHud(); }
 function freshWorld() { generate((Math.random() * 1e9) | 0); spawn(); resetStats(); selected = 0; resetEntities(); afterWorldChange(); }
 function newWorldIn(i) {
   if (i !== me().slot && worldDirty && !saveWorld(true)) return;
@@ -2601,6 +2678,7 @@ function deleteUser() {
   userForm.hidden = true; saveRoster(); openUser();
 }
 function renderMenu() {
+  dayButtons();
   const users = roster.users.map(u => {
     const b = make('button', 'user' + (u.id === roster.current ? ' on' : ''), `${u.avatar} ${u.name}`);
     b.onclick = () => { if (u.id !== roster.current) { userForm.hidden = true; switchUser(u.id); renderMenu(); } }; return b;
@@ -2639,6 +2717,13 @@ volEl.oninput = () => { carolVol = parseFloat(volEl.value); localStorage.setItem
 document.getElementById('btn-xmas').onclick = () => { localStorage.setItem('blockworld_xmas', xmasOn ? '0' : '1'); setXmas(!xmasOn); };
 document.getElementById('btn-carol').onclick = () => toggleCarol();
 document.getElementById('btn-battle').onclick = () => toggleBattle();
+function dayButtons() {
+  const a = document.getElementById('btn-days'), b = document.getElementById('btn-skip');
+  a.textContent = daysOn ? '🌗 낮과 밤 켜짐' : '☀️ 늘 낮'; a.classList.toggle('off', !daysOn);
+  b.textContent = isNight() ? '☀️ 바로 아침으로' : '🌙 바로 밤으로'; b.disabled = !daysOn;
+}
+document.getElementById('btn-days').onclick = () => { daysOn = !daysOn; localStorage.setItem('blockworld_days', daysOn ? '1' : '0'); dayButtons(); };
+document.getElementById('btn-skip').onclick = () => { P.time = isNight() ? MORNING : EVENING; worldDirty = true; dayButtons(); };
 
 // 키보드 / 마우스
 window.addEventListener('keydown', (e) => {
@@ -2759,6 +2844,7 @@ const stallWay = () => { // 넓은 세계에서 길을 잃지 않게 가게까�
   const dx = stall.pos[0] - P.pos[0], dz = stall.pos[2] - P.pos[2], l = Math.hypot(dx, dz); if (l < 15) return '';
   return `<br>🏪 가게 ${'⬆↖⬅↙⬇↘➡↗'[Math.round(angDiff(Math.atan2(-dx, -dz), P.yaw) / (Math.PI / 4) + 8) % 8]} ${Math.round(l)}칸`;
 };
+const dayLeft = () => { const s = Math.ceil(((isNight() ? 1 : DAY_PART) - P.time) * DAY_LEN); return s > 60 ? `${Math.ceil(s / 60)}분` : `${s}초`; };
 const esc = (s) => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const infoEl = document.getElementById('info');
 let last = performance.now(), fpsAcc = 0, fpsN = 0, fps = 0, autoSaveT = 0;
@@ -2782,7 +2868,7 @@ function frame(now) {
 
   streamChunks(P.pos);
 
-  space = clamp((P.pos[1] - 75) / 45, 0, 1); for (let i = 0; i < 3; i++) SKY[i] = DAY[i] + ([0.02, 0.02, 0.07][i] - DAY[i]) * space;
+  updateSun(); space = clamp((P.pos[1] - 75) / 45, 0, 1); for (let i = 0; i < 3; i++) SKY[i] += ([0.02, 0.02, 0.07][i] - SKY[i]) * space;
   gl.viewport(0, 0, canvas.width, canvas.height);
   gl.clearColor(SKY[0], SKY[1], SKY[2], 1);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -2797,20 +2883,20 @@ function frame(now) {
   drawSpace(mvp, eye, now);
   gl.useProgram(blockProg);
   gl.uniformMatrix4fv(U.mvp, false, mvp); gl.uniform3fv(U.cam, eye);
-  gl.uniform3fv(U.sky, SKY); gl.uniform2f(U.fog, ...fogRange());
+  gl.uniform3fv(U.sky, SKY); gl.uniform2f(U.fog, ...fogRange()); gl.uniform3fv(U.light, LIGHT); gl.uniform3fv(U.lamp, LAMP_LIGHT);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(U.atlas, 0);
   chunks.forEach((ch, i) => { if (ch.count && chunkDist(i, eye) < fogRange()[1] && chunkSeen(i, mvp)) { gl.bindVertexArray(ch.vao); gl.drawElements(gl.TRIANGLES, ch.count, gl.UNSIGNED_INT, 0); } });
 
   if (target && !scoped) {
     gl.useProgram(lineProg); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    gl.uniformMatrix4fv(U.lmvp, false, mvp); gl.uniform3f(U.loff, target.x, target.y, target.z);
+    gl.uniformMatrix4fv(U.lmvp, false, mvp); gl.uniform3f(U.loff, target.x, target.y, target.z); gl.uniform3f(U.lcol, ...[0.05, 0.05, 0.08].map(c => c + 0.6 * sun.night));
     gl.bindVertexArray(lineVAO); gl.drawArrays(gl.LINES, 0, 24); gl.disable(gl.BLEND);
   }
   drawEntities(mvp, eye, proj, now);
   gl.bindVertexArray(null);
 
   infoEl.innerHTML = `${esc(me().avatar + ' ' + me().name)} · 물리친 괴물 ${P.kills}<br>위치 ${P.pos[0].toFixed(1)}, ${P.pos[1].toFixed(1)}, ${P.pos[2].toFixed(1)}<br>` +
-    `${P.drive ? `${RIDES[P.drive].ic} ${RIDES[P.drive].name} 시속 ${Math.round(Math.abs(vehicles[P.drive].v) * 3.6)}km` : P.ride ? '🛷 산타 객차' : P.fly ? '✈ 비행' : '🚶 걷기'} · ${itemName(HOTBAR[selected])}<br>${fps} FPS${carolName() ? `<br>🎵 ${carolName()}` : ''}${xmasOn && !P.ride ? `<br>🎅 ${isTouch ? '🛷 버튼' : 'C 키'}: 산타 부르기` : ''}${isTouch || P.drive ? '' : '<br>🚗 Z 키: 자동차 · 🛩️ X 키: 비행기 · 🛸 U 키: 우주선'}<br>🛒 ${isTouch ? '🛒 버튼' : 'B 키'}: 상점${stallWay()}${monsters.length ? `<br>🚨 남은 괴물 ${monsters.length}마리` : ''}`;
+    `${P.drive ? `${RIDES[P.drive].ic} ${RIDES[P.drive].name} 시속 ${Math.round(Math.abs(vehicles[P.drive].v) * 3.6)}km` : P.ride ? '🛷 산타 객차' : P.fly ? '✈ 비행' : '🚶 걷기'} · ${itemName(HOTBAR[selected])}${daysOn ? `<br>${isNight() ? '🌙 밤 · 아침' : '☀️ 낮 · 밤'}까지 ${dayLeft()}` : ''}<br>${fps} FPS${carolName() ? `<br>🎵 ${carolName()}` : ''}${xmasOn && !P.ride ? `<br>🎅 ${isTouch ? '🛷 버튼' : 'C 키'}: 산타 부르기` : ''}${isTouch || P.drive ? '' : '<br>🚗 Z 키: 자동차 · 🛩️ X 키: 비행기 · 🛸 U 키: 우주선'}<br>🛒 ${isTouch ? '🛒 버튼' : 'B 키'}: 상점${stallWay()}${monsters.length ? `<br>🚨 남은 괴물 ${monsters.length}마리` : ''}`;
 }
 
 // ───────────────────────── 시작 ─────────────────────────
