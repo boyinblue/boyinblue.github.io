@@ -125,6 +125,7 @@
   body.xmas .panel { border-top: 10px solid; border-image: repeating-linear-gradient(135deg, #d63a34 0 14px, #fff 14px 28px) 10; }
   body.xmas .panel h1::after { content: " 🎄"; }
   .mini.off { background: #e5e0d4; color: #5c5c5c; }
+  #weather-row { flex-wrap: wrap; }
   #xmas-row { flex-wrap: wrap; margin-bottom: 0; }
   #xmas-row label { display: flex; align-items: center; gap: 8px; flex: 1 1 160px; }
   /* 터치 조작 */
@@ -236,6 +237,8 @@
       <button class="mini" id="btn-days" type="button"></button>
       <button class="mini" id="btn-skip" type="button"></button>
     </div>
+    <h3>🌦️ 날씨</h3>
+    <div class="row" id="weather-row"></div>
     <div class="btns" style="margin-top:14px">
       <a class="btn help" href="help.html">📖 도움말</a>
       <button class="btn ghost" id="btn-tut">🎯 연습 다시 하기</button>
@@ -300,6 +303,75 @@ function updateSun() {
   for (let i = 0; i < 3; i++) {
     const c = DAY[i] + (NIGHT_SKY[i] - DAY[i]) * sun.night; SKY[i] = c + (DUSK_SKY[i] * (1 - 0.6 * sun.night) - c) * Math.min(1, sun.dusk * 1.25) * 0.9;
     LIGHT[i] = (1 + (NIGHT_LIGHT[i] - 1) * sun.night) * (1 - sun.dusk * [0, 0.1, 0.2][i]);
+    const o = overcast(), f = weather.flash; // 궂은 날은 하늘이 흐려지고, 번개가 치면 잠깐 환해진다
+    SKY[i] += ([0.6, 0.64, 0.7][i] * (weather.kind === 'storm' ? 0.55 : 0.95) * (1 - 0.82 * sun.night) - SKY[i]) * o; LIGHT[i] *= 1 - o * 0.3 * (1 - 0.7 * sun.night);
+    SKY[i] += ([0.78, 0.82, 0.95][i] - SKY[i]) * f * 0.6; LIGHT[i] += (1 - LIGHT[i]) * f * 0.8;
+  }
+}
+// ── 날씨 ── 맑다가 가끔 하나가 찾아와 1분쯤 머문다. 사람도 블록도 다치지 않는다
+const WEATHER = {
+  clear: { ic: '☀️', name: '맑음', dim: 0 }, snow: { ic: '🌨️', name: '눈', dim: 0.5, say: '눈이 펑펑 와요!' }, rain: { ic: '🌧️', name: '비', dim: 0.75, drops: 500, say: '비가 와요!' },
+  storm: { ic: '⛈️', name: '천둥번개', dim: 0.95, drops: 750, say: '천둥 번개가 쳐요!' }, fog: { ic: '🌫️', name: '안개', dim: 0.85, say: '안개가 끼었어요!' }, hail: { ic: '🧊', name: '우박', dim: 0.75, drops: 480, say: '우박이 떨어져요!' },
+};
+let weatherOn = localStorage.getItem('blockworld_weather') !== '0';
+const weather = { kind: 'clear', k: 0, left: 60, next: '', last: '', flash: 0, bolt: null, boltT: 0 }; // k: 0 맑음 ~ 1 한창
+const overcast = () => weather.k * WEATHER[weather.kind].dim, wetK = () => WEATHER[weather.kind].drops ? weather.k : 0;
+let drops = [], rainNoise = null, hailTick = 0;
+function resetWeather() { Object.assign(weather, { kind: 'clear', k: 0, left: rand(50, 100), next: '', flash: 0, bolt: null }); drops = []; }
+function setWeather(kind) { // 지금 날씨를 걷어 내고 다음 날씨로
+  if (kind === weather.kind) { weather.next = ''; if (kind !== 'clear') weather.left = rand(50, 90); return; }
+  weather.next = kind; weather.left = 0;
+}
+function startWeather(kind) {
+  const w = WEATHER[kind]; weather.kind = kind; weather.next = ''; weather.k = 0; weather.boltT = rand(3, 5);
+  weather.left = kind === 'clear' ? rand(80, 170) : rand(50, 90); if (kind === 'clear') return;
+  weather.last = kind; toast(`${w.ic} ${w.say}`);
+}
+function updateWeather(dt) {
+  const w = weather; w.left -= dt; w.flash = Math.max(0, w.flash - dt * 2.2); if (w.bolt && (w.bolt.t -= dt) <= 0) w.bolt = null;
+  if (w.left > 0) w.k = Math.min(1, w.k + dt / 5);
+  else if (w.kind === 'clear') startWeather(w.next || (weatherOn ? pick(Object.keys(WEATHER).filter(q => q !== 'clear' && q !== w.last)) : 'clear'));
+  else if ((w.k -= dt / (w.next ? 1.5 : 5)) <= 0) { const n = w.next || 'clear'; if (n === 'clear') toast('☀️ 날씨가 맑아졌어요'); startWeather(n); }
+  if (w.kind === 'storm' && w.k > 0.6 && (w.boltT -= dt) <= 0) lightning();
+  updateDrops(dt); weatherSound();
+}
+function lightning() { // 플레이어 앞쪽 먼 곳에 떨어진다. 눈이 부시지 않게 한 번씩만 부드럽게 번쩍인다
+  const w = weather; w.boltT = rand(5, 12); w.flash = 1;
+  const a = P.yaw + rand(-0.9, 0.9), l = rand(35, 65), x = clamp(P.pos[0] - Math.sin(a) * l, 1, W - 2), z = clamp(P.pos[2] - Math.cos(a) * l, 1, D - 2);
+  const pts = []; let q = [x, topOf(Math.floor(x), Math.floor(z)) + 1, z]; pts.push(q);
+  while (q[1] < 90) { q = [q[0] + rand(-3, 3), q[1] + rand(4, 8), q[2] + rand(-3, 3)]; pts.push(q); }
+  const m = pts[Math.floor(pts.length / 2)]; w.bolt = { t: 0.4, pts, side: [m, [m[0] + rand(-6, 6), m[1] - 7, m[2] + rand(-6, 6)], [m[0] + rand(-9, 9), m[1] - 13, m[2] + rand(-9, 9)]] };
+  thunder(Math.hypot(x - P.pos[0], z - P.pos[2]) / 60); // 멀수록 소리가 늦게 온다
+}
+const DROP_R = 18;
+function newDrop(f, hail) {
+  f.x = P.pos[0] + rand(-DROP_R, DROP_R); f.z = P.pos[2] + rand(-DROP_R, DROP_R); f.hail = hail; f.hit = 0; f.vy = hail ? -17 : -24; f.s = rand(0.12, 0.2);
+  const x = Math.floor(f.x), z = Math.floor(f.z); f.g = x < 0 || z < 0 || x >= W || z >= D ? 0 : topOf(x, z) + 1; // 지붕 아래로는 내리지 않는다
+  f.y = Math.max(f.g, P.pos[1]) + rand(9, 20); return f;
+}
+function updateDrops(dt) {
+  const want = Math.round((WEATHER[weather.kind].drops || 0) * weather.k), hail = weather.kind === 'hail';
+  if (drops.length > want) drops.length = want; while (drops.length < want) drops.push(newDrop({}, hail));
+  for (const f of drops) {
+    if (f.hit > 0) { // 빗방울은 튀고, 우박은 한 번 튀어 오른다
+      f.hit -= dt; if (f.hail) { f.vy -= 20 * dt; f.y = Math.max(f.g + f.s / 2, f.y + f.vy * dt); } if (f.hit <= 0) newDrop(f, hail); continue;
+    }
+    f.y += f.vy * dt;
+    if (f.y <= f.g) { f.y = f.g + 0.06; f.hit = f.hail ? 0.5 : 0.1; f.vy = rand(2.5, 4); }
+    else if (f.y < P.pos[1] - 14 || Math.abs(f.x - P.pos[0]) > DROP_R + 1 || Math.abs(f.z - P.pos[2]) > DROP_R + 1) newDrop(f, hail);
+  }
+}
+function drawWeather(v, eye) {
+  if (weather.bolt) for (const line of [weather.bolt.pts, weather.bolt.side]) for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1], d = line[i].map((q, k) => q - a[k]), l = Math.hypot(...d), s = line === weather.bolt.pts ? 0.5 : 0.25;
+    pushBox(v, a, Math.atan2(-d[0], -d[2]), [0, 0, -l / 2], [s, s, l + s * 0.6], [1, 1, 0.85], Math.asin(clamp(d[1] / l, -1, 1)), [0, 0], true);
+  }
+  if (space > 0.3) return;
+  const c = [0.86, 0.93, 1].map((q, i) => q * (0.35 + 0.65 * LIGHT[i]));
+  for (const f of drops) if (!f.hail && f.hit <= 0) { // 보는 쪽을 향한 가느다란 줄
+    const dx = f.x - eye[0], dz = f.z - eye[2], l = Math.hypot(dx, dz); if (l < 1.3) continue;
+    const rx = -dz / l * 0.018, rz = dx / l * 0.018, t = f.y + 0.75;
+    for (const [s, y] of [[-1, f.y], [1, f.y], [1, t], [-1, f.y], [1, t], [-1, t]]) v.push(f.x + s * rx, y, f.z + s * rz, ...c);
   }
 }
 function updateTime(dt) {
@@ -554,11 +626,11 @@ const dotProg = program(`#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aCol; layout(location=2) in float aSize; uniform mat4 uMVP; uniform float uPx; out vec3 vCol; out float vDist;
 void main(){ gl_Position=uMVP*vec4(aPos,1.0); vDist=gl_Position.w; vCol=aCol; gl_PointSize=clamp(aSize*uPx/max(gl_Position.w,0.1),1.5,48.0); }`,
 `#version 300 es
-precision mediump float; in vec3 vCol; in float vDist; uniform vec3 uSky; out vec4 o;
-void main(){ o=vec4(mix(vCol,uSky,clamp((vDist-45.0)/65.0,0.0,1.0)),1.0); }`);
+precision mediump float; in vec3 vCol; in float vDist; uniform vec3 uSky; uniform vec2 uFog; out vec4 o;
+void main(){ o=vec4(mix(vCol,uSky,clamp((vDist-uFog.x)/(uFog.y-uFog.x),0.0,1.0)),1.0); }`);
 
 const U = {
-  dmvp: gl.getUniformLocation(dotProg, 'uMVP'), dpx: gl.getUniformLocation(dotProg, 'uPx'), dsky: gl.getUniformLocation(dotProg, 'uSky'),
+  dmvp: gl.getUniformLocation(dotProg, 'uMVP'), dpx: gl.getUniformLocation(dotProg, 'uPx'), dsky: gl.getUniformLocation(dotProg, 'uSky'), dfog: gl.getUniformLocation(dotProg, 'uFog'),
   emvp: gl.getUniformLocation(entProg, 'uMVP'), ecam: gl.getUniformLocation(entProg, 'uCam'), esky: gl.getUniformLocation(entProg, 'uSky'), efog: gl.getUniformLocation(entProg, 'uFog'),
   mvp: gl.getUniformLocation(blockProg, 'uMVP'), cam: gl.getUniformLocation(blockProg, 'uCam'),
   atlas: gl.getUniformLocation(blockProg, 'uAtlas'), sky: gl.getUniformLocation(blockProg, 'uSky'), fog: gl.getUniformLocation(blockProg, 'uFog'),
@@ -1644,7 +1716,7 @@ function resetEntities() {
   P.drive = ''; vehicles = {}; missiles = []; rockets = []; nuke = cloud = null; flashEl.style.opacity = 0; monsters = []; fuses = []; particles = []; tracers = []; ammoBoxes = []; mining = null; shake = 0;
   monsterT = rand(25, 45); ammoT = rand(12, 25);
   for (let i = 0; i < 5; i++) spawnAmmo();
-  resetXmas(); resetFriend(); battle = false; bannerEl.style.opacity = 0; levelEl.classList.remove('show');
+  resetWeather(); resetXmas(); resetFriend(); battle = false; bannerEl.style.opacity = 0; levelEl.classList.remove('show');
   placeStall(); animals = []; animalT = rand(8, 16); for (let i = 0; i < 6; i++) spawnAnimal(6);
 }
 const entVAO = gl.createVertexArray(), entVBO = gl.createBuffer();
@@ -1711,13 +1783,16 @@ function drawMonster(v, m) {
   }
 }
 let space = 0; // 0: 땅 가까이, 1: 우주
-const fogRange = () => scoped ? [80, Math.max(160, 110 + 90 * space)] : [45 + 75 * space, 110 + 90 * space]; // 높이 올라가면 세계가 한눈에 보인다. 저격 모드에서는 멀리까지 또렷하게
+const fogRange = () => {
+  const r = scoped ? [80, Math.max(160, 110 + 90 * space)] : [45 + 75 * space, 110 + 90 * space], f = (weather.kind === 'fog' ? 1 : weather.kind === 'snow' ? 0.3 : 0) * weather.k * (1 - space);
+  return [r[0] + (5 - r[0]) * f, r[1] + (38 - r[1]) * f]; // 안개가 끼면 가까운 곳만 보인다
+}; // 높이 올라가면 세계가 한눈에 보인다. 저격 모드에서는 멀리까지 또렷하게
 // 우주: 별과 달, 고리 있는 행성. 눈에서 늘 같은 거리에 있어 아무리 가도 가까워지지 않는다
 const STARS = (() => { const r = mulberry(77), a = []; while (a.length < 320) { const d = [r() * 2 - 1, r() * 1.5 - 0.5, r() * 2 - 1], l = Math.hypot(...d); if (l > 0.2 && l < 1) a.push([...d.map(q => q / l * 200), 0.5 + r() * 0.9, r()]); } return a; })();
 function drawSpace(mvp, eye, now) { // 해는 낮에, 별과 달은 밤이나 우주에서, 행성은 우주에서만 보인다
-  const dark = Math.max(space, sun.night), v = [], mix = (c, k) => c.map((q, i) => SKY[i] + (q - SKY[i]) * k), lit = (c) => mix(c, dark), at = (d) => d.map((q, i) => eye[i] + q);
+  const veil = overcast() * (1 - space), dark = Math.max(space, sun.night * (1 - veil)), v = [], mix = (c, k) => c.map((q, i) => SKY[i] + (q - SKY[i]) * k), lit = (c) => mix(c, dark), at = (d) => d.map((q, i) => eye[i] + q);
   amb = FULL;
-  const up = clamp((sun.dir[1] + 0.12) / 0.14, 0, 1);
+  const up = clamp((sun.dir[1] + 0.12) / 0.14, 0, 1) * (1 - veil);
   if (up > 0) { const o = at(sun.dir.map(q => q * 165)), w = Math.atan2(-sun.dir[0], -sun.dir[2]), d = sun.dusk * (1 - space); pushBox(v, o, w, [0, 0, 0], [24, 24, 24], mix([1, 0.96 - 0.32 * d, 0.62 - 0.4 * d], up), Math.asin(clamp(sun.dir[1], -1, 1)), [0, 0], true); }
   if (dark >= 0.02) for (const [x, y, z, s, c] of STARS) { const k = 0.75 + 0.25 * Math.sin(now / 500 + c * 40); pushBox(v, at([x, y, z]), 0, [0, 0, 0], [s, s, s], lit(c > 0.8 ? [1, 0.8 * k, 0.6 * k] : c > 0.6 ? [0.65 * k, 0.8 * k, 1] : [k, k, k]), 0, [0, 0], true); }
   const ma = (daysOn ? P.time : 0) * Math.PI * 2 + 3.6, moon = at([Math.cos(ma) * 125, 100, Math.sin(ma) * 125]), mw = Math.atan2(Math.cos(ma), Math.sin(ma)), pl = at([-120, 45, 95]); // 달은 높은 곳에서 천천히 돈다
@@ -1731,7 +1806,7 @@ function drawSpace(mvp, eye, now) { // 해는 낮에, 별과 달은 밤이나 �
 function drawEntities(mvp, eye, proj, now) {
   const v = [];
   const far = fogRange()[1], seen = (x, z) => Math.hypot(x - eye[0], z - eye[2]) < far; // 안개 너머는 그리지 않는다
-  nearLamps = sun.night > 0 ? [...lamps.values()].filter(l => seen(l[0], l[2])) : [];
+  nearLamps = LIGHT[2] < 0.95 ? [...lamps.values()].filter(l => seen(l[0], l[2])) : [];
   const at = (p) => { amb = ambAt(p); };
   for (const m of monsters) if (seen(m.pos[0], m.pos[2])) { at(m.pos); drawMonster(v, m); }
   for (const t of towers) if (seen(t.x, t.z)) { at([t.x + 0.5, t.y + 1, t.z + 0.5]); drawTower(v, t); }
@@ -1756,9 +1831,9 @@ function drawEntities(mvp, eye, proj, now) {
     const d = [0, 1, 2].map(i => t.b[i] - t.a[i]), l = Math.hypot(...d) || 1;
     pushBox(v, t.a, Math.atan2(-d[0], -d[2]), [0, 0, -l / 2], [0.025, 0.025, l], [1, 0.95, 0.5], Math.asin(clamp(d[1] / l, -1, 1)), [0, 0], true);
   }
-  amb = LIGHT.map(c => Math.min(1, c * 1.35)); if (xmasOn) drawXmas(v, eye, now); // 산타와 선물은 밤에도 잘 보이게
+  drawWeather(v, eye); amb = LIGHT.map(c => Math.min(1, c * 1.35)); if (xmasOn) drawXmas(v, eye, now); // 산타와 선물은 밤에도 잘 보이게
   drawBoxes(v, mvp, eye, ...fogRange()); amb = ambAt(eye);
-  if (xmasOn) drawDots(mvp, eye, now);
+  drawDots(mvp, eye, now);
 
   const tool = HOTBAR[selected]; if (!isTool(tool) || P.dead > 0 || scoped || P.drive) return;
   // 손에 든 무기 (화면 기준 좌표)
@@ -1953,7 +2028,9 @@ function newFlake(f, anywhere) {
   f.v = rand(1.4, 2.6); f.s = rand(0.05, 0.11); f.p = rand(0, 6.3);
   return f;
 }
-function updateSnow(dt) {
+function updateSnow(dt) { // 크리스마스에는 늘 조금씩, 눈 오는 날에는 펑펑. 비나 우박이 오면 그친다
+  const base = xmasOn ? SNOW_N : 0, want = Math.round(weather.kind === 'snow' ? base + (1100 - base) * weather.k : base * (1 - wetK()));
+  if (flakes.length > want) flakes.length = want; while (flakes.length < want) flakes.push(newFlake({}, false));
   for (const f of flakes) {
     f.y -= f.v * dt; f.p += dt; f.x += Math.sin(f.p) * 0.4 * dt;
     const far = Math.abs(f.x - P.pos[0]) > SNOW_R + 1 || Math.abs(f.z - P.pos[2]) > SNOW_R + 1 || f.y > P.pos[1] + 40;
@@ -2162,14 +2239,15 @@ gl.bindVertexArray(dotVAO); gl.bindBuffer(gl.ARRAY_BUFFER, dotVBO);
 gl.bindVertexArray(null);
 function drawDots(mvp, eye, now) {
   const v = [], beat = Math.floor(now / 600), snow = LIGHT.map(c => 0.5 + c * 0.5);
-  for (const ch of chunks) for (const b of ch.bulbs) {
+  if (xmasOn) for (const ch of chunks) for (const b of ch.bulbs) {
     if (Math.hypot(b[0] - eye[0], b[2] - eye[2]) > 80) continue;
     const c = BULB_COLORS[b[3] % 4], l = (beat + b[3]) % 2 ? 1 : 0.55; v.push(b[0], b[1], b[2], c[0] * l, c[1] * l, c[2] * l, 0.2);
   }
   if (space < 0.4) for (const f of flakes) v.push(f.x, f.y, f.z, ...snow, f.s);
+  if (space < 0.3) for (const f of drops) if (f.hail) v.push(f.x, f.y, f.z, ...snow, f.s); else if (f.hit > 0) v.push(f.x, f.y, f.z, ...snow.map(c => c * 0.8), 0.07);
   for (const q of sparkles) v.push(...q.pos, ...q.c, Math.min(0.3, q.t * 0.2));
   if (!v.length) return;
-  gl.useProgram(dotProg); gl.uniformMatrix4fv(U.dmvp, false, mvp); gl.uniform3fv(U.dsky, SKY); gl.uniform1f(U.dpx, canvas.height * zoom / (2 * FOV_TAN));
+  gl.useProgram(dotProg); gl.uniformMatrix4fv(U.dmvp, false, mvp); gl.uniform3fv(U.dsky, SKY); gl.uniform2f(U.dfog, ...fogRange()); gl.uniform1f(U.dpx, canvas.height * zoom / (2 * FOV_TAN));
   gl.bindVertexArray(dotVAO); gl.bindBuffer(gl.ARRAY_BUFFER, dotVBO); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW);
   gl.drawArrays(gl.POINTS, 0, v.length / 7);
 }
@@ -2290,6 +2368,29 @@ function updateEngine() { // 빠를수록 높아지는 엔진 소리
   engine.g.gain.setTargetAtTime(c ? 0.09 : 0, t, 0.08);
   if (c) engine.o.frequency.setTargetAtTime((c.id === 'car' ? 48 : c.id === 'ship' ? 110 : 75) + Math.abs(c.v) * (c.id === 'car' ? 5 : 3), t, 0.08);
 }
+function weatherSound() { // 빗소리는 이어지는 잡음, 우박은 톡톡 튀는 소리
+  if (!audio || audio.state !== 'running') return;
+  const vol = wetK() * (1 - space) * { rain: 0.1, storm: 0.16, hail: 0.04 }[weather.kind] || 0;
+  if (!rainNoise) {
+    if (!vol) return;
+    const n = audio.sampleRate * 3, b = audio.createBuffer(1, n, audio.sampleRate), d = b.getChannelData(0), s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    s.buffer = b; s.loop = true; f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 0.4; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(master); s.start(); rainNoise = g;
+  }
+  rainNoise.gain.setTargetAtTime(vol, audio.currentTime, 0.2);
+  if (weather.kind === 'hail' && vol && audio.currentTime > hailTick) { hailTick = audio.currentTime + rand(0.03, 0.12); tone(rand(1500, 3200), audio.currentTime, 0.035, 0.05 * weather.k, 'triangle'); }
+}
+function thunder(delay) { // 우르릉 쾅: 낮은 잡음이 몇 번 겹쳐 굴러간다
+  if (!audio || audio.state !== 'running') return;
+  const t = audio.currentTime + delay;
+  for (const [at, len, vol, f0] of [[0, 0.5, 1.6, 900], [0.15, 1.6, 3, 260], [0.8, 1.8, 2.4, 170], [1.7, 2, 1.6, 120]]) {
+    const s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+    s.buffer = noiseBuf; s.loop = true; f.type = 'lowpass'; s.connect(f); f.connect(g); g.connect(master);
+    f.frequency.setValueAtTime(f0, t + at); f.frequency.exponentialRampToValueAtTime(60, t + at + len);
+    g.gain.setValueAtTime(0.0005, t + at); g.gain.exponentialRampToValueAtTime(vol, t + at + 0.05); g.gain.exponentialRampToValueAtTime(0.0005, t + at + len);
+    s.start(t + at); s.stop(t + at + len + 0.02);
+  }
+}
 function siren() { // 애앵~ 하고 세 번 오르내린다
   if (!audio || audio.state !== 'running') return;
   const t = audio.currentTime + 0.02, o = audio.createOscillator(), f = audio.createBiquadFilter(), g = audio.createGain();
@@ -2349,7 +2450,7 @@ function updateGame(dt) {
     if (mouseHeld === 0 && HOTBAR[selected] === RPG) fireRpg(false);
     if (mouseHeld === 2) { repeatT -= dt; if (repeatT <= 0) { repeatT = 0.22; placeBlock(false); } }
   }
-  updateTime(dt); updateMining(dt); updateFuses(dt); updateAmmo(dt); updateMonsters(dt); updateTowers(dt); updateMissiles(dt); updateRockets(dt); updateNuke(dt); updateParked(dt); updateEngine(); updateBattle(); updateAnimals(dt); settle(stall.pos, dt); updateFriend(dt); updateXmas(dt); updateParticles(dt); rideHint();
+  updateTime(dt); updateWeather(dt); updateMining(dt); updateFuses(dt); updateAmmo(dt); updateMonsters(dt); updateTowers(dt); updateMissiles(dt); updateRockets(dt); updateNuke(dt); updateParked(dt); updateEngine(); updateBattle(); updateAnimals(dt); settle(stall.pos, dt); updateFriend(dt); updateXmas(dt); updateParticles(dt); rideHint();
 }
 
 // ───────────────────────── 저장 / 불러오기 ─────────────────────────
@@ -2677,8 +2778,15 @@ function deleteUser() {
   roster.users = roster.users.filter(q => q !== u); roster.current = roster.users[0].id;
   userForm.hidden = true; saveRoster(); openUser();
 }
+function weatherButtons() { // 저절로 바뀌는 것을 켜고 끄거나, 원하는 날씨를 바로 부른다
+  const auto = make('button', 'mini' + (weatherOn ? '' : ' off'), weatherOn ? '🎲 가끔 바뀜' : '🎲 안 바뀜'), now = weather.next || weather.kind;
+  auto.onclick = () => { weatherOn = !weatherOn; localStorage.setItem('blockworld_weather', weatherOn ? '1' : '0'); if (!weatherOn) setWeather('clear'); weatherButtons(); };
+  document.getElementById('weather-row').replaceChildren(auto, ...Object.entries(WEATHER).map(([k, w]) => {
+    const b = make('button', 'mini' + (k === now ? ' alt' : ' ghost'), `${w.ic} ${w.name}`); b.onclick = () => { setWeather(k); weatherButtons(); }; return b;
+  }));
+}
 function renderMenu() {
-  dayButtons();
+  dayButtons(); weatherButtons();
   const users = roster.users.map(u => {
     const b = make('button', 'user' + (u.id === roster.current ? ' on' : ''), `${u.avatar} ${u.name}`);
     b.onclick = () => { if (u.id !== roster.current) { userForm.hidden = true; switchUser(u.id); renderMenu(); } }; return b;
@@ -2861,7 +2969,7 @@ function frame(now) {
     worldDirty = true; // 위치·체력·탄알도 저장 대상이라 플레이했다면 늘 저장한다
     autoSaveT += dt; if (autoSaveT > 30) { autoSaveT = 0; if (worldDirty) saveWorld(true); }
   }
-  if (xmasOn) { updateSnow(dt); tickCarol(); }
+  updateSnow(dt); if (xmasOn) tickCarol();
   tickBattle();
   target = P.drive ? null : raycast(6);
   document.getElementById('tb-down').style.display = P.fly ? 'grid' : 'none';
@@ -2896,7 +3004,7 @@ function frame(now) {
   gl.bindVertexArray(null);
 
   infoEl.innerHTML = `${esc(me().avatar + ' ' + me().name)} · 물리친 괴물 ${P.kills}<br>위치 ${P.pos[0].toFixed(1)}, ${P.pos[1].toFixed(1)}, ${P.pos[2].toFixed(1)}<br>` +
-    `${P.drive ? `${RIDES[P.drive].ic} ${RIDES[P.drive].name} 시속 ${Math.round(Math.abs(vehicles[P.drive].v) * 3.6)}km` : P.ride ? '🛷 산타 객차' : P.fly ? '✈ 비행' : '🚶 걷기'} · ${itemName(HOTBAR[selected])}${daysOn ? `<br>${isNight() ? '🌙 밤 · 아침' : '☀️ 낮 · 밤'}까지 ${dayLeft()}` : ''}<br>${fps} FPS${carolName() ? `<br>🎵 ${carolName()}` : ''}${xmasOn && !P.ride ? `<br>🎅 ${isTouch ? '🛷 버튼' : 'C 키'}: 산타 부르기` : ''}${isTouch || P.drive ? '' : '<br>🚗 Z 키: 자동차 · 🛩️ X 키: 비행기 · 🛸 U 키: 우주선'}<br>🛒 ${isTouch ? '🛒 버튼' : 'B 키'}: 상점${stallWay()}${monsters.length ? `<br>🚨 남은 괴물 ${monsters.length}마리` : ''}`;
+    `${P.drive ? `${RIDES[P.drive].ic} ${RIDES[P.drive].name} 시속 ${Math.round(Math.abs(vehicles[P.drive].v) * 3.6)}km` : P.ride ? '🛷 산타 객차' : P.fly ? '✈ 비행' : '🚶 걷기'} · ${itemName(HOTBAR[selected])}${daysOn ? `<br>${isNight() ? '🌙 밤 · 아침' : '☀️ 낮 · 밤'}까지 ${dayLeft()}` : ''}${weather.kind !== 'clear' ? `<br>${WEATHER[weather.kind].ic} ${WEATHER[weather.kind].name}` : ''}<br>${fps} FPS${carolName() ? `<br>🎵 ${carolName()}` : ''}${xmasOn && !P.ride ? `<br>🎅 ${isTouch ? '🛷 버튼' : 'C 키'}: 산타 부르기` : ''}${isTouch || P.drive ? '' : '<br>🚗 Z 키: 자동차 · 🛩️ X 키: 비행기 · 🛸 U 키: 우주선'}<br>🛒 ${isTouch ? '🛒 버튼' : 'B 키'}: 상점${stallWay()}${monsters.length ? `<br>🚨 남은 괴물 ${monsters.length}마리` : ''}`;
 }
 
 // ───────────────────────── 시작 ─────────────────────────
