@@ -1,28 +1,28 @@
 ---
-title: SEC_ERROR_PKCS11_GENERAL_ERROR 에러 발생시 조치 방법
+title: SEC_ERROR_PKCS11_GENERAL_ERROR 에러 발생 시 조치 방법
 permalink: /022_firefox/001-firefox-SEC_ERROR_PKCS11_GENERAL_ERROR.html
 description: Firefox 웹브라우저에서 SEC_ERROR_PKCS11_GENERAL_ERROR 에러가 발생할 경우 조치하는 방법에 대해서 설명합니다.
 category: firefox
 image: https://user-images.githubusercontent.com/50429025/185848984-01adfb6f-1c44-4de6-8b16-6174ed31d90e.jpg
 ---
 
-사무실에서 사용하는 Note PC의 웹브라우저로 사내 인트라넷을 접속해보면 `SEC_ERROR_PKCS11_GENERAL_ERROR`라는 에러가 지속적으로 발생하기 시작했습니다. `Microsoft Edge`, `Chrome`, `Firefox` 등을 사용하고 있는데 Chrome은 괜찮은데 유독 Microsoft Edge와 Firefox에서만 접속 장애가 발생하더군요. 
+사무실에서 사용하는 노트북 PC의 웹브라우저로 사내 인트라넷에 접속하면 `SEC_ERROR_PKCS11_GENERAL_ERROR`라는 에러가 계속 발생하기 시작했습니다. `Microsoft Edge`, `Chrome`, `Firefox` 등을 사용하고 있는데, Chrome은 괜찮지만 유독 Microsoft Edge와 Firefox에서만 접속 장애가 발생하더군요. 
 
 
-본 페이지에서는 Firefox 웹브라우저를 이용하여 웹사이트에 접속시에 `SEC_ERROR_PKCS11_GENERAL_ERROR`라는 에러 메시지가 발생하면서 접속되지 않을 때 조치하는 방법에 대해서 설명하고자 합니다.
+본 페이지에서는 Firefox 웹브라우저를 이용하여 웹사이트에 접속할 때 `SEC_ERROR_PKCS11_GENERAL_ERROR`라는 에러 메시지가 나오면서 접속되지 않는 경우 조치하는 방법에 대해서 설명하고자 합니다.
 
 
 임시 조치 방법
 ---
 
 
-해당 문제를 해결하기 위해서는 레지스트리 편집기를 실행시켜서 아래 레지스트리 값으로 수정하거나 추가하면 손쉽게 해결할 수 있습니다. 
+해당 문제를 해결하기 위해서는 레지스트리 편집기를 실행해서 아래 레지스트리 값으로 수정하거나 추가하면 손쉽게 해결할 수 있습니다. 
 
 
 ### 1. 레지스트리 편집기 실행
 
 
-가장 먼저 <kbd>윈도우 키</kbd> + <kbd>R</kbd> 키를 동시에 눌러서 `regedit`를 입력하여 레지스트리 편집기를 실행시킵니다.
+가장 먼저 <kbd>윈도우 키</kbd> + <kbd>R</kbd> 키를 동시에 눌러서 `regedit`를 입력하여 레지스트리 편집기를 실행합니다.
 
 
 ### 2. HKEY_LOCAL_MACHINE 디렉토리를 선택합니다. 
@@ -72,7 +72,7 @@ HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Mozilla\Firefox 디렉토리 하위에 있�
 ### 8. security.osclientcerts.autoload 값을 0으로 변경합니다. 
 
 
-HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Mozilla\Firefox\Preferences 디렉토리에서 `security.osclientcerts.autoload` 키를 선택해서 값을 `0`으로 변경합니다. 만약 해당 값이 없다면 `새로 만들기` 메뉴를 이용해서 `DWORD(32비트) 값`을 추가하고 값은 0으로 지정해줍니다. 
+HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Mozilla\Firefox\Preferences 디렉토리에서 `security.osclientcerts.autoload` 키를 선택해서 값을 `0`으로 변경합니다. 만약 해당 값이 없다면 `새로 만들기` 메뉴를 이용해서 `DWORD(32비트) 값`을 추가하고 값은 0으로 지정합니다. 
 
 
 ### 9. Firefox를 재시작합니다. 

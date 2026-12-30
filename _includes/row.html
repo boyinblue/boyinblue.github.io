@@ -1,0 +1,9 @@
+{% assign rp = include.post %}
+<li><a class="row" href="{{ rp.url }}">
+  {% include thumb.html image=rp.image category=rp.category %}
+  <span class="row-body">
+    <strong>{{ rp.title }}</strong>
+    {% if rp.description and rp.description != "" %}<span class="card-desc">{{ rp.description | strip_html | truncate: 100 }}</span>{% endif %}
+    <span class="meta">{% if rp.category %}{{ rp.category }} · {% endif %}<time datetime="{{ rp.date | date: '%Y-%m-%d' }}">{{ rp.date | date: "%Y. %-m. %-d." }}</time></span>
+  </span>
+</a></li>

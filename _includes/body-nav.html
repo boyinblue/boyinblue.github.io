@@ -1,58 +1,8 @@
-<!-- start of body nav (_includes/body-nav.html) -->
-
-    <nav id="left_bar">
-      <div class="menu_btn"><a href="/about">🧒🏻 ABOUT </a></div>
-      <div class="menu_btn"><a href="/category">📑 CATEGORY</a></div>
-      <div class="menu_btn"><a href="/tags">#️⃣ TAGS</a></div>
-      <div class="menu_btn"><a href="/posts.html">🎫 POSTS</a></div>
-      <div class="menu_btn"><a href="/raw.html">🔍 TEXT</a></div>
-      <div class="menu_btn"><a href="/assets/images/">🖼️ IMAGES</a></div>
-      <div class="menu_btn"><a href="/link">🌐 LINK</a></div>
-      <div class="menu_btn"><a href="/games/">🎮 GAMES</a></div>
-      <div class="menu_btn"><a href="mailto:boyinblue@hanmail.net">📧 E-MAIL</a></div>
-      <hr style="border: 3px #000000;">
-      <div class="menu_btn"><a href="/014_git">GIT</a></div>
-      <div class="menu_btn"><a href="/001_github_api">GITHUB API</a></div>
-      <div class="menu_btn"><a href="/002_github_blog">GITHUB PAGES</a></div>
-      <div class="menu_btn"><a href="/010_raspberry">RASPBERRY PI</a></div>
-      <div class="menu_btn"><a href="/008_ubuntu">UBUNTU</a></div>
-      <div class="menu_btn"><a href="/005_bash">BASH</a></div>
-      <div class="menu_btn"><a href="/022_firefox">FIREFOX</a></div>
-      <div class="menu_btn"><a href="/004_python">PYTHON</a></div>
-      <div class="menu_btn"><a href="/006_java">JAVA</a></div>
-      <hr style="border: 3px #000000;">
-      <div class="menu_btn"><a href="/900_english">ENGLISH</a></div>
-      <div class="menu_btn"><a href="/901_diary">DIARY</a></div>
-      <div class="menu_btn"><a href="/_pages/writing">WRITING</a></div>
-      <div class="menu_btn"><a href="/_pages/memo">MEMO</a></div>
-      <div class="menu_btn"><a href="/_pages/event">EVENT</a></div>
-
-      <div class="container">
-        <div class="row">
-         <div class="col-12">
-           <div id="search-bar">
-             <i class="fa fa-search" aria-hidden="true"></i>
-             <input id="search-input" type="text" placeholder="Search..." />
-           </div>
-           <ul id="results-container"></ul>
-         </div>
-        </div>
-      </div>
-        
-      <!-- Script pointing to jekyll-search.js -->
-      <script src="/assets/js/simple-jekyll-search.js" type="text/javascript"></script>
-        
-      <script type="text/javascript">
-      SimpleJekyllSearch({
-             searchInput: document.getElementById('search-input'),
-             resultsContainer: document.getElementById('results-container'),
-             json: '/search.json',
-             searchResultTemplate: '<li><a href="{url}" title="{desc}" target="_blank">{title}</a></li>',
-             noResultsText: 'No results found',
-             limit: 10000,
-             fuzzy: false,
-             exclude: ['Welcome']
-      });
-      </script>
-    </nav>
-<!-- end of body nav (_includes/body-nav.html) -->
+<nav id="site-nav" class="site-nav" aria-label="주 메뉴">
+  <a href="/posts.html">전체 글</a>
+  <a href="/category/">카테고리</a>
+  <a href="/tags/">태그</a>
+  <a href="/901_diary/">일기</a>
+  <a href="/games/">게임</a>
+  <a href="/about/">소개</a>
+</nav>

@@ -1,0 +1,9 @@
+{% assign cp = include.post %}
+<a class="card" href="{{ cp.url }}">
+  {% include thumb.html image=cp.image category=cp.category %}
+  <span class="card-body">
+    <strong class="card-title">{{ cp.title }}</strong>
+    {% if cp.description and cp.description != "" %}<span class="card-desc">{{ cp.description | strip_html | truncate: 90 }}</span>{% endif %}
+    <span class="meta">{% if cp.category %}{{ cp.category }} · {% endif %}<time datetime="{{ cp.date | date: '%Y-%m-%d' }}">{{ cp.date | date: "%Y. %-m. %-d." }}</time></span>
+  </span>
+</a>

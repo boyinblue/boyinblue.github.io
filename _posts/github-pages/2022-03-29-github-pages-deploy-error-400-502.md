@@ -1,5 +1,5 @@
 ---
-title: GitHub Pages deploy 시에 400 에러나 502 에러가 발생할 경우 조치 방법
+title: GitHub Pages deploy 시 400 에러나 502 에러가 발생할 경우 조치 방법
 permalink: /002_github_blog/013-github-pages-deploy-error-400-502.html
 description: GitHub Pages로 새로운 변경점을 반영하려고 할 때 400 에러나 502 에러가 발생할 경우 조치하는 방법입니다.
 category: github-pages
@@ -12,16 +12,16 @@ image: /assets/images/github-pages/013-github-pages-deploy-error-400-502.png
 자동으로 build 및 deploy 과정이 진행됩니다. 
 
 
-여러가지 시도들을 해봤었고, GitHub Pages 서비스 자체의 문제인 것으로 추정됩니다.
+여러 가지를 시도해 봤고, GitHub Pages 서비스 자체의 문제인 것으로 추정됩니다.
 
 
 문제의 현상
 ---
 
 
-개발자는 크든 작든 수많은 문제점들을 만나게 됩니다. 
-가장 먼저 해야할 것들은 문제의 현상을 잘 살펴보고, 
-여러가지 시도들을 하면서 결국에는 문제를 해결하게 됩니다. 
+개발자는 크든 작든 수많은 문제를 만나게 됩니다. 
+가장 먼저 해야 할 일은 문제의 현상을 잘 살펴보는 것이고, 
+여러 가지를 시도하면서 결국에는 문제를 해결하게 됩니다. 
 
 
 ![Github Pages Deploy Error](/assets/images/github-pages/013-github-pages-deploy-error-400-502.png)
@@ -31,7 +31,7 @@ image: /assets/images/github-pages/013-github-pages-deploy-error-400-502.png
 
 
 1. GitHub Pages로 업데이트하는 모든 commit에 대한 deploy 작업이 실패함.
-2. 기존에는 빌드와 디플로이를 합친 시간이 1분 내외로 소요되었으나, 문제의 상황에서는 10분에서 30분까지 소요되다가 결국에는 실패함.
+2. 기존에는 빌드와 배포를 합친 시간이 1분 내외로 소요되었으나, 문제의 상황에서는 10분에서 30분까지 소요되다가 결국에는 실패함.
 3. 아래와 같은 실패 에러들을 deploy 로그에서 볼 수 있음.
    - Error: Timeout reached, aborting!
    - Error: Request failed with status code 502
@@ -47,18 +47,18 @@ image: /assets/images/github-pages/013-github-pages-deploy-error-400-502.png
 
 
 가장 먼저, 제가 업로드한 변경점이 deploy 에러를 유발했을 수 있기 때문에, 
-기존에 잘 deploy 되던 버전으로 revert 시켜서 확인해 보기도 했고, 
-다른 계정으로 생성한 GitHub Pages를 deploy 시켜보기도 했습니다. 
+기존에 잘 deploy되던 버전으로 revert해서 확인해 보기도 했고, 
+다른 계정으로 생성한 GitHub Pages를 deploy해 보기도 했습니다. 
 
 
 아래의 3가지 시도 모두 실패했습니다. 
 
 
-1. GitHub Pages에 업데이트한 변경점을 원복(revert) 시켜봄
+1. GitHub Pages에 업데이트한 변경점을 원복(revert)해 봄
    - 예전에 build 및 deploy에 문제 없던 버전에서도 deploy 에러가 발생함.
 2. main branch가 아닌 별도의 branch를 생성해서 GitHub Pages를 연결해 봄
    - 여전히 deploy 에러가 발생함.
-3. 다른 계정의 GitHub Pagee를 deploy 시켜봄.
+3. 다른 계정의 GitHub Pages를 deploy해 봄.
    - 다른 계정의 GitHub Pages에서도 deploy 에러가 발생함.
 
 
@@ -66,33 +66,33 @@ image: /assets/images/github-pages/013-github-pages-deploy-error-400-502.png
 ---
 
 
-이 문제는 GitHub Pages 서비스 자체에 문제가 있다고 생각하고, 
+GitHub Pages 서비스 자체에 문제가 있다고 생각하고, 
 잊어버리고 기다리기로 했습니다. 
 
 
 마지막으로 업로드한 페이지는 정상적으로 서비스되고 있기 때문에, 
-추가로 제가 작업한 내용들이 긴급하게 웹서버에 deploy 될 필요는 없었기 때문입니다. 
+추가로 제가 작업한 내용들이 긴급하게 웹서버에 deploy될 필요는 없었기 때문입니다. 
 
 
 아무리 GitHub Pages 서비스가 무료라고 하더라도, 
 여러 계정에서 deploy 에러가 발생한다면 
-GitHub Pgaes 서비스를 제공하는 측에는 상당히 부담스러운 문제이기 때문입니다. 
+GitHub Pages 서비스를 제공하는 측에도 상당히 부담스러운 문제이기 때문입니다. 
 
 
 어젯밤에 발생한 문제를 깔끔하게 잊어버리고 잠을 청했습니다. 
-오늘 아침 일찍 일어나서 다시 deploy 시켜봤더니 정상적으로 수행됩니다. 
+오늘 아침 일찍 일어나서 다시 deploy해 봤더니 정상적으로 수행됩니다. 
 
 
 결론
 ---
 
 
-GitHub Pages deploy에러가 발생했다면 변경점이 deploy 에러를 유발한 것은 아닌지 살펴봅니다. 
+GitHub Pages deploy 에러가 발생했다면 변경점이 deploy 에러를 유발한 것은 아닌지 살펴봅니다. 
 
 
-만약, 이전에 잘 deploy 되던 버전으로 revert 했음에도 불구하고 
+만약, 이전에 잘 deploy되던 버전으로 revert했음에도 불구하고 
 지속적인 에러가 발생한다면 GitHub Pages 자체의 문제일 수 있으므로 
-복구 될 때까지 기다려보시기 바랍니다. 
+복구될 때까지 기다려보시기 바랍니다. 
 
 
 참고할 만한 페이지

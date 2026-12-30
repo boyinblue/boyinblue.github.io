@@ -1,11 +1,13 @@
-<!-- start of body header (_includes/body-header.html) -->
-
-    <div id="header_wrap" class="outer">
-        <header class="inner" style="margin: 0;">
-          <div style="display: inline;"><a href="#" onclick="toggle_menu()"><img src="/assets/icon/menu-outline.svg" style="background: #ffffff; border: 0px; margin: 0px; padding: 0px; width: 20px; height: 20px;"></a></div>
-          <div style="display: inline;"><a href="/"><small id="project_title">{{ site.title | default: site.github.repository_name }}</small></a></div>
-          <div style="display: inline; float: right"><a href="https://hits.sh/www.github.com/boyinblue/boyinblue.github.io/"><img alt="Hits" style="border: 0px; margin: 0px; padding: 0px;" src="https://hits.sh/www.github.com/boyinblue/boyinblue.github.io.svg?view=today-total&color=fe7d37"/></a></div>
-        </header>
-    </div>
-
-<!-- end of body header (_includes/body-header.html) -->
+<header class="site-head">
+  <div class="site-head-in">
+    <a class="brand" href="/"><img src="/assets/logo.png" alt="" width="32" height="32">{{ site.title }}</a>
+    <button class="icon-btn" id="search-open" type="button" aria-expanded="false" aria-controls="search-panel">검색</button>
+    <button class="icon-btn menu-btn" id="menu-open" type="button" aria-expanded="false" aria-controls="site-nav">메뉴</button>
+    {% include body-nav.html %}
+  </div>
+  <div id="search-panel" class="search-panel" hidden>
+    <label for="search-input">글 제목이나 태그로 찾기</label>
+    <input id="search-input" type="search" autocomplete="off" placeholder="예: 우분투, 파이썬">
+    <ul id="results-container"></ul>
+  </div>
+</header>

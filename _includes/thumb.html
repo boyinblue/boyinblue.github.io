@@ -1,0 +1,4 @@
+{% assign t_img = include.image.path | default: include.image | default: "" | strip %}
+{% if t_img == "" or t_img == site.image %}<span class="thumb thumb-text" aria-hidden="true">{{ include.category | default: "글" }}</span>
+{% elsif t_img contains "logo." or t_img contains "icon" %}<span class="thumb thumb-logo"><img src="{{ t_img }}" alt="" loading="lazy" decoding="async"></span>
+{% else %}<span class="thumb"><img src="{{ t_img }}" alt="" loading="lazy" decoding="async"></span>{% endif %}

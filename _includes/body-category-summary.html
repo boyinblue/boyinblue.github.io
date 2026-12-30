@@ -1,16 +1,4 @@
-<!-- start of body-category-summart.html -->
-
-<div id="categories">
-
-  <p>
-  {% for cath in site.categories %}
-    {% assign cate_name = cath | first %}
-    <div class="category_btn">
-      <a class="link" href="/category/#{{ cate_name }}">{{ cate_name }} ({{ site.categories[cate_name] | size }})</a>
-    </div>
-    {% endfor %}
-    <div style="clear:both"></div>
-  </p>
-</div>
-
-<!-- end of body-category-summary.html -->
+<ul class="chips">
+  {% assign cats = site.categories | sort %}
+  {% for cath in cats %}{% assign cate_name = cath | first %}<li><a href="/category/#{{ cate_name }}">{{ cate_name }} <span class="count">{{ site.categories[cate_name] | size }}</span></a></li>{% endfor %}
+</ul>

@@ -1,38 +1,5 @@
-<!DOCTYPE html>
-<html lang="{{ site.lang | default: 'en-US' }}">
-
-  <head>
-    {% include head-custom.html %}
-  </head>
-
-  <body>
-    <!-- Link Info -->
-    <div id="link_info" class="memo"></div>
-
-    <!-- HEADER -->
-    {% include body-header.html %}
-
-    <!-- MAIN CONTENT -->
-    <div id="main_content_wrap" class="outer">
-      <section class="inner">
-
-        <!-- NAV -->
-        {% include body-nav.html %}
-
-        <!-- 상단광고 -->
-        {% include body-ads-top.html %}
-
-        <!-- title section -->
-        {% include body-title-section.html %}
-
-        <!-- content -->
-        {% include body-tags.html %}
-    </div>
-
-    <!-- FOOTER  -->
-    {% include body-footer.html %}
-
-    <!-- Java Script Load -->
-    <script async type="text/javascript" src="/assets/js/script.js"></script>
-  </body>
-</html>
+---
+layout: default
+---
+{{ content }}
+{% include body-tags.html %}

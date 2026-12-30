@@ -9,7 +9,7 @@ image: /assets/images/python/logo.png
 
 
 파이썬으로 워드프레스 글을 자동으로 발행하기 위해서는 
-몇가지 패키지가 설치되어 있어야 합니다. 
+몇 가지 패키지가 설치되어 있어야 합니다. 
 
 
 - python-wordpress-xmlrpc 패키지
@@ -46,7 +46,7 @@ $ sudo apt-get install python3-pip
 ```
 
 
-#### pip-xml 패키지 설치
+#### php-xml 패키지 설치
 
 
 아래의 명령으로 <code>php-xml</code> 패키지를 설치합니다. 
@@ -58,7 +58,7 @@ $ sudo apt-get install php-xml
 ```
 
 
-php-xml 패키지를 설치했다면 아파치 웹서비스를 재시작 해줘야 합니다. 
+php-xml 패키지를 설치했다면 아파치 웹서비스를 재시작해 줘야 합니다. 
 
 
 ```bash

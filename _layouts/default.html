@@ -1,75 +1,41 @@
 <!DOCTYPE html>
-<html lang="{{ site.lang | default: 'en-US' }}">
-
+<html lang="{{ page.lang | default: site.lang | default: 'ko' }}">
   <head>
     {% include head-custom.html %}
   </head>
-
   <body>
-    <!-- Link Info -->
-    <div id="link_info" class="memo"></div>
-
-    <!-- HEADER -->
+    <a class="skip-link" href="#content">본문으로 건너뛰기</a>
     {% include body-header.html %}
 
-    <!-- MAIN CONTENT -->
-    <div id="main_content_wrap" class="outer">
-
-      <!-- NAV -->
-      {% include body-nav.html %}
-      
-      <!-- 상단광고 -->
-      {% include body-ads-top.html %}
-
-      <section class="inner">
-        
-        <!-- title section -->
+    <main id="content" class="wrap{% if page.layout == 'home' %} wrap-wide{% endif %}">
+      {% unless page.layout == 'home' %}
         {% include body-title-section.html %}
-        
-        <!-- content -->
-        {{ content }}
+      {% endunless %}
 
-        <!-- page tags -->
-        <p>
-        {% for tag in page.tags %}
-        <div class="tag_btn">
-          <a style="background-color: #ffffff; color: #000000; padding: 3px 5px; font-size: 12px; font-weight: bold; text-decoration: none;" href="/tags/#{{ tag | cgi_escape }}">#{{ tag }}</a>
-        </div>
-        {% endfor %}
-        <div style="clear: both;"></div>
-        </p>
-      </section>
-      
-      <!-- icons -->
-      {% include body-icons.html %}
+      <div class="{% if page.layout == 'home' or page.layout == 'posts' or page.layout == 'category' or page.layout == 'tags' %}listing{% else %}prose{% endif %}">
+{{ content }}
+      </div>
 
-      <!-- page info -->
-      {% include body-page-info.html %}
-
-      <!-- giscus -->
-      {% include body-giscus.html %}
-
-      <!-- category -->
-      {% if page.category == nil %}
-      {% elsif page.category != "" %}
-        <aside class="aside_inner">
-        {% assign category=page.category %}
-        {% include body-category.html %}
-        </aside>
+      {% if page.tags and page.tags.size > 0 %}
+      <ul class="chips" aria-label="태그">
+        {% for tag in page.tags %}<li><a href="/tags/#{{ tag | cgi_escape }}">#{{ tag }}</a></li>{% endfor %}
+      </ul>
       {% endif %}
 
-      <!-- search -->
-      {% include body-search.html %}
+      {% include body-ads-top.html %}
 
-      <!-- posts -->
-      {% include body-posts.html %}
+      {% if page.collection == 'posts' %}
+        {% include body-related.html %}
+      {% endif %}
 
-    </div>
+      {% unless page.layout == 'home' or page.layout == 'posts' or page.layout == 'category' or page.layout == 'tags' or page.comments == false %}
+        {% include body-giscus.html %}
+        {% include body-page-info.html %}
+      {% endunless %}
+    </main>
 
-    <!-- FOOTER  -->
     {% include body-footer.html %}
-
-    <!-- Java Script Load -->
-    <script async type="text/javascript" src="/assets/js/script.js"></script>
+    <script defer src="/assets/js/simple-jekyll-search.min.js"></script>
+    <script defer src="/assets/js/script.js"></script>
   </body>
 </html>

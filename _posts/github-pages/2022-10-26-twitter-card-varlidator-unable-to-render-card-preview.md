@@ -1,6 +1,6 @@
 ---
 title: 트위터 카드 검증 사이트에서 Unable to render Card preview 에러 발생
-description: Twitter Card Validator에서 GitHub Pages 글 검증시에 Unable to render Card preview 에러가 발생하는 문제
+description: Twitter Card Validator에서 GitHub Pages 글 검증 시 Unable to render Card preview 에러가 발생하는 문제
 category: github-pages
 tags:
 - github-pages
@@ -16,7 +16,7 @@ image: /assets/images/github-pages/twitter-card.png
 콘텐츠를 확산시키기 위함입니다. 
 더 많은 트래픽은 더 많은 광고 수익을 의미합니다. 
 많은 블로그들이 양질의 콘텐츠 작성을 위해 노력합니다. 
-동시에 콘텐츠를 페이스북, 트위터 등의 SNS를 통해 퍼트립니다. 
+동시에 콘텐츠를 페이스북, 트위터 등의 SNS를 통해 퍼뜨립니다. 
 
 
 트위터 카드는 트위터를 통해서 공유되는 페이지의 미리 보기를 제공합니다. 
@@ -24,11 +24,11 @@ image: /assets/images/github-pages/twitter-card.png
 ![트위터 카드 예제](/assets/images/github-pages/twitter-card.png)
 
 
-HTML 메타 테그(Open Graph)
+HTML 메타 태그(Open Graph)
 ---
 
 
-트위터 카드는 HTML에 포함된 메타 테그에서 트위터 관련 정보를 이용합니다.  
+트위터 카드는 HTML에 포함된 메타 태그에서 트위터 관련 정보를 이용합니다.  
 아래는 HTML 헤더에 포함된 트위터 관련 오픈그래프 정보입니다. 
 
 
@@ -69,7 +69,7 @@ HTML 메타 테그(Open Graph)
 ![트위터 카드 검증 실패](/assets/images/github-pages/twitter-card-validator-unable-to-render-card-preview.png)
 
 
-제가 작성한 페이지를 입력했더니 위의 화면처럼 "Unable to render Card preview"라는 메시지를 토해냅니다. 
+제가 작성한 페이지를 입력했더니 위의 화면처럼 "Unable to render Card preview"라는 메시지가 출력됩니다. 
 
 
 [트위터 커뮤니티 관련 글](https://twittercommunity.com/t/unable-to-render-card-preview/173566/42)
@@ -83,13 +83,13 @@ HTML 메타 테그(Open Graph)
 
 
 트위터 카드 검증 사이트에서는 에러가 발생했지만, 
-실제로 트위터로 업로드를 해봤더니 정상적으로 트위터 카드가 발행되었습니다. 
+실제로 트위터에 업로드해 봤더니 정상적으로 트위터 카드가 발행되었습니다. 
 
 
 ![트위터 카드 업로드 오래 걸림](/assets/images/github-pages/unable-to-tweet-with-github-pages.png)
 
 
-다만, 시간이 오래 걸립니다. 거의 10분을 소요된 것 같습니다. 
+다만, 시간이 오래 걸립니다. 거의 10분이 소요된 것 같습니다. 
 위의 화면에서 상당한 지연이 발생한 것을 제외하고는 
 큰 문제 없이 트위터 카드를 발행할 수 있었습니다. 
 
@@ -98,12 +98,12 @@ HTML 메타 테그(Open Graph)
 ---
 
 
-트위터 카드 검증 페이지에서 `Unable to render Card preview' 
+트위터 카드 검증 페이지에서 `Unable to render Card preview` 
 에러가 발생하더라도 트위터 카드 발행이 가능할 수 있습니다. 
 이 부분은 트위터 카드 검증 페이지의 오류로 보입니다. 
 
 
-이 떄는 트위터 관련 메타 테그가 정상적인지 확인하시고, 
+이때는 트위터 관련 메타 태그가 정상적인지 확인하시고, 
 이상이 없다고 생각되면 그냥 트윗을 날리세요. 
 
 

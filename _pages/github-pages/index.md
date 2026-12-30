@@ -1,7 +1,7 @@
 ---
 title: GitHub Pages
 permalink: /002_github_blog/index.html
-description: GitHub API에 관련된 페이지입니다.
+description: GitHub Pages에 관련된 페이지입니다.
 category: github-pages
 tags:
 - github-pages

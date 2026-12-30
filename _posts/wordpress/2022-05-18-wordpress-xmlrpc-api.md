@@ -6,13 +6,13 @@ category: wordpress
 image: /assets/images/wordpress/logo.png
 ---
 많은 웹페이지들이 워드프레스로 만들어지고 있습니다. 
-또한, 네이버 블로그나 티스토리 같은 블로그들을 이용하던 분들 역시도 
+또한, 네이버 블로그나 티스토리 같은 블로그들을 이용하던 분들 역시 
 워드프레스로 많이 넘어가는 것 같습니다. 
 
 
-워드프레스의 강점들을 상당히 많습니다. 
+워드프레스의 강점은 상당히 많습니다. 
 손쉽게 적용하고 사용할 수 있는 다양한 플러그인도 훌륭하고, 
-웹페이지를 자동화할 수 있는 API 역시도 활용도가 높습니다. 
+웹페이지를 자동화할 수 있는 API 역시 활용도가 높습니다. 
 
 
 본 페이지에서는 워드프레스의 xmlrpc API를 이용하는 방법에 대해서 설명합니다.
@@ -21,12 +21,12 @@ image: /assets/images/wordpress/logo.png
 ### 워드프레스 XML-RPC API 페이지
 
 
-워드프레스의 XML-RPC API에 대해서 가장 잘 정리된 페이지는 
+워드프레스의 XML-RPC API에 대해서 가장 잘 정리된 페이지를 보려면 
 [https://codex.wordpress.org/XML-RPC_WordPress_API](https://codex.wordpress.org/XML-RPC_WordPress_API)로 접속하시면 됩니다. 
 
 
-사실 XML-RPC는 워드프레스의 취약점 중의 하나입니다만, 
-여러가지 플러그인들을 이용해서 그런 취약점을 보완할 수 있습니다. 
+사실 XML-RPC는 워드프레스의 취약점 중 하나입니다만, 
+여러 가지 플러그인을 이용해서 그런 취약점을 보완할 수 있습니다. 
 잘만 사용한다면 웹페이지 또는 블로그의 자동화를 이뤄낼 수 있습니다. 
 
 
@@ -35,7 +35,7 @@ image: /assets/images/wordpress/logo.png
 상당히 버벅거리는 현상을 느낄 수 있습니다. 
 
 
-XML-RPC API를 통해서 웹페이지를 생성하고 편집하면 
+XML-RPC API를 통해서 웹페이지를 생성하고 편집하는 것은 
 이런 단점을 보완할 수 있는 훌륭한 수단이 됩니다. 
 
 
@@ -84,7 +84,7 @@ XML-RPC API를 통해서 웹페이지를 생성하고 편집하면
 ```
 
 
-필수적으로 입력해야 하는 id, password, 글번호 3개 항목만 포함시켜서 
+필수적으로 입력해야 하는 id, password, 글 번호 3개 항목만 포함시켜서 
 위와 같이 xml을 생성합니다. 
 
 
@@ -118,7 +118,7 @@ Query를 전송한 URL을 다시 한번 살펴보시기 바랍니다.
 - 잘못된 URL : <code>curl --data @getPost.xml https://웹서버주소/xmlrpc.php</code>
 
 
-이상으로 워드프레스의 XML RPC를 이용해서 
+이상으로 워드프레스의 XML-RPC를 이용해서 
 간단한 query를 진행하는 방법에 대한 설명을 마칩니다. 
 
 

@@ -1,0 +1,20 @@
+---
+layout: default
+---
+<section class="hero">
+  <h1>{{ page.title | default: site.title }}</h1>
+{{ content }}
+  <p class="hero-links"><a class="btn btn-main" href="/posts.html">글 {{ site.posts | size }}개 모두 보기</a> <a class="btn" href="/games/">게임 하러 가기</a></p>
+</section>
+
+<section aria-labelledby="latest">
+  <h2 id="latest">최근 글</h2>
+  <div class="cards">
+    {% for post in site.posts limit:9 %}{% include card.html post=post %}{% endfor %}
+  </div>
+</section>
+
+<section aria-labelledby="topics">
+  <h2 id="topics">주제별로 보기</h2>
+  {% include body-category-summary.html %}
+</section>

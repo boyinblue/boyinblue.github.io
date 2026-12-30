@@ -1,11 +1,11 @@
 ---
-title: react에 대해서 학습한 내용을 기록해두는 페이지입니다. 
-description: react에 대한 내용을 기록해두는 페이지입니다.
+title: React에 대해서 학습한 내용을 기록해두는 페이지입니다. 
+description: React에 대한 내용을 기록해두는 페이지입니다.
 category: react
 image: /assets/images/react/logo.png
 ---
 
-react 학습 사이트
+React 학습 사이트
 ---
 
 {% assign preview_image_url = 'https://reactjs.org/logo-og.png' %}

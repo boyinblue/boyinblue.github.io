@@ -15,7 +15,7 @@ Your subscription suspended: Netflix
 ---
 
 
-필자의 메일에 아래와 같은 메일이 수신되었습니다. 
+필자의 메일함에 아래와 같은 메일이 수신되었습니다. 
 다행히도 해당 메일은 스팸 메일로 분류되어 있었습니다. 
 
 
@@ -30,7 +30,7 @@ Your subscription suspended: Netflix
 보낸 사람의 이메일 주소는 "service817470@servicess.com"으로 되어 있었습니다. 
 
 
-"RESTART MEMBERSHIP"이라는 버튼은 "https://cartoonresearch.com/current/NETFLIX/login" 라는 주소로 연결이 되어 있었습니다. 
+"RESTART MEMBERSHIP"이라는 버튼은 "https://cartoonresearch.com/current/NETFLIX/login" 라는 주소로 연결되어 있었습니다. 
 메일 주소도, 링크 주소의 도메인 네임도 넷플릭스와는 전혀 상관이 없다는 것을 확인할 수 있었습니다. 
 
 
@@ -45,8 +45,8 @@ Your subscription suspended: Netflix
 ![Netflix-scam](https://user-images.githubusercontent.com/50429025/180110103-cc62465e-efcf-48ce-9adc-9cedbbe20f2b.png)
 
 
-해당 페이지에 접속을 해봤더니, 광고 배너가 붙어있는 웹페이지였습니다. 
-더 많은 사람들이 접속을 할수록 더 많은 광고 수익을 얻을 수 있기 때문입니다. 
+해당 페이지에 접속해 봤더니, 광고 배너가 붙어 있는 웹페이지였습니다. 
+더 많은 사람들이 접속할수록 더 많은 광고 수익을 얻을 수 있기 때문입니다. 
 
 
 스캠 관련 다른 사례들
@@ -68,10 +68,10 @@ Your subscription suspended: Netflix
 [트위터 계정 해킹 피해 사례](https://worldclassproduct.tistory.com/entry/%EB%AF%B8%ED%94%84%EC%A7%84%EC%BD%94%EB%A6%AC%EC%95%84-%EB%B3%B8%EC%82%AC%EB%9D%BC%EA%B3%A0-%EC%A3%BC%EC%9E%A5%ED%95%98%EB%8A%94-%EB%A7%88%EC%BC%80%ED%8C%85-%EC%97%85%EC%B2%B4%EC%97%90-%ED%8A%B8%EC%9C%84%ED%84%B0-%EA%B3%84%EC%A0%95%EC%9D%B4-%ED%95%B4%ED%82%B9%EB%8B%B9%ED%96%88%EC%8A%B5%EB%8B%88%EB%8B%A4)
 
 
-### 바이넨스 사칭 메일 스캠
+### 바이낸스 사칭 메일 스캠
 
 
-[바이넨스 사칭 메일 스캠](https://worldclassproduct.tistory.com/entry/%EB%B0%94%EC%9D%B4%EB%84%A8%EC%8A%A4-%EC%82%AC%EC%B9%AD-%EB%A9%94%EC%9D%BC%EC%97%90-%EC%A3%BC%EC%9D%98%ED%95%98%EC%8B%9C%EA%B8%B0-%EB%B0%94%EB%9E%8D%EB%8B%88%EB%8B%A4-Binance-Login-Attempted-from-New-IP-address)
+[바이낸스 사칭 메일 스캠](https://worldclassproduct.tistory.com/entry/%EB%B0%94%EC%9D%B4%EB%84%A8%EC%8A%A4-%EC%82%AC%EC%B9%AD-%EB%A9%94%EC%9D%BC%EC%97%90-%EC%A3%BC%EC%9D%98%ED%95%98%EC%8B%9C%EA%B8%B0-%EB%B0%94%EB%9E%8D%EB%8B%88%EB%8B%A4-Binance-Login-Attempted-from-New-IP-address)
 
 
 결론
@@ -82,19 +82,19 @@ Your subscription suspended: Netflix
 의심되는 이메일 또는 문자를 수신하였다면 아래 사항들을 체크해보시기 바랍니다.
 
 
-### 의심되는 이메일 수신시 
+### 의심되는 이메일 수신 시 
 
 
 - 보낸 사람의 메일 주소를 살펴봅니다. 
 - 링크가 있을 경우 링크 주소를 살펴봅니다. 
-- 첨부파일이 있을 경우 다운로드하거나 실행시키지 않습니다. 
+- 첨부파일이 있을 경우 다운로드하거나 실행하지 않습니다. 
 
 
-### 의심되는 문자 수신시
+### 의심되는 문자 수신 시
 
 
 - 링크가 있을 경우 접속하지 마시기 바랍니다. 
-- 첨부파일이 있을 경우, 다운로드 하거나 실행시키지 않도록 합니다. 
+- 첨부파일이 있을 경우, 다운로드하거나 실행하지 않도록 합니다. 
 
 
 이상입니다. 

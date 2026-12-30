@@ -4,12 +4,12 @@ description: 글쓰기 관련 팁을 제공합니다. 제 글의 아카이브이
 category: writing
 ---
 
->결승전결
+>기승전결
 
 유용한 링크
 ---
 
 
-[국립국어원 표준국어대사전](https://stdict.korean.go.kr 국립국어원 표준국어대사전)
+[국립국어원 표준국어대사전](https://stdict.korean.go.kr '국립국어원 표준국어대사전')
 
 

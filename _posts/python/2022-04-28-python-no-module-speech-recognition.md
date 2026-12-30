@@ -1,14 +1,14 @@
 ---
-title: 파이썬 스크립트 실행시 No module named speech_recognition 에러가 발생했을 때 조치 방법
+title: 파이썬 스크립트 실행 시 No module named speech_recognition 에러가 발생했을 때 조치 방법
 permalink: /004_python/006-python-no-module-speech-recognition.html
-description: 파이썬 스크립트 실행시 No module named speech_recognition 이라는 에러가 발생했을 때 설치해야 하는 패키지명에 대해서 설명합니다. 
+description: 파이썬 스크립트 실행 시 No module named speech_recognition이라는 에러가 발생했을 때 설치해야 하는 패키지명에 대해서 설명합니다. 
 category: python
 image: /assets/images/python/logo.png
 ---
 ### 문제의 상황
 
 
-파이썬을 이용해서 TTS 기능을 하는 스크립트를 작성했습니다. 
+파이썬을 이용해서 음성 인식 기능을 하는 스크립트를 작성했습니다. 
 다른 PC에서 해당 스크립트를 실행해보니 아래와 같은 에러가 발생했습니다. 
 
 
@@ -45,8 +45,8 @@ $ sudo pip3 install SpeechRecognition
 ### 패키지 설치를 위한 스크립트 작성
 
 
-모듈명과 설치해야 할 패키지 명이 상이하기 때문에 
-파이썬 스크립트 배포시에 아래와 같이 패키지 설치를 위한 
+모듈명과 설치해야 할 패키지명이 상이하기 때문에 
+파이썬 스크립트 배포할 때 아래와 같이 패키지 설치를 위한 
 스크립트를 같이 발행하는 것이 좋습니다. 
 
 
@@ -64,8 +64,8 @@ sudo pip3 install SpeechRecognition
 ### 결론
 
 
-파이썬 스크립트 실행시에 
-<code>No module named 'spech_recognition'</code>이라는 에러가 발생했다면
+파이썬 스크립트 실행 시에 
+<code>No module named 'speech_recognition'</code>이라는 에러가 발생했다면
 <code>SpeechRecognition</code>이라는 패키지를 설치해주면 해결됩니다.
 
 

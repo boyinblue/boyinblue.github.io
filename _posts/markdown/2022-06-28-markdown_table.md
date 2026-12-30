@@ -1,7 +1,7 @@
 ---
-title: markdown table 문법
+title: Markdown 표(table) 문법
 permalink: /_pages/markdown/2022-06-28-markdown_table.html
-description: markdown table 문법에 대해서 기록해두는 페이지입니다. 
+description: Markdown 표(table) 문법에 대해서 기록해두는 페이지입니다. 
 category: markdown
 image: /assets/images/markdown/logo.svg
 ---
@@ -29,8 +29,8 @@ Display
 |내용 9|내용 10|내용 11|내용 12|
 
 
-[✔️  markdown 문법](index.html 'markdown 문법에 대해서 기록')
+[✔️  Markdown 문법](/021_markdown/index.html 'Markdown 문법에 대해서 기록')
 ---
 
 
-markdown 문법에 대해서 기록하는 페이지입니다.
+Markdown 문법에 대해서 기록하는 페이지입니다.

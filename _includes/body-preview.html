@@ -1,15 +1,9 @@
-<!-- start of body-preview.html -->
-
-  <div style="height: 300; border-radius: 3px;">
-    <a href="{{ preview_url }}" onmouseover="show_link_info('{{ preview_description }}')" onmouseout="hide_link_info()"><figure><img src="{{ preview_image_url | default site.image.path }}" loading="lazy" style="float: left; width: 20%; height: 100%; border-radius: 10px; margin: 2px;"></figure></a>
-    <div style="float: right; margin: 0; width: 75%; height: 100%;">
-      <h4 style="padding: 0; margin: 0;">{{ preview_title | default "Title을 입력해주세요." }}</h4>
-      <pre style="overflow: hidden">{{ preview_description | default "Description을 입력해주세요." }}</pre>
-      {% if preview_date %}({{ preview_date | date: "%Y-%m-%d" }} 작성) {% endif %}
-      {% if preview_num_of_words %}{{ preview_num_of_words }} 단어 {{ preview_num_of_words | divided_by: 300 }} 분 소요 분량{% endif %}
-    </div>
-    <div style="clear: both; width: 0">
-    </div>
-  </div>
-
-<!-- end of body-preview.html -->
+{% comment %} 본문에서 preview_* 변수를 지정하고 부르는 목록 한 줄 {% endcomment %}
+<div class="rows"><a class="row" href="{{ preview_url }}">
+  {% include thumb.html image=preview_image_url category="글" %}
+  <span class="row-body">
+    <strong>{{ preview_title | default: "제목 없음" }}</strong>
+    {% if preview_description and preview_description != "" %}<span class="card-desc">{{ preview_description | strip_html | truncate: 100 }}</span>{% endif %}
+    {% if preview_date %}<span class="meta">{{ preview_date | date: "%Y. %-m. %-d." }}</span>{% endif %}
+  </span>
+</a></div>

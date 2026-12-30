@@ -1,36 +1,16 @@
-<!DOCTYPE html>
-<html lang="{{ site.lang | default: 'en-US' }}">
-
-  <head>
-    {% include head-custom.html %}
-  </head>
-
-  <body>
-    <!-- Link Info -->
-    <div id="link_info" class="memo"></div>
-
-    <!-- HEADER -->
-    {% include body-header.html %}
-
-    <!-- MAIN CONTENT -->
-    <div id="main_content_wrap" class="outer">
-      <section class="inner">
-
-      <!-- NAV -->
-      {% include body-nav.html %}
-
-      <!-- 상단광고 -->
-      {% include body-ads-top.html %}
-
-      <!-- posts -->
-      {% assign limit = 10 %}
-      {% include body-posts.html %}
-    </div>
-
-    <!-- FOOTER  -->
-    {% include body-footer.html %}
-
-    <!-- Java Script Load -->
-    <script async type="text/javascript" src="/assets/js/script.js"></script>
-  </body>
-</html>
+---
+layout: default
+---
+{{ content }}
+{% assign last_year = "" %}
+{% for post in site.posts %}
+  {% assign year = post.date | date: "%Y" %}
+  {% if year != last_year %}
+    {% unless forloop.first %}</ul>{% endunless %}
+    <h2 id="y{{ year }}">{{ year }}년</h2>
+    <ul class="rows">
+    {% assign last_year = year %}
+  {% endif %}
+  {% include row.html post=post %}
+  {% if forloop.last %}</ul>{% endif %}
+{% endfor %}

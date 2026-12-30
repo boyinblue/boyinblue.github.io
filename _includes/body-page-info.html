@@ -1,78 +1,10 @@
-<!-- start of body header (_includes/body-page-info.html) -->
-
-        <!-- page info -->
-        <div id="page_info" style="display: none;">
-        <aside class="aside_inner">
-        <small style="background-color: #f4d03f; color: #000000; border-radius: 3px; padding: 3px 5px; font-size: 16px; font-weight: bold; text-decoration: none;"> 페이지 정보</small><br>
-        <table>
-          <thead>
-            <tr>
-              <th>구분</th>
-              <th>내용</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>제목</td>
-              <td>{{ page.title }}</td>
-            </tr>
-            <tr>
-              <td>요약</td>
-              <td>{{ page.description }}</td>
-            </tr>
-            <tr>
-              <td>카테고리</td>
-              <td>{% if page.category %}{{ page.category }}{% else %}<b style="color:red">미분류</b>{% endif %}</td>
-            </tr>
-            {% if page.author %}
-            <tr>
-              <td>저자</td>
-              <td>{{ page.author }}</td>
-            </tr>
-            {% endif %}
-            {% if last_modified_at %}
-            <tr>
-              <td>마지막 수정</td>
-              <td>{{ last_modified_at }}</td>
-            </tr>
-            {% endif %}
-            {% if page.last_modified_at %}
-            <tr>
-              <td>마지막 수정</td>
-              <td>{{ page.last_modified_at }}</td>
-            </tr>
-            {% endif %}
-            <tr>
-              <td>디렉토리</td>
-              <td>{{ page.dir }}</td>
-            </tr>
-            <tr>
-              <td>파일명</td>
-              <td>{{ page.name }}</td>
-            </tr>
-            <tr>
-              <td>경로</td>
-              <td>{{ page.path }}</td>
-            </tr>
-                        <tr>
-              <td>URL</td>
-              <td>{{ page.url }}</td>
-            </tr>
-            {% if page.permalink %}
-            <tr>
-              <td>Permalink</td>
-              <td>{{ page.permalink }}</td>
-            </tr>
-            {% endif %}
-            {% if page.image %}
-            <tr>
-              <td>Image</td>
-              <td>{{ page.image }}</td>
-            </tr>
-            {% endif %}
-          </tbody>
-        </table>
-        </aside>
-        </div>
-
-<!-- end of body header (_includes/body-page-info.html) -->
+<details class="panel">
+  <summary>페이지 정보</summary>
+  <dl class="info">
+    <dt>카테고리</dt><dd>{{ page.category | default: "미분류" }}</dd>
+    {% if page.author %}<dt>저자</dt><dd>{{ page.author }}</dd>{% endif %}
+    {% if page.last_modified_at %}<dt>마지막 수정</dt><dd>{{ page.last_modified_at }}</dd>{% endif %}
+    <dt>파일</dt><dd>{{ page.path }}</dd>
+  </dl>
+  <p><a href="{{ site.github.repository_url }}/blob/main/{{ page.path }}">GitHub에서 보기</a> · <a href="{{ site.github.repository_url }}/edit/main/{{ page.path }}">수정하기</a></p>
+</details>

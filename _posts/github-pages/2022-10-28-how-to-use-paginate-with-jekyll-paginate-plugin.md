@@ -74,9 +74,9 @@ layout: null
 
 |변수|용도|비고|
 |---|---|---|
-|site.paginate_path|pagenate 된 페이지들이 서비스될 경로|   |
+|site.paginate_path|paginate된 페이지들이 서비스될 경로|   |
 |paginator.page|페이지 번호|   |
-|paginator.per_page|페이지 별로 표시될 포스트 개수|   |
+|paginator.per_page|페이지별로 표시될 포스트 개수|   |
 |paginator.posts|이 페이지에 포함된 포스트들|   |
 |paginator.total_posts|전체 포스트 개수|   |
 |paginator.total_pages|전체 페이지 개수|   |
@@ -90,7 +90,7 @@ layout: null
 ---
 
 
-- [x] paginate를 이용하기 위해서는 반드시 /index.html 파일만 가능하다. 
+- [x] paginate를 이용할 수 있는 파일은 /index.html뿐이다. 
 - [x] permalink를 이용해서는 안 된다. 
 - [x] md 파일이 아닌 html 형식의 파일만 이용 가능하다. 
 

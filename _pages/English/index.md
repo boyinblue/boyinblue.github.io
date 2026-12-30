@@ -4,7 +4,7 @@ permalink: /900_english/index.html
 description: 영어 학습을 위한 페이지입니다. 
 category: English
 ---
-외국계 회사를 다니다보니 영어에 대한 필요성이 높습니다. 
+외국계 회사를 다니다 보니 영어에 대한 필요성이 높습니다. 
 랭디, YBM 전화영어, 굿모닝쌤, 캐럿글로벌 등을 통해서 
 영어 실력을 키우기 위해 노력해왔습니다. 
 
@@ -230,7 +230,7 @@ seldom
 화학 관련 단어들
 ---
 
-protain : 단백질
+protein : 단백질
 enzyme(엔자임)
 substrate : 기질
 speed up chemical reactions
@@ -246,9 +246,9 @@ coral reef : 산호초 (ex : On its coasts are coral reefs and volcanic beaches)
 학교 생활 관련 단어들
 ---
 
-master degree : 석사
+master's degree : 석사
 stipend(스타이픈드) : 장학금
-at collage, at the university : 학교 앞에는 at을 붙여야 한다.
+at college, at the university : 학교 앞에는 at을 붙여야 한다.
 SOI : 
 CV : 
 
@@ -257,7 +257,7 @@ CV :
 ---
 
 thesis(써씨스) : 논문
-hyperthesis : 가설
+hypothesis : 가설
 experimental : 실험적인
 feasibility : 실현 가능성
 
@@ -267,7 +267,7 @@ feasibility : 실현 가능성
 
 enzyme(엔자임) : 효소의
 substrate : 기질
-protain : 프로틴
+protein : 프로틴
 speed up chemical reactions : 화학 작용을 가속화하다
 
 
@@ -287,7 +287,7 @@ global warming
 회사 관련 단어들
 ---
 
-entreprenieurial(엔트리프리뉴리얼) : 기억가적인
+entrepreneurial(엔트리프리뉴리얼) : 기업가적인
 subsidiary : 자회사의
 profitable : 
 sustainable : 지속 가능한
@@ -382,6 +382,6 @@ state-of-the-art : 최첨단의
 stands for (ex: MoE stands for mixture of expert)
 break down : 쪼개서 설명하다
 narrow down : 선택지를 줄이다
-over the past few years : 지난 몇년 동안
+over the past few years : 지난 몇 년 동안
 raise the bar : 목표를 높게 잡다.
 lay one's eyes on ~ : ~에 시선을 집중하다

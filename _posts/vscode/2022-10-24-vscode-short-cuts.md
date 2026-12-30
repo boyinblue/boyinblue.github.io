@@ -10,27 +10,27 @@ image: /assets/images/vscode/vscode-shortcuts-for-linux.png
 
 Visual Studio Code 단축키
 ---
-수많은 SW개발자들이 무료로 사용할 수 있는 Visual Studio Code 편집기를 사용하고 있습니다. 
+수많은 SW 개발자들이 무료로 사용할 수 있는 Visual Studio Code 편집기를 사용하고 있습니다. 
 다양한 플랫폼에서 다양한 편집 기능을 무료로 사용할 수 있어서 아주 만족스러운 툴입니다. 
-몇 년 전 까지만해도 많은 개발자들이 Source Insight와 같은 유료 편집 프로그램들을 사용했었습니다. 
+몇 년 전까지만 해도 많은 개발자들이 Source Insight와 같은 유료 편집 프로그램들을 사용했었습니다. 
 요즘 젊은 개발자들은 Source Insight보다 vscode를 훨씬 더 많이 사용하는 추세입니다. 
 
 
-주의할 점은 vscode의 윈도우즈 단축키와 리눅스 단축키가 서로 상이하다는 것입니다. 
-리눅스의 단축키와 윈도우즈의 그것이 다른 부분에 대해서는 따로 표기해두겠습니다. 
+주의할 점은 vscode의 윈도우 단축키와 리눅스 단축키가 서로 상이하다는 것입니다. 
+리눅스의 단축키와 윈도우의 단축키가 다른 부분에 대해서는 따로 표기해 두겠습니다. 
 
 
 
 리눅스 단축키
 ---
 
-[![리눅스 단축키](/assets/images/vscode/vscode-shortcuts-for-linux.png '리눅스 단축키')](/assets/images/vscode/vscode-shortcuts-for-linux.png '리눅    스 단축키')
+[![리눅스 단축키](/assets/images/vscode/vscode-shortcuts-for-linux.png '리눅스 단축키')](/assets/images/vscode/vscode-shortcuts-for-linux.png '리눅스 단축키')
 
 
 vscode 단축키 확인하는 방법
 ---
 <kbd>Ctrl</kbd> + <kbd>P</kbd>를 누른 후에, shortcuts를 입력하면 단축키를 확인하실 수 있습니다. 
-참고로, 단축키는 입맛에 맛에 설정이 가능합니다. 
+참고로, 단축키는 입맛에 맞게 설정이 가능합니다. 
 
 
 검색 기능

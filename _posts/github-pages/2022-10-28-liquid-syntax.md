@@ -9,10 +9,10 @@ image: https://shopify.github.io/liquid/images/icons/water-drop-64x.png
 ---
 
 
-#### abs (절대값 구하기)
+#### abs (절댓값 구하기)
 
 
-절대값을 구하는 필터
+절댓값을 구하는 필터
 
 
 ```
@@ -29,9 +29,9 @@ image: https://shopify.github.io/liquid/images/icons/water-drop-64x.png
 ```
 
 
-#### newline_to_br (개행을 br 테그로 변환)
+#### newline_to_br (개행을 br 태그로 변환)
 ---
-개행을 br 테그로 변환
+개행을 br 태그로 변환
 
 
 ```
@@ -54,10 +54,10 @@ there
 ```
 
 
-#### strip_html (html 테그 제거)
+#### strip_html (html 태그 제거)
 
 
-HTML 테그를 제거하는 필터
+HTML 태그를 제거하는 필터
 
 
 ---
@@ -74,7 +74,7 @@ Have you read Uiysses?
 ```
 
 
-참고할만한 페이지
+참고할 만한 페이지
 ---
 
 

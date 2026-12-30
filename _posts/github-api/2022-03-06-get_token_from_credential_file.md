@@ -2,15 +2,15 @@
 title: GitHub API git-credentials 파일로부터 id와 token을 안전하게 파싱하는 방법
 permalink: /001_github_api/002_get_token_from_credential_file.html
 category: github-api
-description: Bash 쉘 스크립트 및 파이썬 스크립트를 이용하여 GitHub 토큰를 파싱하는 방법을 설명합니다.
+description: Bash 쉘 스크립트 및 파이썬 스크립트를 이용하여 GitHub 토큰을 파싱하는 방법을 설명합니다.
 image: /assets/images/github-api/logo.png
 ---
 GitHub API를 사용하기 위해서는 인증 과정이 필요합니다. 
-깃헙에서 토큰을 발급받아서 서버와 통신하는 방식은 SW 개발자들 사이에서 널리 사용되고 있습니다. 
+깃허브에서 토큰을 발급받아서 서버와 통신하는 방식은 SW 개발자들 사이에서 널리 사용되고 있습니다. 
 credential을 저장할 수 있도록 설정해두면 ID와 token을 매번 입력하지 않아도 되어 편리합니다. 
 
 
-이 때 토큰은 홈 디렉토리 내에 <code>.git-credentials</code> 파일에 저장되고, 필요시 해당 파일을 파싱하여 GitHub API 통신시에 활용하면 편리합니다. 
+이때 토큰은 홈 디렉토리 안의 <code>.git-credentials</code> 파일에 저장되고, 필요할 때 해당 파일을 파싱하여 GitHub API 통신에 활용하면 편리합니다. 
    
 
 본 페이지에서 다루는 내용
@@ -72,7 +72,7 @@ $ git config --global credential.helper store
 </code></pre>   
    
 
-위와 같이 입력한 이후에  *git pull* 또는 *git push* 같은 명령을 입력하고 인증 정보를 입력하면 아래와 같이 홈 디렉토리에 .git-credentials 라는 파일이 생성됩니다.   
+위와 같이 입력한 이후에  *git pull* 또는 *git push* 같은 명령을 입력하고 인증 정보를 입력하면 아래와 같이 홈 디렉토리에 .git-credentials라는 파일이 생성됩니다.   
    
 <pre><code>
 $ ls ~/.git-credentials -all
@@ -94,7 +94,7 @@ https://boyinblue:\*******************@github.com
 </code></pre>   
 
 
-저장되는 형식은 https://{id}:{token}@github.com 형식으로 저장이 됩니다. 
+저장되는 형식은 https://{id}:{token}@github.com 형식으로 저장됩니다. 
 GitHub API를 호출하기 위한 토큰을 위의 파일에서 파싱해서 사용하면 됩니다. 
 
 
@@ -103,8 +103,8 @@ GitHub API를 호출하기 위한 토큰을 위의 파일에서 파싱해서 사
 
 
 그럼 지금부터 .git-credentials 파일로부터 토큰을 파싱하는 방법을 설명하겠습니다. 
-토큰 값은 노출되어서는 안되기 때문에 스크립트나 별도의 파일에 저장되지 않도록 각별히 유의하시기 바랍니다. 
-특히, 토큰값이 포함된 파일이 GitHub에 commit 되는 순간 해당 토큰은 보안 이슈로 즉각 파기되어 사용할 수 없습니다. 
+토큰 값은 노출되어서는 안 되기 때문에 스크립트나 별도의 파일에 저장되지 않도록 각별히 유의하시기 바랍니다. 
+특히, 토큰값이 포함된 파일이 GitHub에 commit되는 순간 해당 토큰은 보안 이슈로 즉각 파기되어 사용할 수 없습니다. 
 
 
 <pre><code>
@@ -129,7 +129,7 @@ echo "token : ${token}"
 [get\_token\_from\_credential.sh](https://raw.githubusercontent.com/boyinblue/blog_automation/main/get_token_from_credential.sh "get_token_from_credential.sh")
    
 
-다운로드가 번거로우신 분들은 아래와 같이 wget 명령을 통해서 해당 스크립트를 손쉽게 다운로드 하실 수 있습니다.   
+다운로드가 번거로우신 분들은 아래와 같이 wget 명령을 통해서 해당 스크립트를 손쉽게 다운로드하실 수 있습니다.   
    
 
 <pre><code>
@@ -147,7 +147,7 @@ credential=${credential%%@\*}
 </code></pre>
    
 
-가장 먼저 "https://" 부분을 제거한 후, '@' 부터의 부분을 제거합니다. 
+가장 먼저 "https://" 부분을 제거한 후, '@'부터의 부분을 제거합니다. 
 이 과정이 끝나면 credential 변수에 인증정보가 "{id}:{token}" 형식으로 저장됩니다.   
    
 
@@ -176,7 +176,7 @@ token : ************
 ---
 
 
-이번에는 추가적으로 파이썬 스크립트를 이용해서 토큰을 가져오는 방법을 
+이번에는 파이썬 스크립트를 이용해서 토큰을 가져오는 방법을 
 추가로 설명드리겠습니다.
 
 
@@ -244,7 +244,7 @@ for line in lines:
 
 
 홈 디렉토리 경로를 가져오고, 토큰 파일 존재 여부를 확인하기 위해서 
-os 패키지를 import 시켜야 합니다. 
+os 패키지를 import해야 합니다. 
 
 
 ### 토큰 파일 경로 구하기
@@ -265,7 +265,7 @@ token_file = "{}/.git-credentials".format(home_dir)
 
 
 즉, Bash에서는 허용되는 <code>~/.git-credentials</code> 대신에, 
-<code>/home/username/.get-credentials</code>와 같이 절대 경로를 사용해야 합니다. 
+<code>/home/username/.git-credentials</code>와 같이 절대 경로를 사용해야 합니다. 
 
 
 이유는 파이썬 언어는 여러 OS에서 실행할 수 있어야 하기 때문에 
@@ -296,8 +296,8 @@ lines = fp.readlines()
 
 
 토큰 파일로부터 크레덴셜 정보를 모두 가져옵니다.
-대부분의 경우는 크레덴셜 정보가 하나 뿐이지만, 
-여러 프로젝트를 진행할 경우 다수의 깃헙 서버의 크레덴셜 정보가 
+대부분의 경우는 크레덴셜 정보가 하나뿐이지만, 
+여러 프로젝트를 진행할 경우 다수의 깃허브 서버의 크레덴셜 정보가 
 하나의 파일에 누적 저장될 수 있기 때문입니다. 
 
 
@@ -324,7 +324,7 @@ for line in lines:
 ```
 
 
-크레데셜 정보는 "https://{user}:{token}@github.com" 형식으로 저장되기 때문에 
+크레덴셜 정보는 "https://{user}:{token}@github.com" 형식으로 저장되기 때문에 
 "https://" 부분을 제거하고, "@github.com" 부분을 제거해주고 시작합니다. 
 
 
@@ -338,10 +338,10 @@ for line in lines:
 
 
 본 페이지에서는 GitHub의 토큰 정보가 어느 파일에 저장되는지와, 
-토큰 정보를 포컬 파일에 저장해두는 방법에 대해서 다루었습니다. 
+토큰 정보를 로컬 파일에 저장해두는 방법에 대해서 다루었습니다. 
 
 
-아울러, 배쉬 스크립트와 파이썬 스크립트로 해당 파일을 
+아울러, 배시 스크립트와 파이썬 스크립트로 해당 파일을 
 파싱하는 방법에 대해서도 설명드렸습니다. 
 
    

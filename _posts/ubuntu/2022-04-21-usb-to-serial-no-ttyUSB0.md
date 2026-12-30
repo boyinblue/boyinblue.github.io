@@ -1,29 +1,29 @@
 ---
-title: USB-to-Serial 장치를 연결했지만 /dev/tty/ttyUSB0 파일이 생성되지 않는 경우 조치 방법
+title: USB-to-Serial 장치를 연결했지만 /dev/ttyUSB0 파일이 생성되지 않는 경우 조치 방법
 permalink: /008_ubuntu/008-usb-to-serial-no-ttyUSB0.html
 description: Ubuntu Linux 22.04에 USB-to-Serial 장치를 연결했지만 ttyUSB0 파일이 생성되지 않는 경우 조치 방법 설명
 category: ubuntu
 image: /assets/images/ubuntu/logo.png
 ---
 리눅스 PC에 <code>USB-to-Serial</code> 케이블을 연결하면 자동으로 
-<code>/dev/ttyUSB0</code>와 같은 장치 파일일 생성되어야 합니다. 
+<code>/dev/ttyUSB0</code>와 같은 장치 파일이 생성되어야 합니다. 
 
 
-만약, 여러개의 USB-to-Serial 케이블을 연결했다면, 
+만약, 여러 개의 USB-to-Serial 케이블을 연결했다면, 
 <code>/dev/ttyUSB0</code>, <code>/dev/ttyUSB1</code> 등 
-여러개의 장치 파일이 생성되어야 합니다.
+여러 개의 장치 파일이 생성되어야 합니다.
 
 
 하지만 최근 Ubuntu Linux 22.04로 업그레이드한 이후부터는 
 USB-to-Serial 케이블을 연결해도 /dev/ttyUSB0와 같은 파일들이 
-제대로 생성되지 못하는 문제가 목격되고 있습니다. 
+제대로 생성되지 않는 문제가 목격되고 있습니다. 
 
 
 정확히 이야기하자면, /dev/ttyUSB0 파일이 생성되었다가, 
-금새 사라진다는 것이 좀 더 정확한 표현입니다. 
+금세 사라진다는 것이 좀 더 정확한 표현입니다. 
 
 
-이 문제를 정의하고 해결하는 방법에 대해서 설명을 드리고자 합니다. 
+이 문제를 정의하고 해결하는 방법에 대해서 설명드리고자 합니다. 
 
 
 문제의 현상
@@ -33,7 +33,7 @@ USB-to-Serial 케이블을 연결해도 /dev/ttyUSB0와 같은 파일들이
 문제를 정확히 정의하고 원인을 찾아야 정확한 해결이 가능합니다. 
 
 
-<code>lsusb</code>명령을 통해서 인식된 USB 장치들을 확인합니다.
+<code>lsusb</code> 명령을 통해서 인식된 USB 장치들을 확인합니다.
 
 
 ```bash
@@ -87,7 +87,7 @@ UDEV  [82549.974262] unbind   /devices/platform/scb/fd500000.pcie/pci0000:00/000
 
 
 로그를 잘 살펴보면 ttyUSB0로 add되고 bind된 이후에, 
-unbind되고 remove 된 것을 알 수 있습니다. 
+unbind되고 remove된 것을 알 수 있습니다. 
 
 
 ```
@@ -115,7 +115,7 @@ UDEV  [82549.965710] remove   /devices/platform/scb/fd500000.pcie/pci0000:00/000
 
 
 <code>/usr/lib/udev/rules.d/85-brltty.rules</code> 파일을 열어서 
-USB-to-Serial로 인식된 코드를 주석 처리 합니다. 
+USB-to-Serial로 인식된 코드를 주석 처리합니다. 
 
 
 ### 기존 설정
@@ -175,7 +175,7 @@ $ sudo reboot
 ```
 
 
-재부팅후에 USB-to-Serial 케이블이 제대로 인식되었는지 살펴봅니다. 
+재부팅 후에 USB-to-Serial 케이블이 제대로 인식되었는지 살펴봅니다. 
 
 
 ```bash
@@ -208,4 +208,4 @@ Codename:	jammy
 Ubuntu Linux 22.04에서 USB-to-Serial 장치를 연결했음에도 불구하고 
 ttyUSB0와 같은 파일이 생성되지 않을 때는 
 <code>/usr/lib/udev/rules.d/85-brltty.rules</code> 파일에서 
-해당 부분을 주석 처리하고 재부팅하면 깔끔하게 해결이 됩니다. 
+해당 부분을 주석 처리하고 재부팅하면 깔끔하게 해결됩니다. 

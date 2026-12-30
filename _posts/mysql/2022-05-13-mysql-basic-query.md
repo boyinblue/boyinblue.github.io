@@ -1,11 +1,11 @@
 ---
-title: mySQL 기본 명령어 정리
+title: MySQL 기본 명령어 정리
 permalink: /_pages/mysql/2022-05-13-mysql-basic-query.html
-description: mySQL 기본적인 명령어를 기록해두는 페이지입니다.
+description: MySQL 기본적인 명령어를 기록해두는 페이지입니다.
 image: /assets/images/mysql/mysql-service-is-running-well.png
 category: mysql
 ---
-### mySQL 설치 방법
+### MySQL 설치 방법
 
 
 Ubuntu Linux 기준으로 설명드립니다. 
@@ -24,7 +24,7 @@ $ sudo apt-get install
 ```
 
 
-### mySQL 서비스 동작 상태 확인
+### MySQL 서비스 동작 상태 확인
 
 
 설치가 정상적으로 되었다면, 서비스가 정상적으로 돌아야 합니다.
@@ -42,10 +42,10 @@ $ sudo service mysql status
 ![mysql 서비스가 정상적으로 실행중인 상태](/assets/images/mysql/mysql-service-is-running-well.png)
 
 
-### mySQL 콘솔 접속 방법
+### MySQL 콘솔 접속 방법
 
 
-<code>sudo mysql -uroot -p</code> 명령으로 mySQL 콘솔에 접속을 합니다. 
+<code>sudo mysql -uroot -p</code> 명령으로 MySQL 콘솔에 접속합니다. 
 *반드시 sudo 권한으로 실행해야 합니다.* 
 그렇지 않으면 아래와 같이 <code>ERROR 1698 (28000)</code> 에러가 뜹니다. 
 
@@ -57,16 +57,16 @@ ERROR 1698 (28000): Access denied for user 'root'@'localhost'
 ```
 
 
-mySQL 콘솔에 정상적으로 접속이 되면 
+MySQL 콘솔에 정상적으로 접속이 되면 
 <code>mysql\></code> 프롬프트가 표시됩니다. 
 
 
-### SQL 쿼리시에 주의할 점
+### SQL 쿼리 시에 주의할 점
 
 
 *SQL 쿼리는 <code>;</code>로 끝나야 합니다.*
 세미콜론을 입력하지 않고 엔터키를 누르면 
-SQL은 쿼리가 계속되는지 알고 개행된 상태로 쿼리를 계속 받게 됩니다. 
+SQL은 쿼리가 계속되는 줄 알고 개행된 상태로 쿼리를 계속 받습니다. 
 
 
 이 점에 유의하시기 바랍니다. 
@@ -102,7 +102,7 @@ mysql> show databases;
 ```
 
 
-### 데이베이스 선택
+### 데이터베이스 선택
 
 
 <code>use</code> 명령을 통해서 데이터베이스를 선택할 수 있습니다. 
@@ -119,7 +119,7 @@ wordpress라는 데이터베이스가 선택되었습니다.
 
 
 만약 데이터베이스를 선택하지 않은 상태에서 테이블을 살펴보면, 
-<code>ERROR 1046 (3D000)</code> 에러가 발생하게 됩니다. 
+<code>ERROR 1046 (3D000)</code> 에러가 발생합니다. 
 
 
 ```sql
@@ -166,7 +166,7 @@ mysql> show tables;
 ### 테이블의 모든 내용을 출력하는 명령
 
 
-가장 기본이되는 <code>select</code> 명령이 등장할 차례입니다. 
+가장 기본이 되는 <code>select</code> 명령이 등장할 차례입니다. 
 
 
 ```sql
@@ -246,11 +246,11 @@ Query OK, 1 row affected (0.07 sec)
 
 
 세미콜론을 입력하지 않으면 쿼리를 계속 입력할 수 있기 때문에 
-쿼리가 길어질 때는 여러줄로 표시할 수 있어서 편리합니다. 
+쿼리가 길어질 때는 여러 줄로 표시할 수 있어서 편리합니다. 
 
 
-다시 <code>select 구문</code>을 사용하여 
-제대로 업데이트 되었는지 확인합니다.
+다시 <code>select</code> 구문을 사용하여 
+제대로 업데이트되었는지 확인합니다.
 
 
 ```
@@ -258,7 +258,7 @@ mysql> select user_login, user_email from wp_users;
 ```
 
 
-### mySQL 콘솔 종료 방법
+### MySQL 콘솔 종료 방법
 
 
-<code>quit;</code> 명령을 입력하면 mySQL 콘솔을 종료시킬 수 있습니다. 
+<code>quit;</code> 명령을 입력하면 MySQL 콘솔을 종료할 수 있습니다. 

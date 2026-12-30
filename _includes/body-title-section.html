@@ -1,10 +1,12 @@
-<!-- start of body header (_includes/body-title-section.html) -->
-
-        {% assign url = site.url | remove_first: "https://" | append: page.url %}
-        {% if page.title %}<h1>{{ page.title }}</h1>{% endif %}
-        <div style="position:absolute; border: 0px; top:-3px; right:0px;"><a href="https://hits.sh/{{ url }}/"><img alt="Hits" style="border: 0px; margin: 0px;" src="https://hits.sh/{{ url }}.svg?view=today-total"/></a></div>
-        {% if page.description %}<blockquote>{{ page.description }}</blockquote>{% endif %}
-        {% capture image_url %}{% if page.image.path %}{{ page.image.path }}{% elsif page.image %}{{ page.image }}{% else %}{{ site.image }}{% endif %}{% endcapture %}
-        {% if image_url != site.image %}<img src="{{ image_url }}">{% endif %}
-
-<!-- end of body header (_includes/body-title-section.html) -->
+{% assign t_img = page.image.path | default: page.image | default: "" | strip %}
+{% assign hits_url = site.url | remove_first: "https://" | append: page.url %}
+<header class="page-head">
+  {% if page.category and page.collection == 'posts' %}<a class="eyebrow" href="/category/#{{ page.category }}">{{ page.category }}</a>{% endif %}
+  {% if page.title %}<h1>{{ page.title }}</h1>{% endif %}
+  {% if page.description and page.description != page.title %}<p class="lead">{{ page.description }}</p>{% endif %}
+  {% if page.collection == 'posts' %}
+  {% assign minutes = page.content | number_of_words | divided_by: 300 | plus: 1 %}
+  <p class="meta"><time datetime="{{ page.date | date: '%Y-%m-%d' }}">{{ page.date | date: "%Y년 %-m월 %-d일" }}</time> · 읽는 데 약 {{ minutes }}분 <a class="hits" href="https://hits.sh/{{ hits_url }}/"><img alt="방문자 수" loading="lazy" src="https://hits.sh/{{ hits_url }}.svg?view=today-total"></a></p>
+  {% endif %}
+  {% unless t_img == "" or t_img == site.image or t_img contains "logo." %}<img class="cover" src="{{ t_img }}" alt="">{% endunless %}
+</header>

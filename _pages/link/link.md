@@ -11,7 +11,7 @@ description: 각종 유용한 링크를 제공합니다.
 
 구글
 ---
-- [구글 애널리닉스](https://analytics.google.com '구글 애널리틱스')
+- [구글 애널리틱스](https://analytics.google.com '구글 애널리틱스')
 - [구글 서치 콘솔](https://search.google.com/search-console '구글 서치콘솔')
 - [구글 애드센스](https://www.google.com/adsense '구글 애드센스')
 
@@ -36,7 +36,7 @@ SNS
 ---
 - [트위터](https://twitter.com)
 - [페이스북](https://www.facebook.com/profile.php?id=100001470561808)
-- [인스타그램 (esregnet0409](https://www.instagram.com/esregnet0409)
+- [인스타그램 (esregnet0409)](https://www.instagram.com/esregnet0409)
 - [인스타그램 (es_regnet_0409)](https://www.instagram.com/es_regnet_0409)
 
 FW개발자 블로그 카테고리들

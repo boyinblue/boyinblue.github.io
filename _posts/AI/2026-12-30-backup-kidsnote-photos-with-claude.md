@@ -2,6 +2,7 @@
 title: 클로드(Claude)로 키즈노트 사진과 동영상 한 번에 백업하는 방법
 description: 클로드에게 부탁해서 키즈노트 알림장과 앨범의 사진, 동영상을 PC로 한 번에 내려받는 방법을 정리했습니다.
 category: AI
+image: /assets/images/AI/2026-12-30-kidsnote-backup.png
 ---
 
 

@@ -1,9 +1,8 @@
 <!-- start custom head snippets, customize with your own _includes/head-custom.html file -->
 
     <meta charset='utf-8'>
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width,maximum-scale=2">
-    <link rel="stylesheet" type="text/css" media="screen" href="{{ '/assets/css/style.css?v=' | append: site.github.build_revision | relative_url }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" type="text/css" href="/assets/css/style.css?v={{ site.github.build_revision }}">
 
 {% seo %}
 
@@ -17,6 +16,9 @@
 <meta property="article:modified_time" content="{{ page_lastmod | date_to_xmlschema }}">
 {% endif %}
 
+<link rel="shortcut icon" type="image/png" href="/assets/favicon.png">
+
+{% if jekyll.environment == "production" %}
 <!-- Global site tag (gtag.js) - Google Analytics -->
 <script async src="https://www.googletagmanager.com/gtag/js?id={{ site.google_analytics }}"></script>
 <script>
@@ -39,8 +41,6 @@
     })(window, document, "clarity", "script", "ayqtaeludf");
 </script>
 
-<!-- You can set your favicon here -->
-<link rel="shortcut icon" type="image/x-icon" href="{{ '/assets/favicon.png' | relative_url }}">
 
 <script async type="text/javascript" src="//wcs.naver.net/wcslog.js"></script>
 <script async type="text/javascript">
@@ -50,5 +50,6 @@ if(window.wcs) {
 wcs_do();
 }
 </script>
+{% endif %}
 
 <!-- end custom head snippets -->

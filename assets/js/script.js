@@ -1,54 +1,41 @@
-const link_info = document.getElementById("link_info");
-const header_wrap = document.getElementById("header_wrap");
-document.addEventListener("mousemove", function(e) { // mousemove이벤트를 이용해 움
-    // 마우스의 좌표는 clientX와 clientY를 이용해 알수 있다. -> 브라우저 window의 좌표값 위치를 전달한다.
-    // pageX, pageY와는 다름.
-    const mouseX = e.pageX + 10;
-    const mouseY = e.pageY;
-    link_info.style.left = mouseX + "px";
-    link_info.style.top = mouseY + "px";
+(function () {
+  function toggle(btn, panel, onOpen) {
+    if (!btn || !panel) return;
+    btn.addEventListener('click', function () {
+      var open = btn.getAttribute('aria-expanded') !== 'true';
+      btn.setAttribute('aria-expanded', String(open));
+      if (panel.id === 'search-panel') panel.hidden = !open;
+      else panel.classList.toggle('open', open);
+      if (open && onOpen) onOpen();
     });
-
-document.addEventListener("scroll", function() { // scroll이벤트를 이용
-    // 마우스의 좌표는 clientX와 clientY를 이용해 알수 있다. -> 브라우저 window의 좌표값 위치를 전달한다.
-    // pageX, pageY와는 다름.
-    var currentScrollValue = document.documentElement.scrollTop;
-//    console.log("currentScrollValue is " + currentScrollValue);
-    
-    if( currentScrollValue === 0 ) {
-        //header_wrap.style.opacity = 1;
-        header_wrap.style.display = 'block';
-    }
-    else {
-        //header_wrap.style.opacity = 0.4;
-        header_wrap.style.display = 'none';
-    }
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && btn.getAttribute('aria-expanded') === 'true') { btn.click(); btn.focus(); }
     });
+  }
+  var nav = document.getElementById('site-nav');
+  var input = document.getElementById('search-input');
+  toggle(document.getElementById('menu-open'), nav);
+  toggle(document.getElementById('search-open'), document.getElementById('search-panel'), function () { input.focus(); });
 
-function show_link_info(msg) {
-    link_info.style.display = "block"
-    link_info.innerText = msg;
-}
+  if (nav) Array.prototype.forEach.call(nav.querySelectorAll('a'), function (a) {
+    if (a.pathname === location.pathname) a.setAttribute('aria-current', 'page');
+  });
 
-function hide_link_info() {
-    link_info.style.display = "none"
-}
+  // 넓은 표가 화면을 밀어내지 않도록 감싼다
+  Array.prototype.forEach.call(document.querySelectorAll('.prose table'), function (t) {
+    if (t.closest('.highlight, .table-wrap')) return;
+    var w = document.createElement('div');
+    w.className = 'table-wrap'; w.tabIndex = 0;
+    t.parentNode.insertBefore(w, t); w.appendChild(t);
+  });
 
-function show_page_info() {
-    const page_info = document.getElementById("page_info");
-    page_info.style.display = "block";
-}
-
-function show_comment() {
-    const comment_window = document.getElementById("disqus_window");
-    comment_window.style.display = "block";
-}
-
-const nav_bar = document.getElementById("left_bar");
-function toggle_menu() {
-    if ( nav_bar.style.display != 'block' ) {
-        nav_bar.style.display = 'block';
-    } else {
-        nav_bar.style.display = 'none';
-    }
-}
+  if (window.SimpleJekyllSearch && input) window.SimpleJekyllSearch({
+    searchInput: input,
+    resultsContainer: document.getElementById('results-container'),
+    json: '/search.json',
+    searchResultTemplate: '<li><a href="{url}">{title}</a></li>',
+    noResultsText: '<li>찾는 글이 없습니다.</li>',
+    limit: 30,
+    fuzzy: false
+  });
+})();
