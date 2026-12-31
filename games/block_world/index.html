@@ -2842,7 +2842,7 @@ const MEAT_PRICE = 5;
 const SHOP = [
   { id: 'tower', ic: '🗼', name: '방어 타워', lv: 3, price: 100, info: () => `괴물을 알아서 쏴요. 가까울수록 잘 맞아요 (사거리 ${towerRange()}칸). 가진 것 ${P.towers}개`, buy() { P.towers++; selectSlot(HOTBAR.indexOf(B.TOWER)); return isTouch ? '방어 타워를 샀어요! 땅을 보고 🧱 버튼으로 세워요' : '방어 타워를 샀어요! 땅을 보고 오른쪽 클릭으로 세워요'; } },
   { ic: '📦', name: '탄알 50발', lv: 1, price: 20, info: () => `지금 ${P.ammo}발`, full: () => P.ammo >= MAX_AMMO, buy() { P.ammo = Math.min(MAX_AMMO, P.ammo + 50); return '탄알을 샀어요!'; } },
-  { ic: '🧨', name: 'TNT 3개', lv: 2, price: 40, info: () => `지금 ${P.tnt}개`, buy() { P.tnt += 3; return 'TNT를 샀어요!'; } },
+  { ic: '🧨', name: 'TNT 10개', lv: 2, price: 1000, info: () => `지금 ${P.tnt}개`, buy() { P.tnt += 10; return 'TNT를 샀어요!'; } },
   { ic: '❤️', name: '체력 가득 채우기', lv: 1, price: 30, info: () => `지금 ${Math.ceil(P.hp)}`, full: () => P.hp >= MAX_HP, buy() { P.hp = MAX_HP; return '체력이 가득 찼어요!'; } },
   { id: 'missile', ic: '🚀', name: '미사일 발사대', lv: 4, price: 200, info: () => `괴물을 쫓아가 터지는 미사일을 쏴요 (사거리 ${MISSILE_RANGE}칸, 4초에 한 발). 하늘이 보이는 곳에 세워요. 가진 것 ${P.missiles}개`, buy() { P.missiles++; selectSlot(HOTBAR.indexOf(B.MISSILE)); return `미사일 발사대를 샀어요! 땅을 보고 ${isTouch ? '🧱 버튼' : '오른쪽 클릭'}으로 세워요`; } },
   { ic: '💂', name: '용병', lv: MERC_LV, price: MERC_PRICE, info: () => `괴물을 찾아다니며 총으로 싸워요. 괴물에 닿으면 체력이 줄고, 다 떨어지면 사라져요. 지금 ${mercs.length}명 (${MAX_MERCS}명까지)`, full: () => mercs.length >= MAX_MERCS, buy() { mercs.push(newMerc()); mercPuff(mercs[mercs.length - 1]); return '용병이 왔어요! 괴물이 나타나면 알아서 싸워요'; } },
