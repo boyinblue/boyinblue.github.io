@@ -72,7 +72,7 @@
     </div>
     <nav class="toc">
       <a href="#start">1. 시작하기</a><a href="#move">2. 걷고 둘러보기</a><a href="#build">3. 부수고 쌓기</a>
-      <a href="#pick">4. 블록 고르기</a><a href="#fly">5. 하늘 날기</a><a href="#hp">6. 체력</a><a href="#tnt">7. TNT</a><a href="#rifle">8. 라이플과 괴물</a><a href="#rpg">💥 RPG와 핵폭탄</a><a href="#level">⭐ 레벨과 캐쉬</a><a href="#tower">🗼 방어 타워</a><a href="#missile">🚀 미사일</a><a href="#ride">🚗 자동차·비행기·우주선</a><a href="#animal">🐷 동물과 고기</a><a href="#farm">👩‍🌾 농장과 목장</a><a href="#save">9. 사용자와 저장</a><a href="#daynight">🌗 낮과 밤</a><a href="#weather">🌦️ 날씨</a><a href="#helpers">🚒 용병과 소방차</a><a href="#friend">🙋 친구</a><a href="#xmas">🎄 크리스마스</a><a href="#touch">📱 태블릿</a>
+      <a href="#pick">4. 블록 고르기</a><a href="#fly">5. 하늘 날기</a><a href="#hp">6. 체력</a><a href="#tnt">7. TNT</a><a href="#rifle">8. 라이플과 괴물</a><a href="#rpg">💥 RPG와 핵폭탄</a><a href="#warp">🌀 텔레포트</a><a href="#level">⭐ 레벨과 캐쉬</a><a href="#tower">🗼 방어 타워</a><a href="#missile">🚀 미사일</a><a href="#ride">🚗 자동차·비행기·우주선</a><a href="#animal">🐷 동물과 고기</a><a href="#farm">👩‍🌾 농장과 목장</a><a href="#save">9. 사용자와 저장</a><a href="#daynight">🌗 낮과 밤</a><a href="#weather">🌦️ 날씨</a><a href="#helpers">🚒 용병과 소방차</a><a href="#friend">🙋 친구</a><a href="#xmas">🎄 크리스마스</a><a href="#touch">📱 태블릿</a>
       <a href="#ideas">🏠 만들어 볼 것</a><a href="#faq">❓ 이럴 땐?</a>
     </nav>
   </header>
@@ -186,7 +186,7 @@
     <p class="lead">화면 아래 빨간 막대가 체력이에요. 0이 되면 쓰러져요.</p>
     <div class="steps">
       <div class="step"><div class="pic" style="font-size:56px">🧗⬇️</div><b>높은 곳 조심</b><span>4칸까지는 괜찮아요. 더 높으면 다치고, 12칸 이상이면 쓰러져요</span></div>
-      <div class="step"><div class="pic" style="font-size:56px">💀➡️📍</div><b>다시 시작</b><span>쓰러지면 3초 뒤 아무 데서나 다시 시작해요. 지은 건물과 가진 물건은 그대로!</span></div>
+      <div class="step"><div class="pic" style="font-size:56px">💀➡️📍</div><b>다시 시작</b><span>쓰러지면 3초 뒤 아무 데서나 다시 시작해요. 지은 건물과 가진 물건은 그대로지만 캐쉬 5000을 잃어요 (모자라면 있는 만큼만)</span></div>
       <div class="step"><div class="pic" style="font-size:56px">❤️‍🩹</div><b>저절로 회복</b><span>6초 동안 다치지 않으면 체력이 조금씩 차올라요</span></div>
     </div>
   </section>
@@ -222,13 +222,23 @@
     </div>
   </section>
 
+  <section class="card" id="warp">
+    <h2><span class="num">🌀</span> 텔레포트</h2>
+    <p class="lead">먼 지역 세 곳으로 순식간에 갈 수 있어요. 지역의 자리는 다녀올 때마다 바뀌어요.</p>
+    <div class="steps">
+      <div class="step"><div class="pic"><span class="kc mid hl">J</span></div><b>J = 텔레포트</b><span>❄️ 얼음 들판(쉬움), 🔥 불꽃 골짜기(보통), 👻 유령의 숲(어려움) 가운데 골라요. 용병도 함께 가요. 태블릿은 🌀 버튼이에요</span></div>
+      <div class="step"><div class="pic" style="font-size:56px">🧟💰</div><b>괴물 물리치기</b><span>그곳의 괴물이 기다리고 있어요. 경험치와 캐쉬를 1.2배에서 2.2배까지 더 받고, 모두 물리치면 상금도 받아요</span></div>
+      <div class="step"><div class="pic" style="font-size:56px">🏠</div><b>돌아가기</b><span>J를 다시 누르고 "돌아가기"를 골라요. 떠나온 곳으로 가요. 쓰러져도 떠나온 곳 근처에서 다시 시작해요</span></div>
+    </div>
+  </section>
+
   <section class="card" id="level">
     <h2><span class="num">⭐</span> 레벨과 캐쉬</h2>
     <p class="lead">화면 오른쪽 위에 레벨과 캐쉬가 보여요. 노란 막대가 가득 차면 레벨 업!</p>
     <div class="ideas">
       <div class="idea"><div class="e">⭐</div><b>경험치 모으기</b><span>괴물을 물리치면 20(레벨이 오르면 더 많이), 선물을 주우면 10, 동물을 잡으면 5, 블록을 캐면 1씩 올라요. 레벨이 오르면 체력이 가득 차고 캐쉬 30을 받아요. 레벨은 100까지 있어요!</span></div>
       <div class="idea"><div class="e">🪂🪂🪂</div><b>괴물이 더 많이, 더 세게!</b><span>습격이 올 때마다 괴물이 한 마리씩 늘어나요. 레벨이 높으면 더 많이 오고, 더 튼튼하고 빠르고 세져요. 내 무기도 레벨만큼 세져요. 다친 괴물은 머리 위에 남은 체력이 보여요. 쓰러지면 습격이 조금 약해져요</span></div>
-      <div class="idea"><div class="e">🚨</div><b>사이렌이 울리면</b><span>괴물이 온다는 뜻이에요. 캐롤이 멈추고 긴장되는 음악이 나와요. 다 물리치면 다시 평화로워져요</span></div>
+      <div class="idea"><div class="e">🚨</div><b>사이렌이 울리면</b><span>괴물이 온다는 뜻이에요. 캐롤이 멈추고 긴장되는 음악이 나와요. 다 물리치면 다시 평화로워지고, 다음 습격까지 3~6분쯤 쉴 수 있어요</span></div>
       <div class="idea"><div class="e">💰</div><b>캐쉬 모으기</b><span>괴물을 물리치면 받아요. 레벨이 높을수록 많이 줘요. 선물에서도 20이 나오고, 고기, 채소, 우유나 방어 무기를 팔아도 돼요. 친구나 핵폭탄이 물리치면 경험치와 캐쉬를 절반 받아요</span></div>
       <div class="idea"><div class="e">🛒</div><b>상점</b><span>파란 빛기둥이 있는 곳에 가게가 있어요. 가까이 가서 E를 눌러요. 멀리 있을 때는 B를 누르면 열려요. 상점에 있는 동안 게임은 멈춰요</span></div>
       <div class="idea"><div class="e">🔓</div><b>레벨마다 새 물건</b><span>1: 탄알, 체력 · 2: TNT, 농부 · 3: 방어 타워, 목장가 · 4: 튼튼한 갑옷, 미사일 발사대 · 5: 강한 라이플, 용병 · 6: 빠른 신발 · 7: 탄알 200발 · 8: 타워 강화 · 10: RPG 로켓 · 25: 핵폭탄</span></div>
@@ -275,6 +285,7 @@
       <div class="step"><div class="pic" style="font-size:56px">🐷🐮</div><b>동물 잡기</b><span>가까이 가서 왼쪽 클릭하거나 라이플로 맞혀요. 맞으면 달아나니 따라가요. 닭은 1번, 돼지와 양은 2번, 소는 3번이에요</span></div>
       <div class="step"><div class="pic"><span class="kc mid hl">H</span></div><b>H = 고기 먹기</b><span>체력이 25 차올라요. 태블릿은 🍖 버튼이에요</span></div>
       <div class="step"><div class="pic" style="font-size:56px">🍖➡️💰</div><b>고기 팔기</b><span>상점에서 1개에 캐쉬 5를 받아요. 소는 고기 3개, 돼지와 양은 2개, 닭은 1개가 나와요</span></div>
+      <div class="step"><div class="pic" style="font-size:56px">🐗💥</div><b>멧돼지는 천하무적!</b><span>누가 공격해도 절대로 죽지 않아요. 가까이에 괴물이 있으면 달려가 들이받아요. 사람은 공격하지 않아요. 멧돼지가 물리치면 경험치와 캐쉬를 절반 받아요</span></div>
     </div>
   </section>
 
@@ -284,6 +295,8 @@
     <div class="ideas">
       <div class="idea"><div class="e">👩‍🌾🥕</div><b>농부</b><span>레벨 2부터, 캐쉬 200. 가까운 땅에 밭을 만들고 씨 뿌리고 물 주고 거둬요. 비가 오면 밭에 저절로 물이 들어요. 초록 빛기둥을 찾아가면 있어요</span></div>
       <div class="idea"><div class="e">🤠🐮</div><b>목장가</b><span>레벨 3부터, 캐쉬 300. 울타리 안에서 가축을 기르고 우유·달걀·양털을 모아요. 아기 동물도 태어나요. 주황 빛기둥을 찾아가면 있어요</span></div>
+      <div class="idea"><div class="e">🌾🐗</div><b>사료통</b><span>목장 울타리에 사료통이 있어요. 배고픈 동물들이 저절로 모여요. 가축은 안쪽, 야생 동물과 멧돼지는 바깥쪽에서 먹어요. 사료가 줄면 목장가가 채워요. 멧돼지가 모이면 목장도 지켜 줘요</span></div>
+      <div class="idea"><div class="e">🚧</div><b>밭과 울타리 옮기기</b><span>옮기고 싶은 곳 앞에 서서 바라본 다음, 상점에서 "옮기기"를 눌러요. 일꾼과 가축도 함께 옮겨 가요. 공짜예요</span></div>
       <div class="idea"><div class="e">🥕➡️💰</div><b>팔기와 먹기</b><span>상점에서 채소는 1개에 캐쉬 4, 우유·달걀·양털은 8이에요. 고기가 없을 때 H를 누르면 채소를 먹고 체력이 10 차올라요</span></div>
       <div class="idea"><div class="e">🚨🧟</div><b>괴물을 조심!</b><span>괴물은 나뿐 아니라 농부, 목장가, 가축도 노려요. 일꾼은 열 번쯤 닿으면 쓰러져요. 괴물을 라이플로 맞히면 나를 쫓아와요. 옆에 방어 타워를 세우면 든든해요</span></div>
     </div>

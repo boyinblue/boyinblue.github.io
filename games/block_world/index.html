@@ -112,6 +112,10 @@
   #shop { display: none; }
   #overlay.shopping .panel { display: none; }
   #overlay.shopping #shop { display: block; }
+  #warp { display: none; }
+  #overlay.warping .panel { display: none; }
+  #overlay.warping #warp { display: block; }
+  #tb-warp { right: 234px; top: 60px; width: 46px; height: 46px; font-size: 18px; }
   .item { display: flex; align-items: center; gap: 12px; background: #fff; border: 2px solid #d8d2c6; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
   .item .e { font-size: 34px; line-height: 1; }
   .item .t { flex: 1; font-size: 15px; font-weight: bold; }
@@ -193,6 +197,7 @@
   <div class="tbtn" id="tb-car">🚗</div>
   <div class="tbtn" id="tb-plane">🛩️</div>
   <div class="tbtn" id="tb-ship">🛸</div>
+  <div class="tbtn" id="tb-warp">🌀</div>
 </div>
 
 <div id="overlay">
@@ -203,9 +208,16 @@
     <div id="shop-msg"></div>
     <h3>💰 팔기</h3>
     <div id="shop-sell"></div>
+    <div id="shop-move"></div>
     <h3>🛍️ 사기</h3>
     <div id="shop-items"></div>
     <button class="btn big" id="btn-shop-close">▶ 게임으로 돌아가기</button>
+  </div>
+  <div class="panel" id="warp">
+    <h1>🌀 텔레포트</h1>
+    <p class="sub">먼 지역으로 순식간에 가요. 그곳의 괴물을 물리치면 경험치와 캐쉬를 더 많이 받아요. 지역의 자리는 다녀올 때마다 바뀌어요. 쓰러지면 캐쉬 5000을 잃으니 체력을 확인하고 떠나요!</p>
+    <div id="warp-list"></div>
+    <button class="btn big" id="btn-warp-close">▶ 게임으로 돌아가기</button>
   </div>
   <div class="panel">
     <h1>🧱 블록 월드</h1>
@@ -816,7 +828,7 @@ function mul(a, b) { const o = new Array(16); for (let c = 0; c < 4; c++) for (l
 // ───────────────────────── 플레이어 ─────────────────────────
 const HW = 0.3, PH = 1.8, EYE = 1.62;
 const P = { pos: [W / 2 + 0.5, 30, D / 2 + 0.5], vel: [0, 0, 0], yaw: 0, pitch: -0.2, fly: false, onGround: false, peak: 0,
-  hp: 100, ammo: 30, rockets: 0, nukes: 0, tnt: 0, towers: 0, missiles: 0, wave: 0, kills: 0, xp: 0, cash: 0, meat: 0, crops: 0, goods: 0, up: [], hired: [], land: {}, time: MORNING, dead: 0, invuln: 0, sinceHurt: 99, ride: false, drive: '' }; // ride: 산타 썰매에 탐, drive: 'car'·'plane'·'ship'이면 운전 중, wave: 지금까지 온 습격 수, dead·invuln은 남은 초
+  hp: 100, ammo: 30, rockets: 0, nukes: 0, tnt: 0, towers: 0, missiles: 0, wave: 0, kills: 0, xp: 0, cash: 0, meat: 0, crops: 0, goods: 0, up: [], hired: [], land: {}, trip: null, time: MORNING, dead: 0, invuln: 0, sinceHurt: 99, ride: false, drive: '' }; // ride: 산타 썰매에 탐, drive: 'car'·'plane'·'ship'이면 운전 중, wave: 지금까지 온 습격 수, dead·invuln은 남은 초
 const has = (id) => P.up.includes(id); // 상점에서 산, 계속 쓰는 물건
 let selected = 0, worldDirty = false, sens = 1;
 
@@ -996,7 +1008,10 @@ function randomGround(ok, R) { // R: 플레이어에게서 가로세로 R칸 안
   }
   return best || [W / 2 + 0.5, topOf(W / 2, D / 2) + 1, D / 2 + 0.5];
 }
+const DEATH_COST = 5000;
 function respawnRandom() {
+  const lost = Math.min(P.cash, DEATH_COST); P.cash -= lost; worldDirty = true; if (lost) toast(`💸 다시 일어나느라 캐쉬 ${lost}을 잃었어요`);
+  if (P.trip) { P.pos = P.trip.back.slice(); endTrip(); } // 다른 지역에서 쓰러지면 떠나온 곳 근처에서 일어난다
   const [ox, , oz] = P.pos;
   P.pos = randomGround((x, z) => Math.hypot(x - ox, z - oz) > 20 && monsters.every(m => Math.hypot(x - m.pos[0], z - m.pos[2]) > 10), 45);
   Object.assign(P, { vel: [0, 0, 0], fly: false, peak: P.pos[1], hp: MAX_HP, dead: 0, invuln: 3, sinceHurt: 99 });
@@ -1245,19 +1260,21 @@ const power = () => 1 + (levelInfo(P.xp).lv - 1) * 0.08, defPower = () => 1 + (l
 // 습격이 올 때마다 한 마리씩 늘고, 레벨이 높으면 더 많이 온다. 지난 괴물이 남아 있어도 이번 습격의 두 배까지만 모인다
 const MAX_MONSTERS = 40, waveSize = (wave, lv) => Math.min(MAX_MONSTERS, 1 + wave + Math.floor((lv - 1) * 0.7));
 let monsters = [], monsterT = 30;
+const newMonster = (pos, hp, lv) => ({ pos, vel: [0, 0, 0], yaw: 0, hp, maxHp: hp, lv, ram: 0, chute: true, onGround: false, cd: 0, flash: 0, walk: 0, age: 0, stuck: 0, turn: 0, turnT: 0, want: pick(['me', 'me', 'folk', 'herd']), prey: null, preyT: 0 });
 function spawnMonster() {
   const lv = levelInfo(P.xp).lv, hp = monsterHp(lv);
   const a = rand(0, Math.PI * 2), r = rand(10, 24);
   const x = clamp(P.pos[0] + Math.cos(a) * r, 2, W - 2), z = clamp(P.pos[2] + Math.sin(a) * r, 2, D - 2);
-  monsters.push({ pos: [x, clamp(P.pos[1] + 20, H + 6, H + 40) + rand(0, 5), z], vel: [0, 0, 0], yaw: 0, hp, maxHp: hp, lv, ram: 0, chute: true, onGround: false, cd: 0, flash: 0, walk: 0, age: 0, stuck: 0, turn: 0, turnT: 0, want: pick(['me', 'me', 'folk', 'herd']), prey: null, preyT: 0 });
+  monsters.push(newMonster([x, clamp(P.pos[1] + 20, H + 6, H + 40) + rand(0, 5), z], hp, lv));
 }
-const KILLED = { santa: '산타 할아버지가 괴물을 물리쳤어요! 🎅', truck: '소방차가 괴물을 물리쳤어요! 🚒', merc: '용병이 괴물을 물리쳤어요! 💂' };
+const KILLED = { santa: '산타 할아버지가 괴물을 물리쳤어요! 🎅', truck: '소방차가 괴물을 물리쳤어요! 🚒', merc: '용병이 괴물을 물리쳤어요! 💂', boar: '멧돼지가 괴물을 들이받아 물리쳤어요! 🐗' };
 function hitMonster(m, dmg, by) { // by: 'friend' 친구, 'tower' 방어 타워, 'missile' 미사일, 'car' 탈것, 'nuke' 핵폭탄, 없으면 플레이어
   if (dmg <= 0 || m.hp <= 0) return;
   m.hp -= dmg; m.flash = 0.14; if (!by) { m.want = 'me'; m.preyT = 0; } // 나에게 맞으면 나를 쫓아온다
   if (m.hp > 0) return;
   burst(m.pos[0], m.pos[1] + 1, m.pos[2], [0.36, 0.62, 0.3], 22, 5);
-  const half = by === 'friend' || by === 'nuke' || KILLED[by] ? 0.5 : 1, xp = Math.round(XP_KILL * (1 + (m.lv - 1) * 0.03) * half), cash = Math.round((10 + levelInfo(P.xp).lv - 1) * half); // 친구, 핵폭탄, 산타, 소방차, 용병이 잡으면 절반
+  if (m.zone && lair) lair.killed++;
+  const loot = m.zone ? ZONES[m.zone - 1].loot : 1, half = by === 'friend' || by === 'nuke' || KILLED[by] ? 0.5 : 1, xp = Math.round(XP_KILL * (1 + (m.lv - 1) * 0.03) * half * loot), cash = Math.round((10 + levelInfo(P.xp).lv - 1) * half * loot); // 친구, 핵폭탄, 산타, 소방차, 용병이 잡으면 절반
   if (Math.random() < 0.35 && ammoBoxes.length < 20) addAmmoBox(m.pos.slice()); // 괴물이 탄알을 떨어뜨린다
   if (by !== 'friend') P.kills++;
   P.cash += cash;
@@ -1276,9 +1293,9 @@ function choosePrey(m) {
 }
 const touching = (q, m) => q.hp > 0 && Math.hypot(q.pos[0] - m.pos[0], q.pos[2] - m.pos[2]) < 1.3 && Math.abs(q.pos[1] - m.pos[1]) < 1.8;
 function updateMonsters(dt) {
-  if (tutStep < 0) monsterT -= dt; // 연습 중에는 나오지 않는다
+  if (tutStep < 0 && !monsters.length) monsterT -= dt; // 연습 중에는 나오지 않는다. 괴물을 다 물리친 뒤부터 다음 습격까지의 시간을 잰다
   if (monsterT <= 0) {
-    monsterT = rand(35, 75);
+    monsterT = rand(175, 375); // 3~6분
     const size = waveSize(P.wave + 1, levelInfo(P.xp).lv), n = Math.min(size, Math.min(MAX_MONSTERS, size * 2) - monsters.length);
     for (let i = 0; i < n; i++) spawnMonster();
     if (n > 0) { if (!truck && Math.random() < 0.35) truckT = Math.min(truckT, rand(3, 8)); P.wave++; banner(`🚨 ${P.wave}번째 습격! 괴물 ${n}마리`, true); siren(); }
@@ -1309,7 +1326,7 @@ function updateMonsters(dt) {
     if (!m.chute && pd < 1.3 && Math.abs(P.pos[1] - m.pos[1]) < 1.8 && m.cd <= 0 && P.dead <= 0 && P.invuln <= 0) { m.cd = 1; hurt(monsterDmg(m.lv), '괴물에게 당했어요'); P.invuln = 0.35; } // 여럿에게 둘러싸여도 한순간에 쓰러지지 않게
     if (!m.chute && m.cd <= 0) { const a = animals.find(q => touching(q, m)); if (a) { m.cd = 1.2; biteAnimal(a, m); } }
   }
-  monsters = monsters.filter(m => m.hp > 0 && m.age < 180 && nearMe(m.pos, 100)); // 아주 멀리 따돌리면 사라진다
+  monsters = monsters.filter(m => m.hp > 0 && (m.zone || m.age < 180) && nearMe(m.pos, 100)); // 아주 멀리 따돌리면 사라진다
 }
 
 // ───────────────────────── 경험치 / 레벨 / 캐쉬 ─────────────────────────
@@ -1612,22 +1629,43 @@ const KINDS = [ // h: 키, s: 크기
   { name: '양', hp: 20, meat: 2, h: 1.2, s: 1.05, body: [0.94, 0.93, 0.89], head: [0.3, 0.27, 0.26], leg: [0.3, 0.27, 0.26] },
   { name: '닭', hp: 10, meat: 1, h: 0.8, s: 0.6, body: [0.97, 0.97, 0.95], head: [0.97, 0.97, 0.95], leg: [0.95, 0.7, 0.2] },
 ];
+// 멧돼지: 절대로 죽지 않고, 둘레에 괴물이 보이면 달려가 들이받는다. 사람은 공격하지 않는다. KINDS에 없으니 목장에서는 태어나지 않는다
+const BOAR = { name: '멧돼지', hp: 1, meat: 0, h: 1.3, s: 1.25, body: [0.36, 0.26, 0.19], head: [0.3, 0.21, 0.15], leg: [0.2, 0.14, 0.1] };
+const MAX_BOARS = 2, BOAR_SEE = 16, BOAR_RUN = 7.5, BOAR_DMG = 22;
 const MAX_ANIMALS = 10, XP_ANIMAL = 5, MEAT_HEAL = 25, PUNCH_REACH = 3.5;
-let animals = [], animalT = 0;
-function spawnAnimal(near = 10) {
+let animals = [], animalT = 0, boarT = 0;
+function spawnAnimal(near = 10, kind = pick(KINDS)) {
   const grass = (x, z) => { const l = Math.hypot(x - P.pos[0], z - P.pos[2]); return l > near && l < 40 && get(x, topOf(x, z), z) === B.GRASS; };
   const p = randomGround(grass, 40); if (!grass(Math.floor(p[0]), Math.floor(p[2]))) return;
-  const kind = pick(KINDS);
-  animals.push({ kind, pos: p, vel: [0, 0, 0], yaw: rand(0, 6.3), hp: kind.hp, onGround: false, walk: 0, flash: 0, dir: rand(0, 6.3), go: false, actT: 0, scare: 0 });
+  animals.push({ kind, pos: p, vel: [0, 0, 0], yaw: rand(0, 6.3), hp: kind.hp, onGround: false, walk: 0, flash: 0, dir: rand(0, 6.3), go: false, actT: 0, scare: 0, cd: 0, look: 0, sayT: 0, dodge: 0, foe: null });
 }
 function hitAnimal(a, dmg) {
   if (dmg <= 0 || a.hp <= 0) return;
+  if (a.kind === BOAR) { a.flash = 0.14; if (!(a.sayT > 0)) { a.sayT = 3; toast('🐗 멧돼지는 끄떡없어요!'); } return; }
   a.hp -= dmg; a.flash = 0.14; a.scare = 4; a.dir = Math.atan2(a.pos[2] - P.pos[2], a.pos[0] - P.pos[0]);
   if (a.hp > 0) return;
   burst(a.pos[0], a.pos[1] + 0.5, a.pos[2], [1, 1, 1], 16, 3);
   P.meat += a.kind.meat; toast(`${a.kind.name} 잡기 성공! 🍖 고기 +${a.kind.meat}`); chime([64, 71]); gainXp(XP_ANIMAL);
 }
+function chargeBoar(a, dt) { // 괴물에게 달려가 들이받고, 살짝 물러났다가 다시 달려든다. 돌진하는 빠르기를 돌려준다
+  a.cd -= dt; a.sayT -= dt; a.dodge -= dt;
+  if ((a.look -= dt) <= 0 || (a.foe && a.foe.hp <= 0)) {
+    a.look = 0.25; const l = (m) => Math.hypot(m.pos[0] - a.pos[0], m.pos[2] - a.pos[2]);
+    a.foe = monsters.filter(m => m.hp > 0 && l(m) < BOAR_SEE && Math.abs(m.pos[1] - a.pos[1]) < 5).sort((p, q) => l(p) - l(q))[0] || null;
+  }
+  const m = a.foe; if (!m) return 0;
+  const dx = m.pos[0] - a.pos[0], dz = m.pos[2] - a.pos[2], l = Math.hypot(dx, dz) || 1e-6;
+  if (a.cd <= 0 && l < 1.5 && Math.abs(m.pos[1] - a.pos[1]) < 1.8) {
+    a.cd = 0.9; a.dodge = 0; m.vel[0] += dx / l * 9; m.vel[2] += dz / l * 9; if (m.onGround) m.vel[1] = 5;
+    burst(m.pos[0], m.pos[1] + 0.7, m.pos[2], [1, 0.9, 0.6], 8, 4); const near = loudAt(a.pos, 30); if (near > 0) puff(0.15, near * 0.4, 500, 120);
+    hitMonster(m, BOAR_DMG * power(), 'boar');
+  }
+  if (a.cd > 0.5) { a.dir = Math.atan2(-dz, -dx); return 2.5; }
+  if (a.dodge <= 0) a.dir = Math.atan2(dz, dx); // 막히면 잠깐 옆으로 돌아간다
+  return BOAR_RUN;
+}
 function biteAnimal(a, m) { // 괴물이 문다. 고기는 나오지 않는다
+  if (a.kind === BOAR) { a.flash = 0.14; a.foe = m; a.look = 1; return; } // 문 괴물에게 바로 덤빈다
   a.hp -= 7; a.flash = 0.14; a.scare = 3; a.dir = Math.atan2(a.pos[2] - m.pos[2], a.pos[0] - m.pos[0]); burst(a.pos[0], a.pos[1] + 0.6, a.pos[2], [0.8, 0.15, 0.1], 5, 2.5);
   if (a.hp > 0) { if (a.tame) alarm(`🚨 괴물이 목장의 ${a.kind.name}${/[소지]$/.test(a.kind.name) ? '를' : '을'} 공격해요!`); return; }
   burst(a.pos[0], a.pos[1] + 0.5, a.pos[2], [1, 1, 1], 16, 3); if (a.tame) toast(`😢 괴물이 목장의 ${a.kind.name}${/[소지]$/.test(a.kind.name) ? '를' : '을'} 쓰러뜨렸어요`);
@@ -1648,25 +1686,26 @@ function eatMeat() {
 }
 function updateAnimals(dt) {
   punchCd -= dt;
-  if ((animalT -= dt) <= 0) { const n = animals.filter(a => !a.tame).length; animalT = n < 5 ? rand(1, 3) : rand(8, 16); if (n < MAX_ANIMALS) spawnAnimal(); }
+  if ((animalT -= dt) <= 0) { const n = animals.filter(a => !a.tame && a.kind !== BOAR).length; animalT = n < 5 ? rand(1, 3) : rand(8, 16); if (n < MAX_ANIMALS) spawnAnimal(); }
+  if ((boarT -= dt) <= 0) { boarT = rand(15, 30); if (animals.filter(a => a.kind === BOAR).length < MAX_BOARS) spawnAnimal(10, BOAR); }
   for (const a of animals) {
-    a.flash -= dt; a.scare -= dt;
+    a.flash -= dt; a.scare -= dt; a.eating = (a.eating || 0) - dt;
     if ((a.actT -= dt) <= 0) { a.actT = rand(2, 5); a.go = Math.random() < 0.6; if (a.scare <= 0) a.dir = rand(0, 6.3); }
     if (a.tame) tendAnimal(a, dt);
-    const sp = a.scare > 0 ? 3.8 : a.go ? 1.2 : 0, gx = Math.cos(a.dir), gz = Math.sin(a.dir), k = Math.min(1, dt * 8);
-    if (sp) a.yaw += angDiff(Math.atan2(-gx, -gz), a.yaw) * k;
+    const rush = a.kind === BOAR ? chargeBoar(a, dt) : 0, eat = !rush && ranch && a.scare <= 0 ? feast(a, dt) : -1, sp = rush ? rush : eat >= 0 ? eat : a.scare > 0 ? 3.8 : a.go ? 1.2 : 0, gx = Math.cos(a.dir), gz = Math.sin(a.dir), k = Math.min(1, dt * 8);
+    if (sp) a.yaw += angDiff(rush && a.cd > 0.5 ? Math.atan2(gx, gz) : Math.atan2(-gx, -gz), a.yaw) * k; // 물러날 때도 괴물을 본다
     a.vel[0] += (gx * sp - a.vel[0]) * k; a.vel[2] += (gz * sp - a.vel[2]) * k; a.vel[1] = Math.max(-40, a.vel[1] - 28 * dt);
     a.walk += Math.hypot(a.vel[0], a.vel[2]) * dt * 5;
     if (collidesAt(...a.pos)) a.pos[1] = Math.floor(a.pos[1]) + 1; // 블록에 묻히면 위로
     const hx = moveAxis(0, a.vel[0] * dt, a), hz = moveAxis(2, a.vel[2] * dt, a);
-    if ((hx || hz) && sp) { if (a.onGround) a.vel[1] = 8.6; if (Math.random() < dt * 3) a.dir = rand(0, 6.3); }
+    if ((hx || hz) && sp) { if (a.onGround) a.vel[1] = 8.6; if (Math.random() < dt * 3) { a.dir = rand(0, 6.3); a.dodge = 0.7; } }
     const vy = a.vel[1]; a.onGround = moveAxis(1, vy * dt, a) && vy < 0;
   }
   animals = animals.filter(a => a.hp > 0 && (a.tame || nearMe(a.pos, 80))); // 멀어진 동물은 지우고 가까운 곳에 새로 나타난다
 }
 function drawAnimal(v, a) {
-  const q = a.kind, K = q.s * (a.tame ? 0.5 + a.grow * 0.5 : 1), swing = Math.sin(a.walk) * 0.5, black = [0.08, 0.08, 0.08], white = [0.96, 0.96, 0.96];
-  const box = (c, s, col, pitch = 0, pv = [0, 0]) => pushBox(v, a.pos, a.yaw, c.map(n => n * K), s.map(n => n * K), a.flash > 0 ? [1, 0.45, 0.45] : col.map(n => n * 1.1), pitch, pv.map(n => n * K));
+  const q = a.kind, K = q.s * (a.tame ? 0.5 + a.grow * 0.5 : 1), nod = a.eating > 0 ? -0.35 - Math.sin(performance.now() / 120) * 0.12 : 0, swing = Math.sin(a.walk) * 0.5, black = [0.08, 0.08, 0.08], white = [0.96, 0.96, 0.96];
+  const box = (c, s, col, pitch = c[2] < -0.27 && c[1] > 0.6 ? nod : 0, pv = [0.8, -0.3]) => pushBox(v, a.pos, a.yaw, c.map(n => n * K), s.map(n => n * K), a.flash > 0 ? [1, 0.45, 0.45] : col.map(n => n * 1.1), pitch, pv.map(n => n * K));
   if (a.tame && a.milkT <= 0) { // 거둘 것이 생겼다는 표시
     const o = [a.pos[0], a.pos[1] + q.h + 0.55 + Math.sin(performance.now() / 300) * 0.06, a.pos[2]]; pushBox(v, o, a.yaw, [0, 0, 0], [0.2, 0.28, 0.2], [0.98, 0.98, 1], 0, [0, 0], true); pushBox(v, o, a.yaw, [0, 0.19, 0], [0.12, 0.1, 0.12], [0.35, 0.65, 1], 0, [0, 0], true);
   }
@@ -1684,6 +1723,10 @@ function drawAnimal(v, a) {
     for (const z of [-0.28, 0.36]) box([s * 0.18, 0.2, z], [0.16, 0.42, 0.16], q.leg, s * (z < 0 ? 1 : -1) * swing, [0.4, z]);
   }
   if (q.name === '돼지') { box([0, 0.76, -0.79], [0.2, 0.14, 0.08], [0.88, 0.5, 0.53]); box([0, 0.78, 0.56], [0.07, 0.07, 0.1], q.leg); }
+  if (q === BOAR) { // 주둥이, 엄니, 등갈기, 꼬리
+    box([0, 0.72, -0.86], [0.24, 0.2, 0.24], [0.42, 0.3, 0.23]); box([0, 0.73, -0.99], [0.2, 0.15, 0.04], [0.68, 0.45, 0.42]); for (const s of [-1, 1]) { box([s * 0.15, 0.68, -0.92], [0.06, 0.06, 0.14], [0.98, 0.95, 0.85]); box([s * 0.16, 0.77, -0.98], [0.05, 0.2, 0.05], [0.98, 0.95, 0.85]); box([s * 0.12, 0.99, -0.78], [0.13, 0.04, 0.05], black); }
+    for (let i = 0; i < 5; i++) box([0, 0.96 + (i < 2 ? 0.08 : 0), -0.5 + i * 0.2], [0.12, 0.2, 0.15], [0.16, 0.11, 0.08]); box([0, 0.72, 0.56], [0.05, 0.22, 0.05], q.leg);
+  }
   if (q.name === '양') box([0, 1.05, -0.5], [0.36, 0.14, 0.3], q.body);
   if (q.name === '소') {
     box([0, 0.72, -0.78], [0.3, 0.16, 0.06], [0.92, 0.75, 0.7]); box([0.2, 0.72, 0.15], [0.2, 0.32, 0.36], white); box([-0.2, 0.62, -0.15], [0.2, 0.3, 0.3], white);
@@ -1741,11 +1784,11 @@ function updateParticles(dt) {
 }
 function resetEntities() {
   P.drive = ''; vehicles = {}; missiles = []; rockets = []; nuke = cloud = null; flashEl.style.opacity = 0; monsters = []; fuses = []; particles = []; tracers = []; ammoBoxes = []; mining = null; shake = 0;
-  monsterT = rand(25, 45); ammoT = rand(12, 25);
+  monsterT = rand(60, 100); ammoT = rand(12, 25);
   for (let i = 0; i < 5; i++) spawnAmmo();
   resetWeather(); resetXmas(); resetFriend(); resetHelpers(); battle = false; bannerEl.style.opacity = 0; levelEl.classList.remove('show');
-  placeStall(); animals = []; animalT = rand(8, 16); for (let i = 0; i < 6; i++) spawnAnimal(6);
-  resetLand();
+  placeStall(); animals = []; animalT = rand(8, 16); for (let i = 0; i < 6; i++) spawnAnimal(6); spawnAnimal(8, BOAR); boarT = rand(15, 30);
+  resetLand(); lair = null; rollZones();
 }
 const entVAO = gl.createVertexArray(), entVBO = gl.createBuffer();
 gl.bindVertexArray(entVAO); gl.bindBuffer(gl.ARRAY_BUFFER, entVBO);
@@ -1784,11 +1827,12 @@ function drawBoxes(v, mvp, eye, fogNear, fogFar) {
 }
 function drawMonster(v, m) {
   const box = (c, s, col, ...rest) => pushBox(v, m.pos, m.yaw, c, s, m.flash > 0 ? [1, 0.3, 0.3] : col, ...rest);
-  const skin = [0.36, 0.62, 0.3], white = [0.95, 0.95, 0.95];
+  const zone = m.zone ? ZONES[m.zone - 1] : null, skin = zone ? zone.skin : [0.36, 0.62, 0.3], cloth = zone ? zone.cloth : [0.42, 0.25, 0.55], white = [0.95, 0.95, 0.95];
   const swing = m.chute ? 0.15 : Math.sin(m.walk) * 0.7, arm = m.chute ? 2.9 : 1.45; // 낙하 중엔 만세, 땅에선 앞으로 뻗는다
   box([0, 1.65, 0], [0.5, 0.5, 0.5], skin);
   box([0, 1.5, -0.255], [0.26, 0.06, 0.03], [0.12, 0.05, 0.05]);
-  box([0, 1.06, 0], [0.5, 0.68, 0.28], [0.42, 0.25, 0.55]);
+  box([0, 1.06, 0], [0.5, 0.68, 0.28], cloth);
+  if (zone) for (const s of [-1, 1]) box([s * 0.2, 2, 0], [0.1, 0.3, 0.1], cloth); // 뿔
   for (const s of [-1, 1]) {
     box([s * 0.12, 1.7, -0.255], [0.11, 0.09, 0.03], [1, 0.15, 0.1], 0, [0, 0], true);
     box([s * 0.35, 1.05, 0], [0.18, 0.65, 0.2], skin, arm + s * swing * 0.15, [1.33, 0]);
@@ -2142,6 +2186,71 @@ function fireSiren() { // 삐뽀삐뽀
 }
 function resetHelpers() { mercs = P.hired.map(newMerc); truck = null; truckT = rand(50, 110); santaFoe = null; }
 
+// ───────────────────────── 텔레포트 ─────────────────────────
+// 세계의 먼 곳 세 군데로 간다. 자리는 다녀올 때마다 새로 정해진다. 가면 그곳의 괴물이 기다리고, 경험치와 캐쉬를 더 준다
+const ZONES = [
+  { ic: '❄️', name: '얼음 들판', hard: '쉬움', skin: [0.55, 0.8, 0.95], cloth: [0.25, 0.45, 0.75], loot: 1.2, lv: (n) => n, n: (n) => 3 + Math.floor(n * 0.12), prize: 60 },
+  { ic: '🔥', name: '불꽃 골짜기', hard: '보통', skin: [0.95, 0.5, 0.2], cloth: [0.55, 0.12, 0.1], loot: 1.6, lv: (n) => n + 2 + Math.floor(n * 0.15), n: (n) => 5 + Math.floor(n * 0.18), prize: 150 },
+  { ic: '👻', name: '유령의 숲', hard: '어려움', skin: [0.72, 0.6, 0.9], cloth: [0.2, 0.12, 0.32], loot: 2.2, lv: (n) => n + 5 + Math.floor(n * 0.35), n: (n) => 7 + Math.floor(n * 0.25), prize: 300 },
+];
+const TRIP_R = 110;
+let zoneAt = [], lair = null; // zoneAt: 세 지역의 자리, lair: 지금 간 지역의 괴물 { k, n, killed }. P.trip: { back: 떠나온 곳, at: 지역 가운데, k }
+function rollZones() {
+  zoneAt = []; const avoid = [[P.pos[0], P.pos[2], 120], [stall.pos[0], stall.pos[2], 75], ...[farm, ranch].filter(Boolean).map(q => [q.pos[0], q.pos[2], 75])];
+  for (const _ of ZONES) {
+    let best = null;
+    for (let i = 0; i < 300; i++) { // 나에게서도 서로에게서도 멀고 평평한 곳
+      const x = Math.floor(rand(30, W - 30)), z = Math.floor(rand(30, D - 30)), y = topOf(x, z), b = get(x, y, z); if (b === B.LEAVES || b === B.LOG || b !== base[idx(x, y, z)]) continue;
+      const room = Math.min(0, ...avoid.map(([a, c, r]) => Math.hypot(a - x, c - z) - r), ...zoneAt.map(p => Math.hypot(p[0] - x, p[2] - z) - 85));
+      const bad = -room * 3 + [[6, 0], [-6, 0], [0, 6], [0, -6]].reduce((s, [a, c]) => s + Math.abs(topOf(x + a, z + c) - y), 0);
+      if (!best || bad < best.bad) best = { bad, pos: [x + 0.5, y + 1, z + 0.5] };
+    }
+    zoneAt.push(best ? best.pos : [W / 2 + 0.5, topOf(W / 2, D / 2) + 1, D / 2 + 0.5]);
+  }
+}
+function endTrip() { P.trip = null; lair = null; rollZones(); }
+function jumpTo(pos) { // 탈것에서 내려 옮겨 간다. 용병과 친구도 따라온다
+  if (P.drive) leaveVehicle(); setScope(false); mouseHeld = -1; mining = null;
+  Object.assign(P, { pos: pos.slice(), vel: [0, 0, 0], fly: false, ride: false, peak: pos[1], invuln: 4 }); while (collidesAt(...P.pos)) P.pos[1] = Math.floor(P.pos[1]) + 1; P.peak = P.pos[1];
+  monsters = []; missiles = []; rockets = [];
+  for (const h of mercs) { h.pos = nearSpot(2, 6); h.vel = [0, 0, 0]; h.foe = null; } if (friend) { friend.pos = nearSpot(3, 7); friend.vel = [0, 0, 0]; }
+  flashEl.style.transition = 'none'; flashEl.style.opacity = 1; void flashEl.offsetWidth; flashEl.style.transition = 'opacity 1.6s'; flashEl.style.opacity = 0;
+  for (const c of [[0.5, 0.4, 1], [0.4, 0.9, 1]]) burst(P.pos[0], P.pos[1] + 1, P.pos[2], c, 24, 5); chime([60, 67, 72, 79, 84]); worldDirty = true; updateHud();
+}
+function warp(k) {
+  if (P.dead > 0) return;
+  const lv = levelInfo(P.xp).lv, q = ZONES[k], back = P.trip ? P.trip.back : P.pos.slice(); jumpTo(zoneAt[k]);
+  P.trip = { back, at: [P.pos[0], P.pos[2]], k }; lair = { k, n: Math.min(MAX_MONSTERS, q.n(lv)), killed: 0 };
+  const mlv = q.lv(lv), hp = monsterHp(mlv);
+  for (let i = 0; i < lair.n; i++) monsters.push({ ...newMonster(nearSpot(16, 32), hp, mlv), chute: false, want: 'me', zone: k + 1 });
+  banner(`${q.ic} ${q.name}에 도착! 괴물 ${lair.n}마리`, true);
+}
+function warpHome() {
+  if (P.dead > 0 || !P.trip) return;
+  const back = P.trip.back; P.trip = null; jumpTo(back); endTrip(); banner('🏠 떠나온 곳으로 돌아왔어요');
+}
+function updateTrip() {
+  const t = P.trip; if (!t || P.dead > 0) return;
+  if (Math.hypot(P.pos[0] - t.at[0], P.pos[2] - t.at[1]) > TRIP_R) { endTrip(); return; } // 걷거나 타고 나가면 여행이 끝난다
+  if (!lair) return;
+  if (lair.killed >= lair.n) {
+    const q = ZONES[lair.k], cash = Math.round(q.prize * (1 + levelInfo(P.xp).lv * 0.05)), xp = q.prize; lair = null;
+    P.cash += cash; gainXp(xp); banner(`🏆 ${q.name} 정복! 💰 +${cash} · ⭐ +${xp}`); chime([72, 76, 79, 84]); worldDirty = true;
+  } else if (!monsters.some(m => m.zone)) lair = null;
+}
+const warpList = document.getElementById('warp-list');
+function renderWarp() {
+  const lv = levelInfo(P.xp).lv, item = (ic, title, text, label, off, fn) => { const row = make('div', 'item'), t = make('div', 't', title), b = make('button', 'mini', label); t.append(make('span', '', text)); b.disabled = off; b.onclick = fn; row.append(make('div', 'e', ic), t, b); return row; };
+  const rows = ZONES.map((q, k) => { const here = P.trip && P.trip.k === k && lair; return item(q.ic, `${q.name} (${q.hard})`, `괴물 ${Math.min(MAX_MONSTERS, q.n(lv))}마리, 레벨 ${q.lv(lv)}. 경험치와 캐쉬 ${q.loot}배! 모두 물리치면 상금도 있어요`, here ? '지금 여기' : '이동', !!here, () => { warp(k); startPlaying(); }); });
+  if (P.trip) rows.unshift(item('🏠', '돌아가기', '텔레포트하기 전에 있던 곳으로 가요', '이동', false, () => { warpHome(); startPlaying(); }));
+  warpList.replaceChildren(...rows);
+}
+function openWarp() {
+  if (P.dead > 0) return;
+  if (tutStep >= 0) { toast('연습을 마치면 텔레포트할 수 있어요'); return; }
+  pause(); overlay.classList.add('warping'); renderWarp(); if (document.pointerLockElement) document.exitPointerLock();
+}
+
 // ───────────────────────── 농장과 목장 ─────────────────────────
 // 농부는 밭을 일구고 목장가는 가축을 기른다. 밭과 울타리는 그리기만 하므로 블록은 바뀌지 않는다.
 const MAX_FOLK = 3, ROW = 8, GROW_T = 55, CROP_PRICE = 4, GOODS_PRICE = 8, CROP_HEAL = 10, HERD_EACH = 4, PEN = [5.5, 4.5];
@@ -2169,17 +2278,17 @@ function findSite(hx, hz, other) { // 가까운 평평한 땅. 지은 건물, �
   const x = best ? best.x : clamp(px + 10, 9, W - 10), z = best ? best.z : clamp(pz, 9, D - 10); return [x + 0.5, topOf(x, z) + 1, z + 0.5];
 }
 function newFarm(pos, g = [], wet = []) {
-  const plots = []; for (let r = 0; r < MAX_FOLK; r++) for (let c = 0; c < ROW; c++) { const i = plots.length; plots.push({ x: pos[0] + c - ROW / 2 + 0.5, z: pos[2] + (r - 1) * 2, y: pos[1], g: g[i] >= 0 && g[i] <= 1 ? g[i] : 0, wet: !!wet[i], kind: (r + c) % 3 }); }
+  const plots = []; for (let r = 0; r < MAX_FOLK; r++) for (let c = 0; c < ROW; c++) { const i = plots.length; plots.push({ r, c, x: pos[0] + c - ROW / 2 + 0.5, z: pos[2] + (r - 1) * 2, y: pos[1], g: g[i] >= 0 && g[i] <= 1 ? g[i] : 0, wet: !!wet[i], kind: (r + c) % 3 }); }
   return { pos, plots, t: 0 };
 }
-function newRanch(pos) {
-  const posts = [], [a, b] = PEN; for (let x = -a; x <= a; x += 1.1) posts.push([x, -b, 0], [x, b, 0]); for (let z = -b + 1.125; z < b - 0.5; z += 1.125) posts.push([-a, z, 1], [a, z, 1]);
-  return { pos, posts: posts.map(([x, z, side]) => ({ x: pos[0] + x, z: pos[2] + z, y: pos[1], side })), t: 0, bornT: 12 };
+function newRanch(pos, feed = 1) { // feed: 사료통에 남은 사료 0 ~ 1
+  const posts = [], [a, b] = PEN; for (let x = -a; x <= a; x += 1.1) { if (Math.abs(x) > 1.6) posts.push([x, -b, 0]); posts.push([x, b, 0]); } // 앞쪽 가운데는 사료통 자리 for (let z = -b + 1.125; z < b - 0.5; z += 1.125) posts.push([-a, z, 1], [a, z, 1]);
+  return { pos, posts: posts.map(([x, z, side]) => ({ x: pos[0] + x, z: pos[2] + z, y: pos[1], side })), t: 0, bornT: 12, feed, trough: { x: pos[0], z: pos[2] - b, y: pos[1] } };
 }
 const homeOf = (w) => (w.job === 'farm' ? farm : ranch).pos;
 function newFolk(job, hp = 1) {
   const h = (job === 'farm' ? farm : ranch).pos, x = h[0] + rand(-3, 3), z = h[2] + rand(-2, 2) + (job === 'farm' ? 3.5 : 0);
-  return walker([x, floorAt(x, z, h[1]), z], { job, hp, walk: 0, flash: 0, calm: 9, act: 0, todo: null, idle: 0, late: 0, tx: 0, tz: 0, hat: Math.random() });
+  return walker([x, floorAt(x, z, h[1]), z], { job, hp, walk: 0, flash: 0, calm: 9, act: 0, todo: null, idle: 0, late: 0, tx: 0, tz: 0, path: null, jam: 0, jamT: 0, at: [x, z], row: [0, 1, 2].find(r => !crew('farm').some(q => q.row === r)) ?? 0, col: 0, way: 1 }); // row: 농부가 맡은 줄, way: 훑어 가는 쪽
 }
 function addTame(kind, hp, grow, pos) {
   const p = pos || [ranch.pos[0] + rand(-3, 3), 0, ranch.pos[2] + rand(-2.5, 2.5)]; if (!pos) p[1] = floorAt(p[0], p[2], ranch.pos[1]);
@@ -2197,10 +2306,45 @@ function hire(job) {
   const w = newFolk(job); folk.push(w); folkPuff(w); worldDirty = true;
   return job === 'farm' ? `농부가 왔어요! ${where(farm.pos)}, 초록 빛기둥이 있는 밭에서 일해요` : `목장가가 왔어요! ${where(ranch.pos)}, 주황 빛기둥이 있는 목장에서 일해요`;
 }
+function moveLand(job) { // 밭이나 목장을 바라보는 쪽 앞으로 옮긴다. 일꾼과 가축도 함께 간다
+  const q = job === 'farm' ? farm : ranch, other = job === 'farm' ? ranch : farm, d = job === 'farm' ? 8 : 9, name = job === 'farm' ? '밭' : '목장';
+  const x = Math.floor(P.pos[0] - Math.sin(P.yaw) * d) + 0.5, z = Math.floor(P.pos[2] - Math.cos(P.yaw) * d) + 0.5;
+  if (x < 10 || z < 10 || x > W - 10 || z > D - 10) return '세계의 끝이라 옮길 수 없어요. 조금 안쪽에서 해 봐요';
+  if (Math.abs(x - stall.pos[0]) < 8 && Math.abs(z - stall.pos[2]) < 8) return '가게와 너무 가까워요. 다른 쪽을 보고 해 봐요';
+  if (other && Math.abs(x - other.pos[0]) < 12 && Math.abs(z - other.pos[2]) < 9.5) return `${job === 'farm' ? '목장' : '밭'}과 너무 가까워요. 다른 쪽을 보고 해 봐요`;
+  let y = floorAt(x, z, P.pos[1]); if (!solidAt(Math.floor(x), y - 1, Math.floor(z)) || !Number.isInteger(y)) y = topOf(Math.floor(x), Math.floor(z)) + 1;
+  if (job === 'farm') farm = newFarm([x, y, z], q.plots.map(p => p.g), q.plots.map(p => p.wet));
+  else { ranch = newRanch([x, y, z], q.feed); for (const a of herd()) { const ax = x + rand(-3, 3), az = z + rand(-2, 2); a.pos = [ax, floorAt(ax, az, y), az]; a.vel = [0, 0, 0]; } for (const a of animals) a.meal = 0; }
+  for (const w of crew(job)) { const n = newFolk(job); Object.assign(w, { pos: n.pos, vel: [0, 0, 0], todo: null, path: null, at: n.at }); }
+  worldDirty = true; return `${name}을 바로 앞으로 옮겼어요!`;
+}
 const folkPuff = (w) => { for (const c of [[0.95, 0.85, 0.5], [1, 1, 1]]) burst(w.pos[0], w.pos[1] + 0.9, w.pos[2], c, 12, 3); };
 function hurtFolk(w, m) { // 용병처럼 열 번쯤 닿으면 쓰러진다
   const q = JOBS[w.job]; w.hp -= 0.1 * monsterDmg(m.lv) / monsterDmg(levelInfo(P.xp).lv); w.flash = 0.2; w.calm = 0; burst(w.pos[0], w.pos[1] + 1, w.pos[2], [0.8, 0.15, 0.1], 5, 2.5);
   if (w.hp < 0.01) { w.hp = 0; folkPuff(w); toast(`${q.ic} ${q.name}가 쓰러졌어요. 상점에서 다시 고용할 수 있어요`); } else alarm(`🚨 ${q.name}가 괴물에게 공격받고 있어요! 도와주세요!`);
+}
+// 사료통: 배가 고프면 모여든다. 가축은 울타리 안쪽, 야생 동물과 멧돼지는 바깥쪽에서 먹는다. 걷는 빠르기를 돌려주고, 볼일이 없으면 -1
+const FEED_SEE = 45, WILD_GUESTS = 6;
+function feast(a, dt) {
+  const t = ranch.trough, dx = t.x - a.pos[0], dz = t.z - a.pos[2], far = Math.hypot(dx, dz); a.dodge = (a.dodge || 0) - dt;
+  const head = (x, z, sp) => { if (a.dodge <= 0) a.dir = Math.atan2(z - a.pos[2], x - a.pos[0]); return sp; };
+  if (!(a.meal > 0)) {
+    a.hunger = (a.hunger ?? rand(2, 15)) - dt;
+    const rx = a.pos[0] - ranch.pos[0], rz = a.pos[2] - ranch.pos[2];
+    if (!a.tame && Math.abs(rx) < PEN[0] + 0.5 && Math.abs(rz) < PEN[1] + 0.5) return head(a.pos[0] + (rx < 0 ? -1 : 1), a.pos[2], 1.6); // 울타리 안으로 들어온 야생 동물은 나간다
+    if (a.hunger > 0 || ranch.feed <= 0.02) { if (a.guest && far > 13 && far < FEED_SEE) return head(t.x, t.z - 4, 1.4); return -1; } // 한번 먹은 동물은 둘레에 머문다
+    if (!a.tame && (far > FEED_SEE || (a.kind !== BOAR && !a.guest && animals.filter(q => q.guest && q.kind !== BOAR).length >= WILD_GUESTS))) { a.hunger = 5; a.guest = false; return -1; }
+    a.meal = rand(12, 22); a.trip = 0; a.guest = !a.tame; a.spot = [rand(-2, 2), rand(1.15, a.tame ? 1.9 : 2.4)];
+  }
+  const x = t.x + a.spot[0], z = t.z + a.spot[1] * (a.tame ? 1 : -1);
+  if (Math.hypot(x - a.pos[0], z - a.pos[2]) < 0.45) { // 먹는 중
+    a.meal -= dt; a.eating = 0.2; ranch.feed = Math.max(0, ranch.feed - dt / 300); if (a.meal <= 0 || ranch.feed <= 0) { a.meal = 0; a.hunger = rand(15, 35); }
+    a.yaw += angDiff(a.tame ? 0 : Math.PI, a.yaw) * Math.min(1, dt * 6); return 0;
+  }
+  if ((a.trip += dt) > 50) { a.meal = 0; a.hunger = rand(15, 35); return -1; } // 길이 막혀 못 가면 그만둔다
+  const sp = a.tame ? 1.5 : far > 10 ? 2.8 : 1.6;
+  if (!a.tame && dz < 0.6) { const rx = a.pos[0] - t.x, side = rx < 0 ? -1 : 1; return Math.abs(rx) < PEN[0] + 1 ? head(t.x + side * (PEN[0] + 2), a.pos[2], sp) : head(t.x + side * (PEN[0] + 1.5), t.z - 2, sp); } // 울타리를 돌아서 온다
+  return head(x, z, sp);
 }
 function tendAnimal(a, dt) { // 울타리 안에 머물며 자라고, 다 자라면 거둘 것을 만든다
   const r = ranch.pos, dx = r[0] - a.pos[0], dz = r[2] - a.pos[2];
@@ -2218,22 +2362,55 @@ function updateLand(dt) {
     for (const p of farm.plots) if (p.g > 0) { if (rain && weather.k > 0.5) p.wet = true; p.g = Math.min(1, p.g + (p.wet ? dt / GROW_T : 0)); } // 비가 오면 저절로 물이 든다
   }
   if (ranch) {
-    if ((ranch.t -= dt) <= 0) { ranch.t = 1; ranch.pos[1] = floorAt(ranch.pos[0], ranch.pos[2], ranch.pos[1]); for (const p of ranch.posts) p.y = floorAt(p.x, p.z, ranch.pos[1]); }
+    if ((ranch.t -= dt) <= 0) { ranch.t = 1; ranch.pos[1] = floorAt(ranch.pos[0], ranch.pos[2], ranch.pos[1]); for (const p of [...ranch.posts, ranch.trough]) p.y = floorAt(p.x, p.z, ranch.pos[1]); }
     const n = crew('ranch').length; if (n && herd().length < n * HERD_EACH && (ranch.bornT -= dt) <= 0) { ranch.bornT = 25; const a = addTame(pick(KINDS), 1, 0); burst(a.pos[0], a.pos[1] + 0.5, a.pos[2], [1, 0.8, 0.85], 10, 2); if (nearMe(a.pos, 40)) toast(`🐣 목장에 아기 ${a.kind.name}${/[소지]$/.test(a.kind.name) ? '가' : '이'} 태어났어요!`); }
   }
 }
-function nextJob(w) { // 다른 일꾼이 맡지 않은 가장 가까운 일
-  const taken = new Set(folk.filter(q => q !== w && q.hp > 0).map(q => q.todo)), near = (list, at) => list.sort((a, b) => Math.hypot(at(a)[0] - w.pos[0], at(a)[1] - w.pos[2]) - Math.hypot(at(b)[0] - w.pos[0], at(b)[1] - w.pos[2]))[0] || null;
-  if (w.job === 'ranch') return near(herd().filter(a => a.grow >= 1 && a.milkT <= 0 && !taken.has(a)), a => [a.pos[0], a.pos[2]]);
-  const plots = farm.plots.slice(0, crew('farm').length * ROW).concat(farm.plots.slice(crew('farm').length * ROW).filter(p => p.g >= 1)).filter(p => !taken.has(p)); // 한 사람이 한 줄씩
-  return near(plots.filter(p => p.g >= 1), p => [p.x, p.z]) || near(plots.filter(p => p.g <= 0 || !p.wet), p => [p.x, p.z]);
+function nextJob(w) { // 농부는 맡은 줄을 끝에서 끝까지 훑고, 목장가는 사료통을 채우거나 가장 가까운 가축에게 간다
+  const taken = new Set(folk.filter(q => q !== w && q.hp > 0).map(q => q.todo)), by = (at) => (a, b) => at(a) - at(b);
+  if (w.job === 'ranch') {
+    if (ranch.feed < 0.4 && !taken.has(ranch.trough)) return ranch.trough;
+    return herd().filter(a => a.grow >= 1 && a.milkT <= 0 && !taken.has(a)).sort(by(a => Math.hypot(a.pos[0] - w.pos[0], a.pos[2] - w.pos[2])))[0] || null;
+  }
+  const own = farm.plots.filter(p => p.r === w.row && !taken.has(p) && (p.g >= 1 || p.g <= 0 || !p.wet)).sort(by(p => Math.abs(p.c - w.col)));
+  if (own.length) { const ahead = own.find(p => (p.c - w.col) * w.way >= 0); if (!ahead) w.way = -w.way; return ahead || own[0]; }
+  const rows = new Set(crew('farm').map(q => q.row)); return farm.plots.find(p => p.g >= 1 && !rows.has(p.r) && !taken.has(p)) || null; // 주인 없는 줄에 남은 채소
+}
+const laneZ = (r) => farm.pos[2] + (r - 1) * 2 + 1, LANE_END = ROW / 2 + 1.1; // 줄마다 앞쪽에 난 길
+function laneStep(w, tx, tz) { // 밭에서는 채소를 밟지 않고 길로만 다닌다. 다른 길로 갈 때는 밭 끝을 돌아간다
+  const f = farm.pos, dx = w.pos[0] - f[0], dz = w.pos[2] - f[2], gz = tz - f[2];
+  if (Math.abs(dz - gz) < 0.4 || (gz > 2 && dz > 2.6)) return [Math.abs(dz - gz) < 0.4 ? tx : w.pos[0], tz];
+  if (Math.abs(dx) > ROW / 2 + 0.6) return [f[0] + Math.sign(dx) * LANE_END, tz];
+  const near = [-3, -1, 1, 3].reduce((a, b) => Math.abs(b - dz) < Math.abs(a - dz) ? b : a), out = Math.abs(dz) > 3;
+  if (!out && Math.abs(dz - near) > 0.4) return [w.pos[0], f[2] + near];
+  const t = tx - f[0], side = Math.abs(dx - LANE_END) + Math.abs(t - LANE_END) < Math.abs(dx + LANE_END) + Math.abs(t + LANE_END) ? 1 : -1;
+  return [f[0] + side * (LANE_END + 0.1), out ? w.pos[2] : f[2] + near];
+}
+function findPath(from, x, z, near) { // 막혔을 때 쓰는 길 찾기. 한 칸은 오르고 세 칸까지 내려간다. near: 이만큼 가까이 가면 도착
+  const free = (x, y, z) => !solidAt(x, y, z) && !solidAt(x, y + 1, z), gx = Math.floor(x), gz = Math.floor(z), sx = Math.floor(from[0]), sz = Math.floor(from[2]);
+  let sy = Math.floor(from[1] + 0.2); while (sy > 1 && !solidAt(sx, sy - 1, sz)) sy--;
+  const list = [{ x: sx, y: sy, z: sz, prev: null }], seenAt = new Set([`${sx},${sy},${sz}`]);
+  for (let i = 0; i < list.length && i < 5000; i++) {
+    const n = list[i];
+    if (Math.abs(n.x - gx) + Math.abs(n.z - gz) <= near) { const way = []; for (let q = n; q.prev; q = q.prev) way.unshift([q.x + 0.5, q.z + 0.5]); return way; }
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const X = n.x + dx, Z = n.z + dz; if (Math.abs(X - sx) > 35 || Math.abs(Z - sz) > 35) continue;
+      let y = n.y; if (!free(X, y, Z)) { y++; if (!free(X, y, Z) || solidAt(n.x, n.y + 2, n.z)) continue; }
+      while (y > n.y - 3 && !solidAt(X, y - 1, Z)) y--;
+      const k = `${X},${y},${Z}`; if (!solidAt(X, y - 1, Z) || seenAt.has(k)) continue;
+      seenAt.add(k); list.push({ x: X, y, z: Z, prev: n });
+    }
+  }
+  return null;
 }
 function finishJob(w) {
-  const q = w.todo, o = w.job === 'farm' ? [q.x, q.y + 0.4, q.z] : [q.pos[0], q.pos[1] + 0.8, q.pos[2]];
+  const q = w.todo, o = w.job === 'farm' || q.x !== undefined ? [q.x, q.y + 0.4, q.z] : [q.pos[0], q.pos[1] + 0.8, q.pos[2]];
+  if (q === ranch?.trough) { ranch.feed = 1; burst(q.x, q.y + 0.9, q.z, [0.92, 0.78, 0.38], 14, 2.5); return; }
   if (w.job === 'ranch') { q.milkT = rand(40, 60); P.goods++; burst(...o, [1, 1, 1], 8, 2); }
   else if (q.g >= 1) { q.g = 0; q.wet = false; P.crops++; burst(...o, [0.95, 0.55, 0.15], 8, 2.5); }
   else if (q.g <= 0) { q.g = 0.01; burst(...o, [0.45, 0.3, 0.18], 6, 2); }
   else { q.wet = true; burst(...o, [0.45, 0.75, 1], 10, 2); }
+  if (w.job === 'farm' && q.r === w.row) w.col = q.c;
   updateHud();
 }
 function updateFolk(dt) {
@@ -2244,13 +2421,31 @@ function updateFolk(dt) {
     const h = homeOf(w); let x = 0, z = 0, sp = 0; w.busy = false;
     if (w.foe && w.foe.hp > 0) { // 괴물을 피해 달아난다. 너무 멀리 가지는 않는다
       x = w.pos[0] - w.foe.pos[0]; z = w.pos[2] - w.foe.pos[2]; const l = Math.hypot(x, z) || 1, hx = h[0] - w.pos[0], hz = h[2] - w.pos[2], hl = Math.hypot(hx, hz) || 1, k = clamp((hl - 8) / 10, 0, 1.2);
-      x = x / l + hx / hl * k; z = z / l + hz / hl * k; sp = 3.3; w.todo = null; w.act = 0; w.late = 0;
+      x = x / l + hx / hl * k; z = z / l + hz / hl * k; sp = 3.3; w.todo = w.path = null; w.act = w.late = w.jam = w.jamT = 0; w.at = [w.pos[0], w.pos[2]];
     } else {
       if (w.todo && w.job === 'ranch' && w.todo.hp <= 0) w.todo = null;
-      if (!w.todo && (w.idle -= dt) <= 0) { w.todo = nextJob(w); w.act = 0; w.late = 0; if (!w.todo) { w.idle = rand(2, 4); w.tx = h[0] + rand(-4, 4); w.tz = h[2] + rand(-3, 3); } }
-      const q = w.todo, tx = q ? q.x ?? q.pos[0] : w.tx || h[0], tz = q ? q.z ?? q.pos[2] : w.tz || h[2]; x = tx - w.pos[0]; z = tz - w.pos[2]; const l = Math.hypot(x, z);
-      if (q && l < 1.25) { w.busy = true; w.yaw = Math.atan2(-x, -z); if ((w.act += dt) > 1.3) { finishJob(w); w.todo = null; w.idle = rand(0.2, 0.7); } }
-      else if (l > (q ? 1 : 0.6)) { sp = l > 12 ? 4.5 : q ? 2.6 : 1.3; if (l > 2 && (w.late += dt) > 14) { w.late = 0; folkPuff(w); w.pos = [tx, floorAt(tx, tz, h[1]), tz]; w.vel = [0, 0, 0]; folkPuff(w); } } // 길이 막혀 못 가면 그 자리로
+      const isFarm = w.job === 'farm';
+      if (!w.todo && (w.idle -= dt) <= 0) {
+        w.todo = nextJob(w); w.act = w.late = w.jam = w.jamT = 0; w.path = null; w.at = [w.pos[0], w.pos[2]];
+        if (!w.todo) { w.idle = rand(2, 4); if (isFarm) { w.tx = h[0] + w.way * LANE_END; w.tz = laneZ(w.row); } else { w.tx = h[0] + rand(-4, 4); w.tz = h[2] + rand(-2, 3); } } // 할 일이 없으면 농부는 길 끝에서 쉰다
+      }
+      const q = w.todo, fill = q && q === ranch?.trough, gx = q ? q.x ?? q.pos[0] : w.tx || h[0], gz = q ? (isFarm ? laneZ(q.r) : fill ? q.z + 1.1 : q.pos[2]) : w.tz || h[2];
+      const gl = Math.hypot(gx - w.pos[0], gz - w.pos[2]), near = !q ? 0.6 : isFarm || fill ? 0.35 : 1.25;
+      if (q && gl < near) {
+        w.busy = true; w.path = null; const fx = isFarm || fill ? q.x : q.pos[0], fz = isFarm || fill ? q.z : q.pos[2]; w.yaw = Math.atan2(w.pos[0] - fx, w.pos[2] - fz);
+        if ((w.act += dt) > 1.3) { finishJob(w); w.todo = null; w.idle = rand(0.2, 0.6); }
+      } else if (gl > near) {
+        while (w.path && w.path.length && Math.hypot(w.path[0][0] - w.pos[0], w.path[0][1] - w.pos[2]) < 0.3) w.path.shift();
+        if (w.path && !w.path.length) w.path = null;
+        const to = w.path ? w.path[0] : isFarm ? laneStep(w, gx, gz) : [gx, gz]; x = to[0] - w.pos[0]; z = to[1] - w.pos[2];
+        sp = gl > 12 ? 4.2 : q ? 2.6 : 1.3; w.late += dt;
+        if ((w.jamT += dt) > 0.8 || (w.turnT > 0 && !w.path)) { // 거의 움직이지 못했으면 막힌 것: 돌아가는 길을 찾는다
+          const moved = w.turnT > 0 ? 0 : Math.hypot(w.pos[0] - w.at[0], w.pos[2] - w.at[1]); w.jamT = 0; w.at = [w.pos[0], w.pos[2]];
+          if (moved < 0.35) { w.jam++; w.turnT = 0; w.path = findPath(w.pos, gx, gz, q && !isFarm && !fill ? 1 : 0); if (!w.path) w.jam += 2; }
+        }
+        if (w.path) { w.turnT = 0; w.stuck = 0; }
+        if (w.jam > 7 || w.late > 40) { w.late = w.jam = 0; w.path = null; folkPuff(w); w.pos = [gx, floorAt(gx, gz, h[1]), gz]; w.vel = [0, 0, 0]; w.at = [gx, gz]; folkPuff(w); } // 길이 아예 없으면 그 자리로
+      }
     }
     if (sp) w.yaw = Math.atan2(-x, -z);
     walkTo(w, dt, x, z, sp); w.walk += Math.hypot(w.vel[0], w.vel[2]) * dt * 3.5;
@@ -2277,16 +2472,16 @@ function drawFolk(v, w) {
 }
 function drawLand(v, now, seen, at) {
   if (farm && seen(farm.pos[0], farm.pos[2])) {
-    const rows = Math.max(1, crew('farm').length), FRUIT = [[0.95, 0.5, 0.12], [0.9, 0.2, 0.18], [0.95, 0.82, 0.3]], f = farm.pos; at(f);
+    const rows = new Set(crew('farm').map(w => w.row)), FRUIT = [[0.95, 0.5, 0.12], [0.9, 0.2, 0.18], [0.95, 0.82, 0.3]], f = farm.pos; at(f);
     farm.plots.forEach((p, i) => {
-      if (i >= rows * ROW && p.g <= 0) return;
+      if (!rows.has(p.r) && p.g <= 0) return;
       const o = [p.x, p.y, p.z], g = p.g, sway = Math.sin(now / 500 + i) * 0.05, leaf = [0.3 + g * 0.1, 0.62, 0.25], h = 0.12 + g * 0.55;
       pushBox(v, o, 0, [0, 0.05, 0], [0.98, 0.1, 0.98], p.wet ? [0.3, 0.19, 0.12] : [0.5, 0.35, 0.22]); pushBox(v, o, 0, [0, 0.13, 0], [0.9, 0.08, 0.5], p.wet ? [0.34, 0.22, 0.14] : [0.56, 0.4, 0.26]);
       if (g <= 0) return;
       pushBox(v, o, sway, [0, 0.16 + h / 2, 0], [0.1, h, 0.1], leaf); pushBox(v, o, 0.7 + sway, [0, 0.16 + h * 0.6, 0], [0.2 + g * 0.45, 0.07, 0.14], leaf); pushBox(v, o, 2.3 + sway, [0, 0.16 + h * 0.85, 0], [0.16 + g * 0.35, 0.07, 0.14], leaf);
       if (g > 0.6) { const k = (g - 0.6) * 0.65; for (const s of [-1, 1]) pushBox(v, o, sway, [s * 0.17, 0.2 + h * 0.5, s * 0.08], [k, k, k], FRUIT[p.kind]); pushBox(v, o, sway, [0, 0.22 + h, 0], [k, k, k], FRUIT[p.kind]); }
     });
-    const s = [f[0] - ROW / 2 - 1, farm.plots[ROW].y, f[2]], straw = [0.93, 0.8, 0.45]; // 허수아비
+    const s = [f[0] - ROW / 2 - 2.2, farm.plots[ROW].y, f[2]], straw = [0.93, 0.8, 0.45]; // 허수아비
     pushBox(v, s, -1.57, [0, 0.8, 0], [0.1, 1.6, 0.1], [0.5, 0.35, 0.2]); pushBox(v, s, -1.57, [0, 1.3, 0], [1.3, 0.14, 0.14], straw); pushBox(v, s, -1.57, [0, 1.15, 0], [0.46, 0.6, 0.26], [0.3, 0.5, 0.75]); pushBox(v, s, -1.57, [0, 1.68, 0], [0.38, 0.38, 0.36], straw); pushBox(v, s, -1.57, [0, 1.9, 0], [0.74, 0.07, 0.74], [0.45, 0.3, 0.18]); pushBox(v, s, -1.57, [0, 2, 0], [0.38, 0.2, 0.38], [0.45, 0.3, 0.18]);
     for (const k of [-1, 1]) pushBox(v, s, -1.57, [k * 0.09, 1.72, -0.19], [0.07, 0.07, 0.03], [0.1, 0.1, 0.1]);
     pushBox(v, s, 0, [0, 6.5, 0], [0.09, 6, 0.09], [0.4, 0.95, 0.4], 0, [0, 0], true);
@@ -2294,7 +2489,11 @@ function drawLand(v, now, seen, at) {
   if (ranch && seen(ranch.pos[0], ranch.pos[2])) {
     const r = ranch.pos, wood = [0.66, 0.47, 0.29], dark = [0.5, 0.34, 0.2], hay = [0.92, 0.78, 0.38]; at(r);
     for (const p of ranch.posts) { const o = [p.x, p.y, p.z]; pushBox(v, o, 0, [0, 0.5, 0], [0.16, 1, 0.16], dark); for (const h of [0.42, 0.8]) pushBox(v, o, 0, [0, h, 0], p.side ? [0.07, 0.13, 1.13] : [1.1, 0.13, 0.07], wood); }
-    const o = [r[0] + PEN[0] - 1.1, floorAt(r[0] + PEN[0] - 1.1, r[2] - PEN[1] + 1.1, r[1]), r[2] - PEN[1] + 1.1]; // 건초 더미와 물통
+    const o = [r[0] + PEN[0] - 1.1, floorAt(r[0] + PEN[0] - 1.1, r[2] + PEN[1] - 0.9, r[1]), r[2] + PEN[1] - 0.9], t = ranch.trough, T = [t.x, t.y, t.z], metal = [0.62, 0.65, 0.7];
+    // 사료통: 남은 만큼 사료가 차 있다
+    for (const k of [-1, 1]) { pushBox(v, T, 0, [0, 0.42, k * 0.42], [3.2, 0.5, 0.08], metal); pushBox(v, T, 0, [k * 1.58, 0.42, 0], [0.08, 0.5, 0.9], metal); for (const q of [-1, 1]) pushBox(v, T, 0, [k * 1.45, 0.1, q * 0.36], [0.12, 0.2, 0.12], dark); }
+    pushBox(v, T, 0, [0, 0.2, 0], [3.1, 0.06, 0.8], dark); if (ranch.feed > 0.02) { const k = ranch.feed * 0.36; pushBox(v, T, 0, [0, 0.23 + k / 2, 0], [3.06, k, 0.76], hay); for (let i = 0; i < 9; i++) pushBox(v, T, 0, [(i - 4) * 0.33, 0.25 + k, (i % 3 - 1) * 0.2], [0.14, 0.06, 0.12], i % 2 ? [0.85, 0.55, 0.2] : [0.6, 0.72, 0.3]); }
+ // 건초 더미와 물통
     pushBox(v, o, 0, [0, 0.35, 0], [1.2, 0.7, 0.8], hay); pushBox(v, o, 0.3, [0, 0.95, 0], [0.9, 0.5, 0.7], hay); pushBox(v, o, 0, [0, 0.35, 0], [0.12, 0.74, 0.84], [0.75, 0.3, 0.2]);
     pushBox(v, o, 0, [-2, 0.22, 0], [1.5, 0.44, 0.6], dark); pushBox(v, o, 0, [-2, 0.43, 0], [1.3, 0.05, 0.42], [0.35, 0.65, 0.95]);
     pushBox(v, o, 0, [0, 6.5, 0], [0.09, 6, 0.09], [1, 0.6, 0.2], 0, [0, 0], true);
@@ -2302,13 +2501,13 @@ function drawLand(v, now, seen, at) {
 }
 function landData() { // 저장할 모습
   const hp = (job) => crew(job).map(w => Math.max(0.01, +w.hp.toFixed(2))), at = (q) => q.pos.map(n => +n.toFixed(1));
-  return { farm: farm && { at: at(farm), g: farm.plots.map(p => +p.g.toFixed(2)), wet: farm.plots.map(p => p.wet ? 1 : 0), hp: hp('farm') }, ranch: ranch && { at: at(ranch), hp: hp('ranch'), herd: herd().map(a => [KINDS.indexOf(a.kind), +(a.hp / a.kind.hp).toFixed(2), +a.grow.toFixed(2)]) } };
+  return { farm: farm && { at: at(farm), g: farm.plots.map(p => +p.g.toFixed(2)), wet: farm.plots.map(p => p.wet ? 1 : 0), hp: hp('farm') }, ranch: ranch && { at: at(ranch), feed: +ranch.feed.toFixed(2), hp: hp('ranch'), herd: herd().map(a => [KINDS.indexOf(a.kind), +(a.hp / a.kind.hp).toFixed(2), +a.grow.toFixed(2)]) } };
 }
 function resetLand() {
   farm = ranch = null; folk = []; alarmT = 0; const arr = (q) => Array.isArray(q) ? q : [], unit = (n) => typeof n === 'number' && n > 0 && n <= 1;
   const ok = (q) => q && arr(q.at).length === 3 && q.at.every(Number.isFinite) && q.at[0] > 2 && q.at[0] < W - 2 && q.at[2] > 2 && q.at[2] < D - 2 && q.at[1] > 0 && q.at[1] <= H + 1, { farm: f, ranch: r } = P.land;
   if (ok(f)) { farm = newFarm([...f.at], arr(f.g), arr(f.wet)); for (const hp of arr(f.hp).filter(unit).slice(0, MAX_FOLK)) folk.push(newFolk('farm', hp)); }
-  if (ok(r)) { ranch = newRanch([...r.at]); for (const hp of arr(r.hp).filter(unit).slice(0, MAX_FOLK)) folk.push(newFolk('ranch', hp)); for (const q of arr(r.herd).slice(0, MAX_FOLK * HERD_EACH)) if (arr(q).length === 3 && KINDS[q[0]] && unit(q[1])) addTame(KINDS[q[0]], q[1], clamp(+q[2] || 0, 0, 1)); }
+  if (ok(r)) { ranch = newRanch([...r.at], r.feed >= 0 && r.feed <= 1 ? r.feed : 1); for (const hp of arr(r.hp).filter(unit).slice(0, MAX_FOLK)) folk.push(newFolk('ranch', hp)); for (const q of arr(r.herd).slice(0, MAX_FOLK * HERD_EACH)) if (arr(q).length === 3 && KINDS[q[0]] && unit(q[1])) addTame(KINDS[q[0]], q[1], clamp(+q[2] || 0, 0, 1)); }
 }
 
 // ───────────────────────── 크리스마스 ─────────────────────────
@@ -2789,7 +2988,7 @@ function tickCarol() {
 // 게임 진행 한 프레임 (플레이어 이동 제외)
 function updateGame(dt) {
   if (P.dead > 0) {
-    P.dead -= dt; deathEl.querySelector('.cnt').textContent = `${Math.max(1, Math.ceil(P.dead))}초 뒤 다른 곳에서 다시 시작해요`;
+    P.dead -= dt; deathEl.querySelector('.cnt').textContent = `${Math.max(1, Math.ceil(P.dead))}초 뒤 다른 곳에서 다시 시작해요${P.cash > 0 ? ` · 💸 캐쉬 -${Math.min(P.cash, DEATH_COST)}` : ''}`;
     if (P.dead <= 0) respawnRandom();
   } else {
     P.invuln -= dt; P.sinceHurt += dt;
@@ -2798,7 +2997,7 @@ function updateGame(dt) {
     if (mouseHeld === 0 && HOTBAR[selected] === RPG) fireRpg(false);
     if (mouseHeld === 2) { repeatT -= dt; if (repeatT <= 0) { repeatT = 0.22; placeBlock(false); } }
   }
-  updateTime(dt); updateWeather(dt); updateMining(dt); updateFuses(dt); updateAmmo(dt); updateMonsters(dt); updateTowers(dt); updateMissiles(dt); updateRockets(dt); updateNuke(dt); updateParked(dt); updateEngine(); updateBattle(); updateAnimals(dt); settle(stall.pos, dt); updateFriend(dt); updateMercs(dt); updateLand(dt); updateFolk(dt); updateTruck(dt); updateXmas(dt); updateParticles(dt); rideHint();
+  updateTrip(); updateTime(dt); updateWeather(dt); updateMining(dt); updateFuses(dt); updateAmmo(dt); updateMonsters(dt); updateTowers(dt); updateMissiles(dt); updateRockets(dt); updateNuke(dt); updateParked(dt); updateEngine(); updateBattle(); updateAnimals(dt); settle(stall.pos, dt); updateFriend(dt); updateMercs(dt); updateLand(dt); updateFolk(dt); updateTruck(dt); updateXmas(dt); updateParticles(dt); rideHint();
 }
 
 // ───────────────────────── 저장 / 불러오기 ─────────────────────────
@@ -2855,7 +3054,7 @@ function loadRoster() {
 
 function saveWorld(silent, slot = me().slot) {
   try {
-    const data = { v: 3, sum: baseSum, w: W, h: H, d: D, seed, selected, savedAt: Date.now(), hp: P.hp, ammo: P.ammo, rockets: P.rockets, nukes: P.nukes, tnt: P.tnt, towers: P.towers, missiles: P.missiles, wave: P.wave, kills: P.kills, xp: P.xp, cash: P.cash, meat: P.meat, up: P.up, mercs: mercs.filter(h => h.hp > 0).map(h => Math.max(0.01, +h.hp.toFixed(2))), time: P.time, crops: P.crops, goods: P.goods, land: landData(),
+    const data = { v: 3, sum: baseSum, w: W, h: H, d: D, seed, selected, savedAt: Date.now(), hp: P.hp, ammo: P.ammo, rockets: P.rockets, nukes: P.nukes, tnt: P.tnt, towers: P.towers, missiles: P.missiles, wave: P.wave, kills: P.kills, xp: P.xp, cash: P.cash, meat: P.meat, up: P.up, mercs: mercs.filter(h => h.hp > 0).map(h => Math.max(0.01, +h.hp.toFixed(2))), time: P.time, crops: P.crops, goods: P.goods, land: landData(), trip: P.trip,
       player: { pos: P.pos, yaw: P.yaw, pitch: P.pitch, fly: P.fly }, edits: toB64(diffEncode(world, base)) };
     localStorage.setItem(slotKey(me().id, slot), JSON.stringify(data));
     if (slot === me().slot) worldDirty = false;
@@ -2887,7 +3086,7 @@ function loadSlot(i) {
   afterWorldChange(); return true;
 }
 function resetStats(s = {}) {
-  Object.assign(P, { hp: s.hp ?? MAX_HP, ammo: s.ammo ?? 30, rockets: s.rockets ?? 0, nukes: s.nukes ?? 0, tnt: s.tnt ?? 0, towers: s.towers ?? 0, missiles: s.missiles ?? 0, wave: s.wave ?? 0, kills: s.kills ?? 0, xp: s.xp ?? 0, cash: s.cash ?? CASH_START, meat: s.meat ?? 0, crops: s.crops > 0 ? Math.floor(s.crops) : 0, goods: s.goods > 0 ? Math.floor(s.goods) : 0, land: s.land && typeof s.land === 'object' ? s.land : {}, up: [...(s.up ?? [])], hired: (Array.isArray(s.mercs) ? s.mercs : []).filter(q => q > 0 && q <= 1).slice(0, MAX_MERCS), time: s.time >= 0 && s.time < 1 ? s.time : MORNING, dead: 0, invuln: 3, sinceHurt: 99 });
+  Object.assign(P, { hp: s.hp ?? MAX_HP, ammo: s.ammo ?? 30, rockets: s.rockets ?? 0, nukes: s.nukes ?? 0, tnt: s.tnt ?? 0, towers: s.towers ?? 0, missiles: s.missiles ?? 0, wave: s.wave ?? 0, kills: s.kills ?? 0, xp: s.xp ?? 0, cash: s.cash ?? CASH_START, meat: s.meat ?? 0, crops: s.crops > 0 ? Math.floor(s.crops) : 0, goods: s.goods > 0 ? Math.floor(s.goods) : 0, trip: [s.trip?.back, s.trip?.at].every((q, i) => Array.isArray(q) && q.length === 3 - i && q.every(Number.isFinite)) && ZONES[s.trip.k] ? { back: [clamp(s.trip.back[0], 1, W - 1), s.trip.back[1], clamp(s.trip.back[2], 1, D - 1)], at: s.trip.at, k: s.trip.k } : null, land: s.land && typeof s.land === 'object' ? s.land : {}, up: [...(s.up ?? [])], hired: (Array.isArray(s.mercs) ? s.mercs : []).filter(q => q > 0 && q <= 1).slice(0, MAX_MERCS), time: s.time >= 0 && s.time < 1 ? s.time : MORNING, dead: 0, invuln: 3, sinceHurt: 99 });
   deathEl.classList.remove('show');
 }
 function afterWorldChange() { findTowers(); findLamps(); chunks.forEach(c => c.dirty = true); worldDirty = false; selectSlot(selected); updateHud(); }
@@ -3019,7 +3218,7 @@ function startPlaying() {
   } catch (e) { lockFailed(); }
 }
 function pause() {
-  playing = false; overlay.classList.remove('hidden', 'shopping');
+  playing = false; overlay.classList.remove('hidden', 'shopping', 'warping');
   for (const k in keys) keys[k] = false;
   mouseHeld = -1; setScope(false); tutShow(); syncAudio();
   if (worldDirty) saveWorld(true);
@@ -3081,6 +3280,11 @@ function renderShop() {
     row.append(make('div', 'e', q.it.ic), t, act('1개 팔기', P[q.n] < 1, () => sellTower(q))); return row;
   });
   document.getElementById('shop-sell').replaceChildren(sell, ...yields, ...arms);
+  const moves = [['farm', farm, '🚜', '밭 옮기기'], ['ranch', ranch, '🚧', '목장과 울타리 옮기기']].filter(q => q[1]).map(([job, q, ic, name]) => {
+    const row = make('div', 'item'), t = make('div', 't', name); t.append(make('span', '', `지금 바라보는 쪽 바로 앞으로 옮겨요. 공짜예요. 지금은 ${where(q.pos)}`));
+    row.append(make('div', 'e', ic), t, act('옮기기', false, () => { shopMsg.textContent = moveLand(job); afterTrade(); shopMsg.scrollIntoView({ block: 'nearest' }); })); return row;
+  });
+  document.getElementById('shop-move').replaceChildren(...(moves.length ? [make('h3', '', '🏡 농장과 목장'), ...moves] : []));
   document.getElementById('shop-items').replaceChildren(...SHOP.map(it => {
     const locked = lv < it.lv, own = it.once && has(it.id), row = make('div', 'item' + (locked ? ' locked' : '')), t = make('div', 't', it.name), full = it.full && it.full(), lack = it.price - P.cash;
     t.append(make('span', '', it.info()));
@@ -3096,7 +3300,7 @@ function openShop() {
   if (document.pointerLockElement) document.exitPointerLock();
 }
 document.getElementById('btn-shop').onclick = openShop;
-document.getElementById('btn-shop-close').onclick = startPlaying;
+document.getElementById('btn-shop-close').onclick = document.getElementById('btn-warp-close').onclick = startPlaying;
 // ───────────────────────── 메뉴: 사용자와 저장 슬롯 ─────────────────────────
 function make(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; }
 function menuBtn(label, cls, fn, confirmText) { // confirmText가 있으면 두 번 눌러야 실행
@@ -3193,10 +3397,12 @@ document.getElementById('btn-skip').onclick = () => { P.time = isNight() ? MORNI
 // 키보드 / 마우스
 window.addEventListener('keydown', (e) => {
   if (!playing) {
+    if (overlay.classList.contains('warping') && !e.repeat) { if (e.code === 'KeyJ') startPlaying(); else if (e.code === 'Escape') pause(); }
     if (overlay.classList.contains('shopping') && !e.repeat) { if (e.code === 'KeyB' || e.code === 'KeyE') startPlaying(); else if (e.code === 'Escape') pause(); }
     return;
   }
   if (e.code === 'KeyB' && !e.repeat) { openShop(); return; }
+  if (e.code === 'KeyJ' && !e.repeat) { openWarp(); return; }
   keys[e.code] = true;
   if (e.code === 'KeyR' && !e.repeat) toggleRifle();
   if (e.code === 'KeyT' && !e.repeat) selectSlot(HOTBAR.indexOf(B.TNT));
@@ -3295,7 +3501,7 @@ window.addEventListener('wheel', (e) => {
   hold('tb-ride', () => { if (P.ride) toggleRide(); else callSanta(); });
   hold('tb-fly', () => { if (P.dead > 0) return; if (P.drive) { leaveVehicle(); return; } if (P.ride) { toggleRide(); return; } P.fly = !P.fly; P.vel[1] = 0; toast(P.fly ? '비행 모드 ✈' : '걷기 모드'); tutEvent('fly'); });
   hold('tb-car', () => callVehicle('car')); hold('tb-plane', () => callVehicle('plane')); hold('tb-ship', () => callVehicle('ship'));
-  hold('tb-menu', () => pause()); hold('tb-shop', openShop); hold('tb-eat', () => { const t = eatMeat(); if (t) toast(t); });
+  hold('tb-menu', () => pause()); hold('tb-shop', openShop); hold('tb-warp', openWarp); hold('tb-eat', () => { const t = eatMeat(); if (t) toast(t); });
 })();
 
 // ───────────────────────── 렌더 루프 ─────────────────────────
@@ -3361,7 +3567,7 @@ function frame(now) {
   gl.bindVertexArray(null);
 
   infoEl.innerHTML = `${esc(me().avatar + ' ' + me().name)} · 물리친 괴물 ${P.kills}<br>위치 ${P.pos[0].toFixed(1)}, ${P.pos[1].toFixed(1)}, ${P.pos[2].toFixed(1)}<br>` +
-    `${P.drive ? `${RIDES[P.drive].ic} ${RIDES[P.drive].name} 시속 ${Math.round(Math.abs(vehicles[P.drive].v) * 3.6)}km` : P.ride ? '🛷 산타 객차' : P.fly ? '✈ 비행' : '🚶 걷기'} · ${itemName(HOTBAR[selected])}${daysOn ? `<br>${isNight() ? '🌙 밤 · 아침' : '☀️ 낮 · 밤'}까지 ${dayLeft()}` : ''}${weather.kind !== 'clear' ? `<br>${WEATHER[weather.kind].ic} ${WEATHER[weather.kind].name}` : ''}<br>${fps} FPS${carolName() ? `<br>🎵 ${carolName()}` : ''}${hasSanta() && !P.ride ? `<br>🎅 ${isTouch ? '🛷 버튼' : 'C 키'}: 산타 부르기` : ''}${isTouch || P.drive ? '' : '<br>🚗 Z 키: 자동차 · 🛩️ X 키: 비행기 · 🛸 U 키: 우주선'}<br>🛒 ${isTouch ? '🛒 버튼' : 'B 키'}: 상점${stallWay()}${mercs.length ? `<br>💂 용병 ${mercs.length}명` : ''}${truck ? '<br>🚒 소방차 출동 중' : ''}${monsters.length ? `<br>🚨 남은 괴물 ${monsters.length}마리` : ''}`;
+    `${P.drive ? `${RIDES[P.drive].ic} ${RIDES[P.drive].name} 시속 ${Math.round(Math.abs(vehicles[P.drive].v) * 3.6)}km` : P.ride ? '🛷 산타 객차' : P.fly ? '✈ 비행' : '🚶 걷기'} · ${itemName(HOTBAR[selected])}${daysOn ? `<br>${isNight() ? '🌙 밤 · 아침' : '☀️ 낮 · 밤'}까지 ${dayLeft()}` : ''}${weather.kind !== 'clear' ? `<br>${WEATHER[weather.kind].ic} ${WEATHER[weather.kind].name}` : ''}<br>${fps} FPS${carolName() ? `<br>🎵 ${carolName()}` : ''}${hasSanta() && !P.ride ? `<br>🎅 ${isTouch ? '🛷 버튼' : 'C 키'}: 산타 부르기` : ''}${isTouch || P.drive ? '' : '<br>🚗 Z 키: 자동차 · 🛩️ X 키: 비행기 · 🛸 U 키: 우주선'}<br>🛒 ${isTouch ? '🛒 버튼' : 'B 키'}: 상점${stallWay()}<br>🌀 ${isTouch ? '🌀 버튼' : 'J 키'}: 텔레포트${P.trip ? ` · ${ZONES[P.trip.k].ic} ${ZONES[P.trip.k].name}` : ''}${mercs.length ? `<br>💂 용병 ${mercs.length}명` : ''}${truck ? '<br>🚒 소방차 출동 중' : ''}${monsters.length ? `<br>🚨 남은 괴물 ${monsters.length}마리` : ''}`;
 }
 
 // ───────────────────────── 시작 ─────────────────────────
