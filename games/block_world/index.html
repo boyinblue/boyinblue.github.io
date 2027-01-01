@@ -1788,7 +1788,7 @@ function resetEntities() {
   for (let i = 0; i < 5; i++) spawnAmmo();
   resetWeather(); resetXmas(); resetFriend(); resetHelpers(); battle = false; bannerEl.style.opacity = 0; levelEl.classList.remove('show');
   placeStall(); animals = []; animalT = rand(8, 16); for (let i = 0; i < 6; i++) spawnAnimal(6); spawnAnimal(8, BOAR); boarT = rand(15, 30);
-  resetLand(); lair = null; rollZones();
+  resetLand(); lair = null; rollZones(); gate = gateSpot(stall.pos[0], stall.pos[2], 5, 9); tripGate = null; gateOpen = false;
 }
 const entVAO = gl.createVertexArray(), entVBO = gl.createBuffer();
 gl.bindVertexArray(entVAO); gl.bindBuffer(gl.ARRAY_BUFFER, entVBO);
@@ -1889,6 +1889,7 @@ function drawEntities(mvp, eye, proj, now) {
   for (const a of animals) if (seen(a.pos[0], a.pos[2])) { at(a.pos); drawAnimal(v, a); }
   drawLand(v, now, seen, at); for (const w of folk) if (w.hp > 0 && seen(w.pos[0], w.pos[2])) { at(w.pos); drawFolk(v, w); }
   if (seen(stall.pos[0], stall.pos[2])) { amb = LIGHT.map((c, i) => Math.max(c, LAMP_LIGHT[i] * 0.95)); drawStall(v, now); } // 가게는 밤에도 불을 켜 둔다
+  for (const o of gates()) if (seen(o[0], o[2])) { amb = LIGHT.map((c, i) => Math.max(c, [0.7, 0.6, 0.95][i])); drawGate(v, o, now); }
   if (friend) { at(friend.pos); drawFriend(v, friend); }
   for (const h of mercs) if (h.hp > 0 && seen(h.pos[0], h.pos[2])) { at(h.pos); drawMerc(v, h); }
   if (truck && seen(truck.pos[0], truck.pos[2])) { at(truck.pos); drawTruck(v, truck, now); }
@@ -2212,7 +2213,7 @@ function endTrip() { P.trip = null; lair = null; rollZones(); }
 function jumpTo(pos) { // 탈것에서 내려 옮겨 간다. 용병과 친구도 따라온다
   if (P.drive) leaveVehicle(); setScope(false); mouseHeld = -1; mining = null;
   Object.assign(P, { pos: pos.slice(), vel: [0, 0, 0], fly: false, ride: false, peak: pos[1], invuln: 4 }); while (collidesAt(...P.pos)) P.pos[1] = Math.floor(P.pos[1]) + 1; P.peak = P.pos[1];
-  monsters = []; missiles = []; rockets = [];
+  monsters = []; missiles = []; rockets = []; tripGate = null; gateOpen = false;
   for (const h of mercs) { h.pos = nearSpot(2, 6); h.vel = [0, 0, 0]; h.foe = null; } if (friend) { friend.pos = nearSpot(3, 7); friend.vel = [0, 0, 0]; }
   flashEl.style.transition = 'none'; flashEl.style.opacity = 1; void flashEl.offsetWidth; flashEl.style.transition = 'opacity 1.6s'; flashEl.style.opacity = 0;
   for (const c of [[0.5, 0.4, 1], [0.4, 0.9, 1]]) burst(P.pos[0], P.pos[1] + 1, P.pos[2], c, 24, 5); chime([60, 67, 72, 79, 84]); worldDirty = true; updateHud();
@@ -2237,6 +2238,48 @@ function updateTrip() {
     const q = ZONES[lair.k], cash = Math.round(q.prize * (1 + levelInfo(P.xp).lv * 0.05)), xp = q.prize; lair = null;
     P.cash += cash; gainXp(xp); banner(`🏆 ${q.name} 정복! 💰 +${cash} · ⭐ +${xp}`); chime([72, 76, 79, 84]); worldDirty = true;
   } else if (!monsters.some(m => m.zone)) lair = null;
+}
+// 빛나는 포털: 가게 옆에 하나, 다녀오는 동안에는 그 지역에도 하나. 걸어 들어가면 고르는 창이 열린다. 그리기만 하므로 블록은 바뀌지 않는다
+let gate = null, tripGate = null, gateOpen = false; // gateOpen: 포털에서 한 번 벗어나야 다시 열린다
+const gates = () => [gate, tripGate].filter(Boolean);
+function gateSpot(cx, cz, near, far) { // 가운데(cx, cz)에서 near ~ far칸 떨어진 평평한 땅. 밭과 목장은 피한다
+  cx = Math.floor(cx); cz = Math.floor(cz); let best = null;
+  for (let dz = -far; dz <= far; dz++) for (let dx = -far; dx <= far; dx++) {
+    const x = cx + dx, z = cz + dz; if (Math.max(Math.abs(dx), Math.abs(dz)) < near || x < 4 || z < 5 || x > W - 5 || z > D - 5) continue;
+    const y = topOf(x, z); let bad = Math.abs(dx) * 0.5 + Math.abs(dz) * 1.5 + (Math.abs(dx) < 4 ? 60 : 0); // 가게를 앞뒤로 가리지 않게 옆에 세운다
+    for (const q of [farm, ranch]) if (q && Math.abs(x - q.pos[0]) < 9 && Math.abs(z - q.pos[2]) < 7.5) bad += 200;
+    for (let j = -3; j <= 1; j++) for (let i = -2; i <= 2; i++) {
+      const h = topOf(x + i, z + j), b = get(x + i, h, z + j);
+      bad += Math.abs(h - y) * 4 + (b === B.GRASS || b === B.SAND || b === B.SNOW || b === B.DIRT || b === B.STONE ? 0 : 6);
+    }
+    if (!best || bad < best.bad) best = { bad, pos: [x + 0.5, y + 1, z + 0.5] };
+  }
+  return best && best.pos;
+}
+const gateDist = (o) => Math.hypot(P.pos[0] - o[0], P.pos[2] - o[2]) + (Math.abs(P.pos[1] - o[1]) > 3 ? 99 : 0);
+const nearGate = () => P.dead <= 0 && !P.ride && !P.drive && gates().some(o => gateDist(o) < 5);
+function updateGates(dt) {
+  if (!P.trip) tripGate = null; else if (!tripGate) tripGate = gateSpot(P.trip.at[0], P.trip.at[1], 5, 9);
+  for (const o of gates()) settle(o, dt);
+  if (P.dead > 0) return;
+  if (gates().every(o => gateDist(o) > 2.2)) { gateOpen = true; return; }
+  if (!gateOpen || P.ride || P.drive || !gates().some(o => Math.abs(P.pos[0] - o[0]) < 1.05 && Math.abs(P.pos[2] - o[2]) < 0.6 && Math.abs(P.pos[1] - o[1]) < 2.5)) return;
+  gateOpen = false; chime([64, 71, 76, 83]); openWarp();
+}
+function drawGate(v, o, now) {
+  const box = (c, s, col, glow = false) => pushBox(v, o, 0, c, s, col, 0, [0, 0], glow), rock = [0.3, 0.24, 0.42], edge = [0.42, 0.34, 0.58], beat = 0.75 + Math.sin(now / 350) * 0.25;
+  box([0, 0.06, 0], [3.5, 0.12, 1.3], edge); box([0, 3.75, 0], [3.3, 0.5, 0.6], rock); box([0, 4.1, 0], [1.3, 0.3, 0.5], edge);
+  for (const k of [-1, 1]) {
+    box([k * 1.4, 1.8, 0], [0.5, 3.6, 0.6], rock); box([k * 1.4, 0.3, 0], [0.7, 0.5, 0.8], edge); box([k * 1.4, 3.75, 0], [0.7, 0.6, 0.72], edge);
+    for (let i = 0; i < 3; i++) box([k * 1.4, 1.1 + i * 0.9, 0], [0.2, 0.3, 0.66], [0.4 * beat, 0.95 * beat, beat], true); // 기둥의 보석
+  }
+  box([0, 3.75, 0], [0.4, 0.34, 0.68], [beat, 0.5 * beat, beat], true);
+  for (let i = 0; i < 9; i++) for (let j = 0; j < 14; j++) { // 소용돌이치는 빛
+    const x = (i - 4) * 0.2556, y = 0.24 + j * 0.2475, a = Math.atan2(y - 1.8, x), d = Math.hypot(x * 1.4, y - 1.8), k = 0.5 + 0.5 * Math.sin(a * 2 + d * 5 - now / 260), w = Math.max(0, 1 - d * 1.3);
+    box([x, y, 0], [0.26, 0.25, 0.1 + k * 0.08], [0.42 + k * 0.1 + w * 0.5, 0.16 + k * 0.6 + w * 0.5, 0.85 + k * 0.15], true);
+  }
+  for (let i = 0; i < 10; i++) { const t = (now / 2600 + i * 0.1) % 1, a = i * 2.4 + now / 900, s = 0.11 * (1 - t); box([Math.cos(a) * 1.1, 0.3 + t * 3.6, Math.sin(a) * 0.9], [s, s, s], i % 2 ? [0.8, 0.5, 1] : [0.5, 0.95, 1], true); } // 떠오르는 반짝이
+  box([0, 7.4, 0], [0.09, 6, 0.09], [0.75, 0.4, 1], true); // 보라 빛기둥
 }
 const warpList = document.getElementById('warp-list');
 function renderWarp() {
@@ -2266,7 +2309,7 @@ function findSite(hx, hz, other) { // 가까운 평평한 땅. 지은 건물, �
   const px = Math.floor(P.pos[0]), pz = Math.floor(P.pos[2]); let best = null;
   const score = (x, z, lim) => {
     const r = Math.hypot(x - px, z - pz); if (r < 9 || x - hx < 3 || z - hz < 3 || x + hx > W - 4 || z + hz > D - 4) return Infinity;
-    let bad = r * 0.4 + (Math.hypot(x - stall.pos[0], z - stall.pos[2]) < 12 ? 400 : 0) + (other && Math.hypot(x - other.pos[0], z - other.pos[2]) < 15 ? 400 : 0);
+    let bad = r * 0.4 + (Math.hypot(x - stall.pos[0], z - stall.pos[2]) < 12 || gates().some(o => Math.hypot(x - o[0], z - o[2]) < 11) ? 400 : 0) + (other && Math.hypot(x - other.pos[0], z - other.pos[2]) < 15 ? 400 : 0);
     const y = topOf(x, z);
     for (let dz = -hz; dz <= hz && bad < lim; dz++) for (let dx = -hx; dx <= hx; dx++) {
       const h = topOf(x + dx, z + dz), i = idx(x + dx, h, z + dz), b = world[i];
@@ -2282,7 +2325,7 @@ function newFarm(pos, g = [], wet = []) {
   return { pos, plots, t: 0 };
 }
 function newRanch(pos, feed = 1) { // feed: 사료통에 남은 사료 0 ~ 1
-  const posts = [], [a, b] = PEN; for (let x = -a; x <= a; x += 1.1) { if (Math.abs(x) > 1.6) posts.push([x, -b, 0]); posts.push([x, b, 0]); } // 앞쪽 가운데는 사료통 자리 for (let z = -b + 1.125; z < b - 0.5; z += 1.125) posts.push([-a, z, 1], [a, z, 1]);
+  const posts = [], [a, b] = PEN; for (let x = -a; x <= a; x += 1.1) { if (Math.abs(x) > 1.6) posts.push([x, -b, 0]); posts.push([x, b, 0]); } /* 앞쪽 가운데는 사료통 자리 */ for (let z = -b + 1.125; z < b - 0.5; z += 1.125) posts.push([-a, z, 1], [a, z, 1]);
   return { pos, posts: posts.map(([x, z, side]) => ({ x: pos[0] + x, z: pos[2] + z, y: pos[1], side })), t: 0, bornT: 12, feed, trough: { x: pos[0], z: pos[2] - b, y: pos[1] } };
 }
 const homeOf = (w) => (w.job === 'farm' ? farm : ranch).pos;
@@ -2311,6 +2354,7 @@ function moveLand(job) { // 밭이나 목장을 바라보는 쪽 앞으로 옮�
   const x = Math.floor(P.pos[0] - Math.sin(P.yaw) * d) + 0.5, z = Math.floor(P.pos[2] - Math.cos(P.yaw) * d) + 0.5;
   if (x < 10 || z < 10 || x > W - 10 || z > D - 10) return '세계의 끝이라 옮길 수 없어요. 조금 안쪽에서 해 봐요';
   if (Math.abs(x - stall.pos[0]) < 8 && Math.abs(z - stall.pos[2]) < 8) return '가게와 너무 가까워요. 다른 쪽을 보고 해 봐요';
+  if (gates().some(o => Math.abs(x - o[0]) < 9 && Math.abs(z - o[2]) < 7.5)) return '포털과 너무 가까워요. 다른 쪽을 보고 해 봐요';
   if (other && Math.abs(x - other.pos[0]) < 12 && Math.abs(z - other.pos[2]) < 9.5) return `${job === 'farm' ? '목장' : '밭'}과 너무 가까워요. 다른 쪽을 보고 해 봐요`;
   let y = floorAt(x, z, P.pos[1]); if (!solidAt(Math.floor(x), y - 1, Math.floor(z)) || !Number.isInteger(y)) y = topOf(Math.floor(x), Math.floor(z)) + 1;
   if (job === 'farm') farm = newFarm([x, y, z], q.plots.map(p => p.g), q.plots.map(p => p.wet));
@@ -2597,7 +2641,8 @@ function rideHint() {
     return;
   }
   const near = canRide(), text = P.ride ? '내리기' : near ? '산타 객차에 타기' : call.on ? '산타가 오고 있어요!' : nearStall() ? '상점에서 거래하기' : parkedNear() ? `${RIDES[parkedNear()].name}에 타기` : '';
-  rideBtn.style.display = hasSanta() ? 'grid' : 'none'; rideEl.style.display = text ? 'block' : 'none';
+  rideBtn.style.display = hasSanta() ? 'grid' : 'none'; rideEl.style.display = text || nearGate() ? 'block' : 'none';
+  if (!text && nearGate()) { rideEl.textContent = '🌀 포털 속으로 걸어 들어가면 텔레포트해요'; return; }
   if (text && !P.ride && !near && !call.on) rideEl.textContent = `${isTouch ? (nearStall() ? '🛒' : RIDES[parkedNear()].ic) + ' 버튼' : 'E 키'}: ${text}`;
   else if (text) rideEl.textContent = P.ride || near ? `${isTouch ? '🛷 버튼' : 'E 키'}: ${text}` : `🎅 ${text}`;
 }
@@ -2997,7 +3042,7 @@ function updateGame(dt) {
     if (mouseHeld === 0 && HOTBAR[selected] === RPG) fireRpg(false);
     if (mouseHeld === 2) { repeatT -= dt; if (repeatT <= 0) { repeatT = 0.22; placeBlock(false); } }
   }
-  updateTrip(); updateTime(dt); updateWeather(dt); updateMining(dt); updateFuses(dt); updateAmmo(dt); updateMonsters(dt); updateTowers(dt); updateMissiles(dt); updateRockets(dt); updateNuke(dt); updateParked(dt); updateEngine(); updateBattle(); updateAnimals(dt); settle(stall.pos, dt); updateFriend(dt); updateMercs(dt); updateLand(dt); updateFolk(dt); updateTruck(dt); updateXmas(dt); updateParticles(dt); rideHint();
+  updateTrip(); updateTime(dt); updateWeather(dt); updateMining(dt); updateFuses(dt); updateAmmo(dt); updateMonsters(dt); updateTowers(dt); updateMissiles(dt); updateRockets(dt); updateNuke(dt); updateParked(dt); updateEngine(); updateBattle(); updateAnimals(dt); settle(stall.pos, dt); updateFriend(dt); updateMercs(dt); updateLand(dt); updateFolk(dt); updateTruck(dt); updateXmas(dt); updateParticles(dt); rideHint(); updateGates(dt);
 }
 
 // ───────────────────────── 저장 / 불러오기 ─────────────────────────
