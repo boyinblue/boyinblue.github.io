@@ -19,8 +19,10 @@
   body.scoped #scope { display: block; }
   body.scoped #crosshair { display: none; }
   #info { position: fixed; left: 10px; top: 10px; color: #fff; font-size: 13px; line-height: 1.5; text-shadow: 0 1px 2px #000; pointer-events: none; background: rgba(0,0,0,.25); padding: 6px 10px; border-radius: 8px; }
-  #hotbar { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 4px; padding: 5px; background: rgba(0,0,0,.45); border-radius: 10px; max-width: calc(100vw - 16px); overflow-x: auto; }
-  .slot { position: relative; width: 40px; height: 40px; flex: 0 0 auto; border: 2px solid rgba(255,255,255,.25); border-radius: 6px; background-repeat: no-repeat; image-rendering: pixelated; cursor: pointer; }
+  #hotbar { --slot: clamp(28px, calc((100vw - 22px) / var(--n, 30) - 4px), 40px); /* 칸이 늘어도 화면 너비에 맞춰 작아진다 */ scrollbar-width: none; position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 4px; padding: 5px; background: rgba(0,0,0,.45); border-radius: 10px; max-width: calc(100vw - 16px); overflow-x: auto; }
+  #hotbar::-webkit-scrollbar { display: none; }
+  body.touch #hotbar { --slot: 40px; } /* 손가락으로 누르고 밀 수 있게 */
+  .slot { position: relative; width: var(--slot); height: var(--slot); flex: 0 0 auto; background-size: 800% 800%; border: 2px solid rgba(255,255,255,.25); border-radius: 6px; background-repeat: no-repeat; image-rendering: pixelated; cursor: pointer; }
   .slot.sel { border-color: #fff; box-shadow: 0 0 0 2px #f26f3a; transform: translateY(-3px); }
   .slot .k { position: absolute; left: 2px; top: 0; font-size: 10px; color: #fff; text-shadow: 0 1px 1px #000; }
   .slot .n { position: absolute; right: 2px; bottom: 0; font-size: 11px; font-weight: bold; color: #ffe27a; text-shadow: 0 1px 2px #000, 0 0 2px #000; }
@@ -127,6 +129,15 @@
   body.touch #lv { gap: 6px; font-size: 13px; }
   body.touch #lv div { width: 40px; }
   #levelup { position: fixed; left: 50%; top: 15%; transform: translateX(-50%) scale(.6); min-width: 260px; padding: 14px 28px; border-radius: 20px; background: linear-gradient(rgba(255,214,79,.96), rgba(242,150,58,.96)); border: 4px solid #fff; color: #4a2500; text-align: center; font-size: 16px; font-weight: bold; line-height: 1.5; box-shadow: 0 10px 40px rgba(0,0,0,.4); opacity: 0; transition: opacity .3s, transform .35s cubic-bezier(.2,1.8,.5,1); pointer-events: none; z-index: 5; }
+  #report { position: fixed; right: 12px; top: 58px; width: 270px; display: none; padding: 12px 16px; border-radius: 18px; background: rgba(250,248,240,.95); border: 3px solid #1fa59b; color: #1a1a1a; font-size: 14px; line-height: 1.6; box-shadow: 0 8px 28px rgba(0,0,0,.35); pointer-events: none; z-index: 4; }
+  #report.show { display: block; }
+  #report h4 { margin: 0; font-size: 17px; }
+  #report .st { font-size: 20px; letter-spacing: 2px; }
+  #report .st i { font-style: normal; opacity: .2; filter: grayscale(1); }
+  #report h5 { margin: 6px 0 0; padding-top: 5px; border-top: 2px solid #e5e0d4; font-size: 14px; color: #157a72; }
+  #report h5.bad { color: #b03a22; }
+  #report .r { display: flex; justify-content: space-between; gap: 10px; }
+  body.touch #report { right: auto; left: 50%; top: 290px; transform: translateX(-50%); width: 250px; font-size: 12px; line-height: 1.45; padding: 8px 12px; pointer-events: auto; }
   #levelup.show { opacity: 1; transform: translateX(-50%) scale(1); }
   #levelup b { display: block; font-size: clamp(24px, 5vw, 40px); line-height: 1.2; }
   #levelup .un { margin-top: 4px; padding: 4px 10px; border-radius: 10px; background: rgba(255,255,255,.75); }
@@ -199,6 +210,7 @@
   #tb-plane { right: 180px; top: 114px; width: 46px; height: 46px; font-size: 18px; }
   #tb-ship { right: 234px; top: 114px; width: 46px; height: 46px; font-size: 18px; }
   #tb-crane { right: 18px; top: 168px; width: 46px; height: 46px; font-size: 18px; }
+  #tb-tank { right: 72px; top: 168px; width: 46px; height: 46px; font-size: 18px; display: none; }
   #tb-gun { right: 126px; top: 60px; width: 46px; height: 46px; font-size: 18px; }
 </style>
 </head>
@@ -223,6 +235,7 @@
 <div id="lv"><span class="n"></span><div><i></i></div><span class="cash"></span><span class="meat"></span></div>
 <div id="banner"></div>
 <div id="levelup"></div>
+<div id="report"></div>
 <div id="tut"><div class="ic"></div><div class="tx"><div class="st"></div><div class="msg"></div><div class="bar"><i></i></div></div></div>
 
 <div id="touch">
@@ -243,6 +256,7 @@
   <div class="tbtn" id="tb-plane">🛩️</div>
   <div class="tbtn" id="tb-ship">🛸</div>
   <div class="tbtn" id="tb-crane">🏗️</div>
+  <div class="tbtn" id="tb-tank">🎖️</div>
   <div class="tbtn" id="tb-warp">🌀</div>
 </div>
 
@@ -364,12 +378,13 @@
       <tr><td>오른쪽 클릭</td><td>블록 놓기 · 놓인 TNT에 불붙이기 · 라이플을 들면 저격 모드 켜기/끄기</td></tr>
       <tr><td>가운데 클릭</td><td>바라보는 블록 고르기</td></tr>
       <tr><td>1~9, 0 / 휠</td><td>블록 선택 (저격 모드에서 휠: 확대/축소)</td></tr>
-      <tr><td>R / T</td><td>총 / TNT 꺼내기 (R을 누를 때마다 라이플 → 산탄총 → 원래 블록, T를 다시 누르면 터지는 모양이 바뀌어요: 기본 · 평탄화 · 가로 길게 · 앞뒤로 길게 · 세로 길게)</td></tr>
-      <tr><td>B</td><td>상점 열기/닫기 (물건 사기, 고기·방어 무기 팔기)</td></tr>
+      <tr><td>R / T</td><td>총 / TNT 꺼내기 (R을 누를 때마다 라이플 → 산탄총 → 기관총 → 원래 블록, T를 다시 누르면 터지는 모양이 바뀌어요: 기본 · 평탄화 · 가로 길게 · 앞뒤로 길게 · 세로 길게)</td></tr>
+      <tr><td>B</td><td>상점 열기/닫기 (물건 사기, 고기·방어 무기 팔기, 일꾼 고용하기)</td></tr>
       <tr><td>Tab 꾹</td><td>고르기 바퀴 (마우스를 움직여 고르고, 휠로 같은 칸 안의 것을 바꾸고, Tab을 떼면 손에 들어요)</td></tr>
       <tr><td>G</td><td>방어 무기 꺼내기 (한 번: 미사일 발사대, 한 번 더: 방어 타워. 오른쪽 클릭으로 설치)</td></tr>
       <tr><td>Z</td><td>자동차 타기/내리기 (W 가속, S 브레이크·후진, A D 방향, Space 점프)</td></tr>
       <tr><td>X</td><td>비행기 타기/내리기 (W 빠르게, A D 방향, Space 위로, Shift 아래로)</td></tr>
+      <tr><td>Enter</td><td>탱크 타기/내리기 (상점에서 산 뒤에. W A S D 운전, 마우스로 겨누고 클릭하면 대포 발사)</td></tr>
       <tr><td>U</td><td>우주선 타기/내리기 (W 앞으로, S 뒤로, A D 방향, Space 위로, Shift 아래로)</td></tr>
       <tr><td>L</td><td>크레인 부르기/타기/내리기 (W A S D 움직이기, Shift+W/S 위아래, 클릭 집기·내려놓기, 휠 집는 크기, V 크레인 옮기기)</td></tr>
       <tr><td>I</td><td>설계도 고르기 (왼쪽 클릭 짓기, 오른쪽 클릭 돌리기, 내가 지은 것도 10개까지 저장)</td></tr>
@@ -505,7 +520,7 @@ function updateTime(dt) {
 // 블록 종류: [이름, [윗면, 옆면, 아랫면 타일]]
 const B = { AIR: 0, GRASS: 1, DIRT: 2, STONE: 3, COBBLE: 4, SAND: 5, LOG: 6, LEAVES: 7, PLANKS: 8, BRICK: 9, GLASS: 10, LAMP: 11, SNOW: 12, RED: 13, BLUE: 14, YELLOW: 15, BEDROCK: 16, TNT: 17, GIFT: 18, CANDY: 19, LIGHTS: 20, TOWER: 21, MISSILE: 22, CONCRETE: 23 };
 const isTower = (id) => id === B.TOWER || id === B.MISSILE; // 괴물을 막는 방어 무기 블록
-const RIFLE = 100, RPG = 101, NUKE = 102, SHOTGUN = 103, LAUNCHER = 104, GRENADE = 105, MIXER = 106, BLUE = 107, isTool = (id) => id >= 100; // 블록이 아닌 도구
+const RIFLE = 100, RPG = 101, NUKE = 102, SHOTGUN = 103, LAUNCHER = 104, GRENADE = 105, MIXER = 106, BLUE = 107, MG = 108, GUNS = [RIFLE, SHOTGUN, MG], isTool = (id) => id >= 100; // 블록이 아닌 도구
 const BLOCKS = [
   null,
   ['잔디', [0, 1, 2]], ['흙', [2, 2, 2]], ['돌', [3, 3, 3]], ['조약돌', [4, 4, 4]], ['모래', [5, 5, 5]],
@@ -515,11 +530,12 @@ const BLOCKS = [
   ['선물 상자', [22, 21, 22]], ['지팡이 사탕', [23, 23, 23]], ['꼬마전구', [24, 24, 24]], ['방어 타워', [25, 25, 25]], ['미사일 발사대', [26, 26, 26]], ['콘크리트', [32, 32, 32]],
 ];
 const TRANSPARENT = new Uint8Array(32); TRANSPARENT[B.LEAVES] = 1; TRANSPARENT[B.GLASS] = 1;
-const HOTBAR = [1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, B.TNT, RIFLE, B.GIFT, B.CANDY, B.LIGHTS, B.TOWER, B.MISSILE, RPG, NUKE, SHOTGUN, LAUNCHER, GRENADE, MIXER, BLUE]; // 저장에는 칸 번호가 들어가므로 새 칸은 뒤에만 붙인다
+const HOTBAR = [1, 2, 3, 4, 5, 6, 8, 7, 9, 10, 11, 12, 13, 14, 15, B.TNT, RIFLE, B.GIFT, B.CANDY, B.LIGHTS, B.TOWER, B.MISSILE, RPG, NUKE, SHOTGUN, LAUNCHER, GRENADE, MIXER, BLUE, MG]; // 저장에는 칸 번호가 들어가므로 새 칸은 뒤에만 붙인다
 // 손에 드는 무기. key: 꺼내는 키, stock: 남은 개수, use(pressed): 쏘기 (pressed: 막 누른 경우, false면 꾹 누르는 중)
 const TOOLS = {
   [RIFLE]: { name: '라이플', tile: 20, key: 'R', stock: () => P.ammo, use: (p) => fire(p), hint: () => `${isTouch ? '🔭 버튼' : '오른쪽 클릭'}: 저격 모드` },
   [SHOTGUN]: { name: '산탄총', tile: 29, key: 'R', stock: () => P.ammo, use: (p) => fireShotgun(p), hint: () => `가까울수록 세요 (한 번에 탄알 ${SG_COST}발)` },
+  [MG]: { name: '기관총', tile: 35, key: 'R', stock: () => P.ammo, use: (p) => fireMg(p), hint: () => '아주 빨라요. 오래 쏘면 총이 들려요. 끊어서 쏘거나 아래로 눌러요' },
   [RPG]: { name: 'RPG', tile: 27, key: 'Q', stock: () => P.rockets, use: (p) => fireRpg(p) },
   [LAUNCHER]: { name: '유탄 발사기', tile: 30, key: 'Y', stock: () => P.shells, use: (p) => fireLob('shell', p), hint: () => '멀리 날아가 닿으면 터져요' },
   [GRENADE]: { name: '수류탄', tile: 31, key: 'K', stock: () => P.grenades, use: (p) => { if (p) fireLob('grenade', p); }, hint: () => '던지면 튀어 다니다가 터져요' },
@@ -696,7 +712,8 @@ const atlas = document.createElement('canvas'); atlas.width = atlas.height = 128
   paint(32, (x, y, r) => r() < 0.07 ? vary([158, 158, 156], r, 10) : (x === 3 || x === 12) && (y === 3 || y === 12) ? [150, 150, 148] : vary([188, 188, 185], r, 9)); // 거푸집 자국이 있는 콘크리트
   paint(33, pic(['', '..yyyyyyyyyyy...', '..ybbbbbbbbby...', '...yyyyyyyyy....', '...yyyyyyyyy....', '....yyyyyyy.....', '.....yyyyy......', '......kkk.......', '......sss.......', '......sss.......', '.....sssss......', '....sssssss.....', '..sssssssssss...', '.sssssssssssss..'], { ...gun, s: [188, 188, 185], b: [150, 150, 148] }));
   paint(34, (x, y) => x < 1 || x > 14 || y < 2 || y > 13 ? [0, 0, 0, 0] : x === 1 || x === 14 || y === 2 || y === 13 ? [220, 235, 250] : (x + y === 11 || y - x === -4) && y < 8 && y > 3 || y > 7 && y < 12 && (x === 4 || x === 11) || y === 11 && x > 3 && x < 12 || (x === 7 || x === 8) && y > 8 && y < 12 ? [240, 248, 255] : [46, 104, 190]);
-  for (let t = 0; t < 35; t++) {
+  paint(35, pic(['', '', '', '', '.....kk.........', '..bbbbbbbb......', 'w.bssssssbkkkkkk', 'wwbbbbbbbbkskskk', 'wwwbbbbbbb......', 'w..k.yyyy...k...', '...k.yyyy..k.k..', '..kk..yyy.k...k.', '.......yy.......'], gun));
+  for (let t = 0; t < 36; t++) {
     const s = [0, 0, 0]; let n = 0;
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
       const i = ((Math.floor(t / 8) * 16 + y) * 128 + (t % 8) * 16 + x) * 4;
@@ -1071,6 +1088,7 @@ function breakBlock() {
 }
 function placeBlock(pressed) { // pressed: 막 누른 경우 (꾹 눌러 반복 중이면 false)
   if (P.drive === 'crane') { mouseHeld = -1; if (pressed) craneHook(); return; }
+  if (P.drive === 'tank') { fireCannon(); return; }
   if (HOTBAR[selected] === BLUE) { if (pressed) turnPlan(); return; }
   if (isTool(HOTBAR[selected]) && HOTBAR[selected] !== RIFLE) { TOOLS[HOTBAR[selected]].use(pressed); return; }
   if (!target) return;
@@ -1113,16 +1131,17 @@ function updateHud() {
   });
   const l = levelInfo(P.xp);
   document.querySelector('#lv .n').textContent = `⭐ 레벨 ${l.lv}`; document.querySelector('#lv .cash').textContent = `💰 ${P.cash}`; document.querySelector('#lv .meat').textContent = `🍖 ${P.meat}${P.crops ? ` 🥕 ${P.crops}` : ''}${P.goods ? ` 🥛 ${P.goods}` : ''}`;
+  document.getElementById('tb-tank').style.display = has('tank') ? 'grid' : 'none';
   document.getElementById('tb-eat').style.display = P.meat + P.crops > 0 ? 'grid' : 'none';
   document.querySelector('#lv i').style.width = (l.need ? l.cur / l.need * 100 : 100) + '%';
 }
 function hurt(amount, cause) {
   if (P.dead > 0 || P.invuln > 0 || amount <= 0) return;
-  if (has('armor')) amount *= 0.6;
-  P.hp -= amount; P.sinceHurt = 0;
+  if (has('armor')) amount *= 0.6; if (P.drive === 'tank') amount *= TANK.armor;
+  if (war) war.hurt += Math.min(amount, P.hp); P.hp -= amount; P.sinceHurt = 0;
   hurtEl.style.opacity = 1; clearTimeout(hurt.h); hurt.h = setTimeout(() => hurtEl.style.opacity = 0, 160);
   if (P.hp <= 0) {
-    P.hp = 0; P.dead = 3; P.fly = P.ride = false; P.drive = ''; document.body.classList.remove('crane'); P.wave = Math.max(0, P.wave - 3); mouseHeld = -1; setScope(false); // 쓰러지면 습격이 조금 약해진다
+    if (war) war.dead++; P.hp = 0; P.dead = 3; P.fly = P.ride = false; P.drive = ''; document.body.classList.remove('crane'); P.wave = Math.max(0, P.wave - 3); mouseHeld = -1; setScope(false); // 쓰러지면 습격이 조금 약해진다
     deathEl.querySelector('.why').textContent = cause; deathEl.classList.add('show');
   }
   updateHud();
@@ -1142,7 +1161,7 @@ function randomGround(ok, R) { // R: 플레이어에게서 가로세로 R칸 안
 }
 const DEATH_COST = 5000;
 function respawnRandom() {
-  const lost = Math.min(P.cash, DEATH_COST); P.cash -= lost; worldDirty = true; if (lost) toast(`💸 다시 일어나느라 캐쉬 ${lost}을 잃었어요`);
+  const lost = Math.min(P.cash, DEATH_COST); P.cash -= lost; worldDirty = true; for (const w of [war, warShow]) if (w && w.dead) w.paid += lost; if (lost) toast(`💸 다시 일어나느라 캐쉬 ${lost}을 잃었어요`);
   if (P.trip) { P.pos = P.trip.back.slice(); endTrip(); } // 다른 지역에서 쓰러지면 떠나온 곳 근처에서 일어난다
   const [ox, , oz] = P.pos;
   P.pos = randomGround((x, z) => Math.hypot(x - ox, z - oz) > 20 && monsters.every(m => Math.hypot(x - m.pos[0], z - m.pos[2]) > 10), 45);
@@ -1169,6 +1188,7 @@ function updateMining(dt) {
 }
 function pressBreak() {
   if (P.drive === 'crane') { mouseHeld = -1; craneHook(); return; }
+  if (P.drive === 'tank') { fireCannon(); return; }
   if (isTool(HOTBAR[selected])) TOOLS[HOTBAR[selected]].use(true);
   else if (P.drive) return;
   else if (punch()) mouseHeld = -1;
@@ -1303,7 +1323,7 @@ function updateFuses(dt) {
 }
 
 // ───────────────────────── 라이플 / 탄알 상자 ─────────────────────────
-const SHOT_DMG = 10, SHOT_CD = 0.28, SHOT_RANGE = 90, MAX_AMMO = 500, MAX_BOXES = 14;
+const SHOT_DMG = 10, SHOT_CD = 0.28, SHOT_RANGE = 90, MAX_AMMO = 1000, MAX_BOXES = 14;
 let shotCd = 0, recoil = 0, tracers = [], ammoBoxes = [], ammoT = 0;
 // 저격 모드: 오른쪽 클릭으로 켜고 끄며 휠로 2~10배 확대한다
 const ZOOM_MIN = 2, ZOOM_MAX = 10, FOV_TAN = Math.tan(35 * Math.PI / 180);
@@ -1321,26 +1341,46 @@ function updateScope(dt) { if (scoped) zoom += (zoomSet - zoom) * Math.min(1, dt
 function fire(pressed) {
   if (shotCd > 0) return;
   if (P.ammo <= 0) { if (pressed) toast('탄알이 없어요! 노란 빛기둥을 찾아가 봐요'); return; }
-  P.ammo--; shotCd = SHOT_CD; recoil = 1; updateHud(); gunSound();
-  const o = eyePos(), d = viewDir(), wall = raycast(SHOT_RANGE);
+  P.ammo--; if (war) war.ammo++; shotCd = SHOT_CD; recoil = 1; updateHud(); gunSound();
+  bullet(viewDir(), (has('rifle') ? 15 : SHOT_DMG) * power());
+}
+function bullet(d, dmg) { // 눈에서 d 쪽으로 곧게 나가는 탄알 한 발
+  const o = eyePos(), wall = raycast(SHOT_RANGE, d);
   let t = wall ? wall.t : SHOT_RANGE, hit = null;
   for (const m of [...monsters, ...animals]) { const mt = rayMonster(o, d, m); if (mt !== null && mt < t) { t = mt; hit = m; } }
   const end = [0, 1, 2].map(i => o[i] + d[i] * t);
   const cy = Math.cos(P.yaw), sy = Math.sin(P.yaw);
   tracers.push({ a: P.drive ? [P.pos[0], P.pos[1] + 1.7, P.pos[2]] : [o[0] + cy * 0.2 + d[0] * 0.9, o[1] - 0.14 + d[1] * 0.9, o[2] - sy * 0.2 + d[2] * 0.9], b: end, t: 0.07 });
-  if (hit) { burst(...end, [0.7, 0.1, 0.1], 6, 3); (hit.kind ? hitAnimal : hitMonster)(hit, (has('rifle') ? 15 : SHOT_DMG) * power()); }
+  if (hit) { burst(...end, [0.7, 0.1, 0.1], 6, 3); (hit.kind ? hitAnimal : hitMonster)(hit, dmg); }
   else if (wall) {
     burst(...end, blockColor(wall.b), 4, 2.5);
     if (wall.b === B.TNT) ignite(wall.x, wall.y, wall.z, 0.05);
   }
 }
+// 기관총: 1초에 열네 발쯤 나간다. 쏠수록 달아올라(mgHeat) 조준점이 위로 들리고 좌우로 흔들리며, 탄도 퍼진다
+const MG_DMG = 6, MG_CD = 0.07;
+let mgHeat = 0, mgWave = 0;
+function fireMg(pressed) {
+  if (shotCd > 0 || P.dead > 0) return;
+  if (P.ammo <= 0) { if (pressed) toast('탄알이 없어요! 노란 빛기둥을 찾아가 봐요'); return; }
+  P.ammo--; if (war) war.ammo++; shotCd = MG_CD + Math.max(-MG_CD / 2, shotCd); /* 화면이 느려도 빠르기가 고르게 */ recoil = 0.9; updateHud();
+  puff(0.07, 0.55, 6500, 500); puff(0.13, 0.5, 420, 60); if (!P.ammo) toast('탄알을 다 썼어요!');
+  const d = viewDir(), cy = Math.cos(P.yaw), sy = Math.sin(P.yaw), right = [cy, 0, -sy], up = [d[1] * sy, Math.cos(P.pitch), d[1] * cy];
+  const a = rand(0, 6.28), r = (0.003 + 0.028 * mgHeat) * Math.sqrt(Math.random()), q = d.map((v, i) => v + right[i] * Math.cos(a) * r + up[i] * Math.sin(a) * r), n = Math.hypot(...q);
+  bullet(q.map(v => v / n), MG_DMG * power());
+  mgHeat = Math.min(1, mgHeat + 0.07); mgWave += 0.35;
+  const k = (isTouch ? 0.5 : 1) / zoom; // 반동: 위로 들리면서 좌우로 천천히 쏠린다. 손가락으로 할 때는 절반만
+  P.pitch = clamp(P.pitch + (0.003 + 0.01 * mgHeat) * k, -1.55, 1.55); P.yaw += (Math.sin(mgWave) * 0.009 * mgHeat + rand(-0.005, 0.005)) * k;
+}
+const crossEl = document.getElementById('crosshair');
+function coolMg(dt) { if (shotCd < -0.05) mgHeat = Math.max(0, mgHeat - dt * 1.8); const k = HOTBAR[selected] === MG ? (1 + mgHeat * 0.9).toFixed(2) : '1'; if (coolMg.k !== k) { coolMg.k = k; crossEl.style.transform = `translate(-50%, -50%) scale(${k})`; } } // 달아오를수록 + 표시가 커진다
 // 산탄총: 작은 탄 여러 개가 부채꼴로 퍼진다. 멀수록 넓게 퍼지고 한 알의 힘도 약해진다. 탄알은 라이플과 함께 쓴다
 const SG_N = 9, SG_COST = 3, SG_DMG = 6, SG_CD = 0.8, SG_RANGE = 32, SG_SPREAD = 0.085, SG_SPEED = 75;
 const sgFade = (t) => clamp(1 - 0.85 * (t - 4) / (SG_RANGE - 4), 0.15, 1); // 4칸까지 온 힘, 사거리 끝에서 15%
 function fireShotgun(pressed) {
   if (shotCd > 0 || P.dead > 0) return;
   if (P.ammo < SG_COST) { if (pressed) toast(P.ammo ? `산탄총은 한 번에 탄알 ${SG_COST}발이 필요해요` : '탄알이 없어요! 노란 빛기둥을 찾아가 봐요'); return; }
-  P.ammo -= SG_COST; shotCd = SG_CD; recoil = 1.6; updateHud(); gunSound(1, 0.62); puff(0.3, 0.45, 2600, 160);
+  P.ammo -= SG_COST; if (war) war.ammo += SG_COST; shotCd = SG_CD; recoil = 1.6; updateHud(); gunSound(1, 0.62); puff(0.3, 0.45, 2600, 160);
   const o = eyePos(), d = viewDir(), cy = Math.cos(P.yaw), sy = Math.sin(P.yaw), right = [cy, 0, -sy], up = [d[1] * sy, Math.cos(P.pitch), d[1] * cy], sum = new Map();
   const from = P.drive ? [P.pos[0], P.pos[1] + 1.7, P.pos[2]] : [o[0] + cy * 0.2 + d[0] * 0.9, o[1] - 0.14 + d[1] * 0.9, o[2] - sy * 0.2 + d[2] * 0.9];
   for (let k = 0; k < SG_N; k++) { // 한 알은 가운데로, 나머지는 안쪽부터 바깥쪽까지 고루
@@ -1378,7 +1418,7 @@ function settle(p, dt) { // 놓인 물건을 땅 위에 맞춘다
   else p[1] = Math.floor(p[1]);
 }
 function updateAmmo(dt) {
-  shotCd -= dt; recoil = Math.max(0, recoil - dt * 6);
+  shotCd -= dt; recoil = Math.max(0, recoil - dt * 6); coolMg(dt);
   ammoT -= dt; if (ammoT <= 0) { ammoT = ammoBoxes.length < 5 ? rand(2, 4) : rand(8, 15); if (ammoBoxes.length < MAX_BOXES) spawnAmmo(); }
   ammoBoxes = ammoBoxes.filter(a => {
     if (!nearMe(a.pos, 90)) return false;
@@ -1409,7 +1449,7 @@ function updateRockets(dt) {
     for (let k = 0; k < n; k++) {
       for (let i = 0; i < 3; i++) q.pos[i] += q.dir[i] * RPG_SPEED * dt / n;
       const b = get(...q.pos.map(Math.floor));
-      if ((b !== 0 && b !== B.LEAVES) || q.pos[1] < 0 || q.t > 2.5 || [...monsters, ...animals].some(m => m.hp > 0 && Math.hypot(m.pos[0] - q.pos[0], m.pos[1] + (m.kind ? 0.5 : 1) - q.pos[1], m.pos[2] - q.pos[2]) < 1.1)) { rpgBoom(q.pos); return false; }
+      if ((b !== 0 && b !== B.LEAVES) || q.pos[1] < 0 || q.t > 2.5 || [...monsters, ...animals].some(m => m.hp > 0 && Math.hypot(m.pos[0] - q.pos[0], m.pos[1] + (m.kind ? 0.5 : 1) - q.pos[1], m.pos[2] - q.pos[2]) < 1.1)) { rpgBoom(q.pos, q.dmg, q.blast); return false; }
     }
     return true;
   });
@@ -1465,7 +1505,7 @@ function drawLobs(v, now) {
     else pushBox(v, q.pos, Math.atan2(-q.vel[0], -q.vel[2]), [0, 0, 0], [0.2, 0.2, 0.34], [1, 0.8, 0.3], 0, [0, 0], true);
   }
   const kind = HOTBAR[selected] === GRENADE ? 'grenade' : HOTBAR[selected] === LAUNCHER ? 'shell' : ''; // 들고 있으면 날아갈 길을 점선으로 보여 준다
-  if (!kind || P.dead > 0 || P[LOBS[kind].n] <= 0) return;
+  if (!kind || P.dead > 0 || P.drive === 'tank' || P[LOBS[kind].n] <= 0) return;
   const q = newLob(kind), h = 1 / 60, o = q.pos.slice(); let gap = 0;
   for (let i = 0; i < 300; i++) {
     const was = q.pos.slice(), hit = stepLob(q, h); gap += Math.hypot(...q.pos.map((p, j) => p - was[j]));
@@ -1546,10 +1586,10 @@ const power = () => 1 + (levelInfo(P.xp).lv - 1) * 0.08, defPower = () => 1 + (l
 // 습격이 올 때마다 한 마리씩 늘고, 레벨이 높으면 더 많이 온다. 지난 괴물이 남아 있어도 이번 습격의 두 배까지만 모인다
 const MAX_MONSTERS = 40, waveSize = (wave, lv) => Math.min(MAX_MONSTERS, 1 + wave + Math.floor((lv - 1) * 0.7));
 let monsters = [], monsterT = 30;
-const newMonster = (pos, hp, lv) => ({ pos, vel: [0, 0, 0], yaw: 0, hp, maxHp: hp, lv, ram: 0, chute: true, onGround: false, cd: 0, flash: 0, walk: 0, age: 0, stuck: 0, turn: 0, turnT: 0, want: pick(['me', 'me', 'folk', 'herd']), prey: null, preyT: 0 });
-function spawnMonster() {
+const newMonster = (pos, hp, lv) => ({ pos, vel: [0, 0, 0], yaw: 0, hp, maxHp: hp, lv, ram: 0, chute: true, onGround: false, cd: 0, flash: 0, walk: 0, age: 0, stuck: 0, turn: 0, turnT: 0, want: pick(['me', 'me', 'folk', 'herd']), prey: null, preyT: 0, side: rand(-1.9, 1.9), push: [0, 0] }); // side: 먹이를 어느 쪽으로 돌아서 다가갈지
+function spawnMonster(a = rand(0, Math.PI * 2)) { // a: 내려오는 쪽
   const lv = levelInfo(P.xp).lv, hp = monsterHp(lv);
-  const a = rand(0, Math.PI * 2), r = rand(10, 24);
+  const r = rand(12, 30);
   const x = clamp(P.pos[0] + Math.cos(a) * r, 2, W - 2), z = clamp(P.pos[2] + Math.sin(a) * r, 2, D - 2);
   monsters.push(newMonster([x, clamp(P.pos[1] + 20, H + 6, H + 40) + rand(0, 5), z], hp, lv));
 }
@@ -1563,7 +1603,7 @@ function hitMonster(m, dmg, by) { // by: 'friend' 친구, 'tower' 방어 타워,
   const loot = m.zone ? ZONES[m.zone - 1].loot : 1, half = by === 'friend' || by === 'nuke' || KILLED[by] ? 0.5 : 1, xp = Math.round(XP_KILL * (1 + (m.lv - 1) * 0.03) * half * loot), cash = Math.round((10 + levelInfo(P.xp).lv - 1) * half * loot); // 친구, 핵폭탄, 산타, 소방차, 용병이 잡으면 절반
   if (Math.random() < 0.35 && ammoBoxes.length < 20) addAmmoBox(m.pos.slice()); // 괴물이 탄알을 떨어뜨린다
   if (by !== 'friend') P.kills++;
-  P.cash += cash;
+  P.cash += cash; if (war) { const k = by || 'me'; war.kills++; war.by[k] = (war.by[k] || 0) + 1; war.xp += xp; war.cash += cash; }
   toast(`${KILLED[by] ? KILLED[by] : by === 'friend' ? '친구가 괴물을 물리쳤어요! 👍' : by === 'tower' ? '방어 타워가 괴물을 물리쳤어요! 🗼' : by === 'missile' ? '미사일이 괴물을 물리쳤어요! 🚀' : by === 'car' ? '탈것으로 괴물을 물리쳤어요! 💨' : '괴물을 물리쳤어요!'} 💰 +${cash}`);
   gainXp(xp); updateHud();
 }
@@ -1600,20 +1640,32 @@ function updateStones(dt) {
     return true;
   });
 }
+const MOB_GAP = 1.9;
+function spreadMonsters() { // 가까이 붙은 괴물끼리 서로 밀어낸다
+  for (const m of monsters) m.push[0] = m.push[1] = 0;
+  for (let i = 0; i < monsters.length; i++) for (let j = 0; j < i; j++) {
+    const a = monsters[i], b = monsters[j]; let x = a.pos[0] - b.pos[0], z = a.pos[2] - b.pos[2], l = Math.hypot(x, z); if (l >= MOB_GAP || Math.abs(a.pos[1] - b.pos[1]) > 2) continue;
+    if (l < 0.02) { const q = rand(0, 6.28); x = Math.cos(q); z = Math.sin(q); l = 1; }
+    const k = (1 - Math.min(l, Math.hypot(x, z)) / MOB_GAP) * 4 / l; a.push[0] += x * k; a.push[1] += z * k; b.push[0] -= x * k; b.push[1] -= z * k;
+  }
+  for (const m of monsters) { const l = Math.hypot(...m.push); if (l > 3) { m.push[0] *= 3 / l; m.push[1] *= 3 / l; } }
+}
 function updateMonsters(dt) {
   if (tutStep < 0 && !monsters.length) monsterT -= dt; // 연습 중에는 나오지 않는다. 괴물을 다 물리친 뒤부터 다음 습격까지의 시간을 잰다
   if (monsterT <= 0) {
     monsterT = rand(175, 375); // 3~6분
     const size = waveSize(P.wave + 1, levelInfo(P.xp).lv), n = Math.min(size, Math.min(MAX_MONSTERS, size * 2) - monsters.length);
-    for (let i = 0; i < n; i++) spawnMonster();
+    const a0 = rand(0, 6.28); for (let i = 0; i < n; i++) spawnMonster(a0 + (i + rand(-0.4, 0.4)) / n * Math.PI * 2); // 사방에 고루 내려온다
     if (n > 0) { if (!truck && Math.random() < 0.35) truckT = Math.min(truckT, rand(3, 8)); P.wave++; banner(`🚨 ${P.wave}번째 습격! 괴물 ${n}마리`, true); siren(); }
   }
-  stoneCd -= dt;
+  stoneCd -= dt; spreadMonsters();
   for (const m of monsters) {
     const pd = Math.hypot(P.pos[0] - m.pos[0], P.pos[2] - m.pos[2]);
     if ((m.preyT -= dt) <= 0 || !m.prey || m.prey.hp <= 0) { m.preyT = rand(0.3, 0.5); m.prey = choosePrey(m); }
     const goal = (m.prey || P).pos;
-    const dx = goal[0] - m.pos[0], dz = goal[2] - m.pos[2], dist = Math.hypot(dx, dz) || 1e-6;
+    let dx = goal[0] - m.pos[0], dz = goal[2] - m.pos[2]; const real = Math.hypot(dx, dz);
+    if (real > 3 && !(m.siege > 0)) { const r = Math.min(9, (real - 3) * 0.6), a = Math.atan2(-dz, -dx) + m.side; dx += Math.cos(a) * r; dz += Math.sin(a) * r; } // 저마다 다른 쪽으로 돌아서 다가온다
+    const dist = Math.hypot(dx, dz) || 1e-6;
     m.flash -= dt; m.cd -= dt; m.ram -= dt;
     if (dist > 0.1) m.yaw = Math.atan2(-dx, -dz);
     const chase = m.prey && (dist > 0.9 || m.siege > 0), sp = chase ? (m.chute ? 0.8 : monsterSpeed(m.lv)) : 0;
@@ -1624,12 +1676,12 @@ function updateMonsters(dt) {
     const high = P.pos[1] - m.pos[1]; m.siege = (m.siege || 0) - dt; // siege: 올라갈 수 없어 돌을 던지는 동안
     if (m.siege > 0 && m.prey === P && high > 1.8) { if (pd < (m.room || 6)) { gx = -gx; gz = -gz; } else if (pd < 16) gx = gz = 0; throwStone(m, pd, high, dt); } // 너무 가까우면 물러나서 던진다
     if (!(gx || gz)) m.stuck = 0;
-    m.vel[0] += (gx * sp - m.vel[0]) * k; m.vel[2] += (gz * sp - m.vel[2]) * k;
+    m.vel[0] += (gx * sp + m.push[0] - m.vel[0]) * k; m.vel[2] += (gz * sp + m.push[1] - m.vel[2]) * k;
     if (m.chute) m.vel[1] += (-3 - m.vel[1]) * Math.min(1, dt * 4); else m.vel[1] = Math.max(-40, m.vel[1] - 28 * dt);
     m.walk += Math.hypot(m.vel[0], m.vel[2]) * dt * 4;
     const hx = moveAxis(0, m.vel[0] * dt, m), hz = moveAxis(2, m.vel[2] * dt, m);
     if ((hx || hz) && m.onGround && chase) m.vel[1] = 8.6; // 한 칸 턱은 뛰어넘는다
-    if (m.prey === P && !m.chute && high > 1.8 && pd < 16) { if (P.fly || P.drive) m.siege = Math.max(m.siege, high > 2.5 ? 1 : 0); else if ((m.block = (m.block || 0) + (hx || hz || pd < 1.5 ? dt : -dt * 0.3)) > 0.9) { m.siege = 9; m.block = 0; } } else m.block = 0;
+    if (m.prey === P && !m.chute && high > 1.8 && pd < 16) { if (P.fly || P.drive) m.siege = Math.max(m.siege, high > 2.5 ? 1 : 0); else if ((m.block = (m.block || 0) + (hx || hz || pd < 1.5 || pd < 5 && Math.hypot(m.vel[0], m.vel[2]) < 1 ? dt : -dt * 0.3)) > 0.9) { m.siege = 9; m.block = 0; } } else m.block = 0;
     const vy = m.vel[1]; m.onGround = moveAxis(1, vy * dt, m) && vy < 0;
     if (m.onGround) m.chute = false;
     if (!m.chute && chase && (hx || hz)) m.stuck += dt; // 벽에 닿은 시간이 쌓이면 돌아갈 방향을 고른다
@@ -1639,7 +1691,7 @@ function updateMonsters(dt) {
     if (!m.chute && pd < 1.3 && Math.abs(P.pos[1] - m.pos[1]) < 1.8 && m.cd <= 0 && P.dead <= 0 && P.invuln <= 0) { m.cd = 1; hurt(monsterDmg(m.lv), '괴물에게 당했어요'); P.invuln = 0.35; } // 여럿에게 둘러싸여도 한순간에 쓰러지지 않게
     if (!m.chute && m.cd <= 0) { const a = animals.find(q => touching(q, m)); if (a) { m.cd = 1.2; biteAnimal(a, m); } }
   }
-  monsters = monsters.filter(m => m.hp > 0 && (m.zone || m.age < 180) && nearMe(m.pos, 100)); // 아주 멀리 따돌리면 사라진다
+  monsters = monsters.filter(m => { const ok = (m.zone || m.age < 180) && nearMe(m.pos, 100); if (!ok && m.hp > 0 && war) war.fled++; return ok && m.hp > 0; }); // 아주 멀리 따돌리면 사라진다
 }
 
 // ───────────────────────── 경험치 / 레벨 / 캐쉬 ─────────────────────────
@@ -1790,11 +1842,13 @@ function drawMissile(v, q) {
 // ───────────────────────── 탈것: 자동차와 비행기 ─────────────────────────
 // 자동차: 평지에서 점점 빨라지고, 블록에 부딪히면 멈추고, 점프로 두 칸까지 넘는다. 비행기: 저절로 떠오르고 세계 끝에서 저절로 돈다. 우주선: 제자리에 떠 있을 수 있고 우주까지 올라간다.
 const CAR_MAX = 20, CAR_JUMP = 11.8, PLANE_MAX = 22, PLANE_TOP = H + 22, SHIP_MAX = 36, SHIP_TOP = 150, HUB = 0.95; // HUB: 기울기(roll)의 중심 높이
-const RIDES = { car: { ic: '🚗', name: '자동차', hw: 0.8, key: 'Z', cam: 6.5 }, plane: { ic: '🛩️', name: '비행기', hw: 0.9, key: 'X', cam: 8.5 }, ship: { ic: '🛸', name: '우주선', hw: 1.1, key: 'U', cam: 10 }, crane: { ic: '🏗️', name: '크레인', hw: 0.9, key: 'L', cam: 11 } };
+const RIDES = { car: { ic: '🚗', name: '자동차', hw: 0.8, key: 'Z', cam: 6.5 }, plane: { ic: '🛩️', name: '비행기', hw: 0.9, key: 'X', cam: 8.5 }, ship: { ic: '🛸', name: '우주선', hw: 1.1, key: 'U', cam: 10 }, crane: { ic: '🏗️', name: '크레인', hw: 0.9, key: 'L', cam: 11 }, tank: { ic: '🎖️', name: '탱크', hw: 1.3, key: 'Enter', cam: 8.5 } };
+const onLand = (id) => id === 'car' || id === 'tank'; // 땅으로 다니는 탈것
 let vehicles = {}, cam = [0, 0, 0], camNear = false, lookIdle = 0, lookLast = [0, 0], carAhead = false;
 function callVehicle(id) { // 부르면 바로 탄다. 타고 있을 때 다시 누르면 내린다
   if (id === 'crane') { callCrane(); return; }
   if (P.dead > 0) return;
+  if (id === 'tank' && !has('tank')) { toast(`탱크가 없어요. 레벨 ${TANK.lv}부터 ${isTouch ? '🛒 버튼' : 'B 키'}로 상점에서 살 수 있어요`); return; }
   if (P.drive === id) { leaveVehicle(); return; }
   if (P.drive || P.ride) { toast(`먼저 내려야 해요 (${isTouch ? '타고 있는 것의 버튼' : 'E 키'})`); return; }
   const q = RIDES[id], spots = []; // 넓이가 맞는 가장 가까운 자리
@@ -1804,20 +1858,20 @@ function callVehicle(id) { // 부르면 바로 탄다. 타고 있을 때 다시 
   }
   if (!spots.length) { toast(`여기는 좁아서 ${q.name}${id === 'ship' ? '이' : '가'} 못 와요. 넓은 곳에서 불러 봐요`); return; }
   const pos = spots.sort((a, b) => a[0] - b[0])[0][1];
-  vehicles[id] = { id, hw: q.hw, pos, vel: [0, 0, 0], yaw: P.yaw, v: 0, onGround: false, hop: false, spin: 0, tilt: 0, roll: 0, bump: 0, up: 0 };
+  vehicles[id] = { id, hw: q.hw, pos, vel: [0, 0, 0], yaw: P.yaw, v: 0, onGround: false, hop: false, spin: 0, tilt: 0, roll: 0, bump: 0, up: 0, gun: 0, kick: 0, tur: P.yaw };
   board(id);
 }
 function board(id) {
   const c = vehicles[id];
-  P.drive = id; P.fly = id !== 'car'; P.pos = c.pos.slice(); P.vel = [0, 0, 0]; P.yaw = c.yaw; P.pitch = -0.2; lookLast = [P.yaw, P.pitch]; mouseHeld = -1; setScope(false);
+  P.drive = id; P.fly = !onLand(id); P.pos = c.pos.slice(); P.vel = [0, 0, 0]; P.yaw = c.yaw; P.pitch = -0.2; lookLast = [P.yaw, P.pitch]; mouseHeld = -1; setScope(false);
   document.body.classList.toggle('crane', id === 'crane'); if (id === 'crane') { P.yaw = Math.atan2(c.pos[0] - c.hook[0], c.pos[2] - c.hook[2]) + 0.9; P.pitch = -0.5; /* 기둥과 팔이 가리지 않게 비스듬히 */ c.go = [0, 0, 0]; }
-  else if (id !== 'car') c.up = 1.2; // 타면 저절로 떠오른다
+  else if (!onLand(id)) c.up = 1.2; // 타면 저절로 떠오른다
   placeCam(); toast(`${RIDES[id].ic} ${RIDES[id].name} 출발!`); chime([60, 64, 67, 72]); rideHint();
 }
 function leaveVehicle() {
-  const id = P.drive, c = vehicles[id], air = id !== 'car' && id !== 'crane' && !c.onGround; if (!id) return;
+  const id = P.drive, c = vehicles[id], air = !onLand(id) && id !== 'crane' && !c.onGround; if (!id) return;
   P.drive = ''; P.fly = air; P.vel = [0, 0, 0]; c.v = 0;
-  const side = [-1, 1].map(s => [c.pos[0] + Math.cos(c.yaw) * s * 1.6, c.pos[1], c.pos[2] - Math.sin(c.yaw) * s * 1.6]).find(p => !collidesAt(...p));
+  const side = [-1, 1].map(s => [c.pos[0] + Math.cos(c.yaw) * s * (c.hw + 0.7), c.pos[1], c.pos[2] - Math.sin(c.yaw) * s * (c.hw + 0.7)]).find(p => !collidesAt(...p));
   document.body.classList.remove('crane'); P.pos = side || c.pos.slice(); P.peak = P.pos[1]; P.yaw = c.yaw;
   if (air) { delete vehicles[id]; burst(...c.pos, [1, 1, 1], 16, 4); toast(`${RIDES[id].name}에서 내렸어요. 지금은 비행 중이에요 ✈`); } else toast(`${RIDES[id].name}에서 내렸어요`);
   rideHint();
@@ -1828,7 +1882,7 @@ function parkedNear() { // 세워 둔 탈것 옆이면 그 이름
 }
 function drive(dt) {
   if (P.drive === 'crane') { driveCrane(dt); return; }
-  const c = vehicles[P.drive], car = P.drive === 'car', ship = P.drive === 'ship';
+  const c = vehicles[P.drive], tank = P.drive === 'tank', car = P.drive === 'car' || tank, ship = P.drive === 'ship'; // 탱크는 느린 자동차처럼 움직인다
   const gas = clamp((keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) + (Math.abs(touchMove.z) > 0.25 ? touchMove.z : 0), -1, 1);
   const steer = clamp((keys.KeyA ? 1 : 0) - (keys.KeyD ? 1 : 0) - (Math.abs(touchMove.x) > 0.25 ? touchMove.x : 0), -1, 1);
   const up = keys.Space || touchBtn.jump, down = keys.ShiftLeft || keys.ShiftRight || touchBtn.down, yaw0 = c.yaw;
@@ -1836,10 +1890,11 @@ function drive(dt) {
   if (car) {
     if (c.onGround) {
       if (gas > 0) c.v += (c.v < 0 ? 18 : 6) * gas * dt; else if (gas < 0) c.v += (c.v > 0 ? 18 : 5) * gas * dt; else c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v), 5 * dt);
-      c.hop = up; if (up) c.vel[1] = CAR_JUMP;
-    } else if (c.hop && gas > 0) c.v = Math.max(c.v, 6); // 블록 앞에 멈췄다가도 뛰면서 넘어갈 수 있게
-    c.v = clamp(c.v, -6, CAR_MAX);
-    c.yaw += steer * (c.v < -0.5 ? -1 : 1) * (gas || Math.abs(c.v) > 1 ? Math.min(2.2, 0.9 + Math.abs(c.v) * 0.25) : 0) * dt;
+      c.hop = up && !tank; if (c.hop) c.vel[1] = CAR_JUMP;
+    } else if (c.hop && tank) c.v = gas > 0 ? Math.max(c.v, 4) : gas < 0 ? Math.min(c.v, -4) : c.v;
+    else if (c.hop && gas > 0) c.v = Math.max(c.v, 6); // 블록 앞에 멈췄다가도 뛰면서 넘어갈 수 있게
+    c.v = clamp(c.v, tank ? -5 : -6, tank ? TANK.max : CAR_MAX);
+    if (tank) c.yaw += steer * (c.v < -0.5 ? -1 : 1) * 1.3 * dt; /* 제자리에서도 돈다 */ else c.yaw += steer * (c.v < -0.5 ? -1 : 1) * (gas || Math.abs(c.v) > 1 ? Math.min(2.2, 0.9 + Math.abs(c.v) * 0.25) : 0) * dt;
     c.vel[1] = Math.max(-30, c.vel[1] - 28 * dt);
   } else {
     const goal = ship ? (gas > 0 ? SHIP_MAX * gas : gas * 8) : c.onGround ? (gas > 0 ? PLANE_MAX : 0) : gas > 0 ? PLANE_MAX : gas < 0 ? 3 : 10;
@@ -1854,7 +1909,9 @@ function drive(dt) {
   const fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw);
   c.vel[0] = fx * c.v; c.vel[2] = fz * c.v;
   const hx = moveAxis(0, c.vel[0] * dt, c), hz = moveAxis(2, c.vel[2] * dt, c);
-  if (hx || hz) {
+  let climb = 0; if (tank && (hx || hz) && c.onGround && gas) { const s = Math.sign(gas) * 0.6; climb = [1, 2].find(h => !collidesAt(c.pos[0] + fx * s, c.pos[1] + h + 0.05, c.pos[2] + fz * s, c.hw)) || 0; } // 두 칸 턱까지는 저절로 타고 넘는다
+  if (climb) { c.vel[1] = climb > 1 ? CAR_JUMP : 8.6; c.hop = true; }
+  else if (hx || hz) {
     const hard = Math.max(hx ? Math.abs(fx) : 0, hz ? Math.abs(fz) : 0);
     if (car && !(hx && hz) && hard <= 0.8) { // 옆면이 긁히면 벽과 나란해지게 조금씩 방향을 튼다
       const along = hx ? [0, Math.sign(fz) || 1] : [Math.sign(fx) || 1, 0], back = c.v < 0 ? -1 : 1, off = angDiff(Math.atan2(-along[0], -along[1]), c.yaw);
@@ -1867,19 +1924,30 @@ function drive(dt) {
   }
   const vy = c.vel[1]; c.onGround = moveAxis(1, vy * dt, c) && vy < 0;
   c.pos[0] = clamp(c.pos[0], c.hw, W - c.hw); c.pos[2] = clamp(c.pos[2], c.hw, D - c.hw); // 세계보다 높은 곳에는 벽이 없다
-  if (Math.abs(c.v) > 6) for (const m of monsters) if (m.hp > 0 && Math.hypot(m.pos[0] - c.pos[0] - fx, m.pos[2] - c.pos[2] - fz) < 1.7 && Math.abs(m.pos[1] - c.pos[1]) < 1.8 && m.ram <= 0) { // 빠를수록 세게 부딪히고, 튼튼한 괴물은 튕겨 나간다
-    m.ram = 0.5; m.vel = [fx * 9, 6, fz * 9]; hitMonster(m, 30 * Math.max(1, Math.abs(c.v) / 10) * power(), 'car');
+  if (Math.abs(c.v) > (tank ? 1.5 : 6)) for (const m of monsters) if (m.hp > 0 && Math.hypot(m.pos[0] - c.pos[0] - fx * Math.sign(c.v), m.pos[2] - c.pos[2] - fz * Math.sign(c.v)) < (tank ? 2.1 : 1.7) && Math.abs(m.pos[1] - c.pos[1]) < 1.8 && m.ram <= 0) { // 빠를수록 세게 부딪히고, 튼튼한 괴물은 튕겨 나간다
+    m.ram = 0.5; { const s = Math.sign(c.v); m.vel = [fx * 9 * s, 6, fz * 9 * s]; } hitMonster(m, (tank ? 55 : 30 * Math.max(1, Math.abs(c.v) / 10)) * power(), 'car');
   }
   c.spin += c.v * dt / 0.36; const e = Math.min(1, dt * 8);
   c.tilt += ((c.onGround ? 0 : clamp(c.vel[1] * (car ? 0.025 : ship ? 0.02 : 0.05), -0.4, 0.4)) - c.tilt) * e;
   c.roll += ((car ? 0 : clamp(angDiff(c.yaw, yaw0) / (dt || 1) * 0.3, -0.6, 0.6)) - c.roll) * e * 0.5;
-  carAhead = car && c.onGround && collidesAt(c.pos[0] + fx * 2.5, c.pos[1] + 0.1, c.pos[2] + fz * 2.5, 0.4);
+  if (tank) { c.gun -= dt; c.kick = Math.max(0, c.kick - dt * 3); c.tur += angDiff(P.yaw, c.tur) * Math.min(1, dt * 9); }
+  carAhead = car && !tank && c.onGround && collidesAt(c.pos[0] + fx * 2.5, c.pos[1] + 0.1, c.pos[2] + fz * 2.5, 0.4);
   // 사람은 탈것에 붙어 다니고, 보는 방향도 함께 돈다. 마우스를 가만히 두면 다시 앞을 본다
   P.pos = c.pos.slice(); P.vel = [0, 0, 0]; P.peak = P.pos[1];
   lookIdle = P.yaw !== lookLast[0] || P.pitch !== lookLast[1] ? 0 : lookIdle + dt;
   P.yaw += c.yaw - yaw0;
-  if (lookIdle > 1.5 && Math.abs(c.v) > 2 && !scoped) { P.yaw += angDiff(c.yaw, P.yaw) * Math.min(1, dt * 2.5); P.pitch += (-0.2 - P.pitch) * Math.min(1, dt * 2.5); }
+  if (lookIdle > (tank ? 4 : 1.5) && Math.abs(c.v) > 2 && !scoped) { P.yaw += angDiff(c.yaw, P.yaw) * Math.min(1, dt * 2.5); P.pitch += (-0.2 - P.pitch) * Math.min(1, dt * 2.5); }
   lookLast = [P.yaw, P.pitch];
+}
+// 탱크 대포: 탄알이 들지 않고 1.6초마다 쏜다. RPG처럼 터지고 블록은 부서지지 않는다
+const TANK = { lv: 5, price: 500, max: 9, dmg: 80, blast: 6, cd: 1.6, armor: 0.3 }; // armor: 타고 있으면 다치는 양
+function fireCannon() {
+  const c = vehicles.tank; if (!c || c.gun > 0 || P.dead > 0) return;
+  const o = eyePos(), d = viewDir(), wall = raycast(SHOT_RANGE); let t = wall ? wall.t : SHOT_RANGE;
+  for (const m of [...monsters, ...animals]) { const q = m.hp > 0 ? rayMonster(o, d, m) : null; if (q !== null && q < t) t = q; }
+  const from = [c.pos[0], c.pos[1] + 1.45, c.pos[2]], to = o.map((v, i) => v + d[i] * t - from[i]), n = Math.hypot(...to), dir = n > 2.5 && to[0] * d[0] + to[1] * d[1] + to[2] * d[2] > 0 ? to.map(v => v / n) : d; // 카메라와 대포의 자리가 달라도 + 표시가 가리키는 곳에 맞게
+  rockets.push({ pos: from, dir, t: 0, dmg: TANK.dmg, blast: TANK.blast }); c.gun = TANK.cd; c.kick = 1; lookIdle = 0; shake = Math.max(shake, 0.18);
+  burst(...from.map((v, i) => v + dir[i] * 3), [1.3, 0.8, 0.3], 12, 4); puff(0.5, 0.95, 1500, 50); puff(0.12, 0.6, 7000, 600);
 }
 function placeCam() { // 탈것 뒤 위쪽. 사이에 블록이 있으면 그 앞까지 당긴다
   if (P.drive === 'crane') { // 크레인은 갈고리를 따라다니며 본다
@@ -2004,6 +2072,20 @@ function drawVehicle(v, c, now) {
   if (c.id === 'crane') { drawCrane(v, c, now); return; }
   const mine = c.id === P.drive, box = (p, s, col, glow = false) => pushBox(v, c.pos, c.yaw, p, s, col, c.tilt, [HUB, 0], glow, c.roll);
   const dark = [0.14, 0.15, 0.18], white = [0.95, 0.95, 0.95], glass = [0.6, 0.85, 0.95];
+  if (c.id === 'tank') {
+    const green = [0.36, 0.46, 0.27], deep = [0.27, 0.35, 0.2], top = (p, s, col, pitch = 0, glow = false) => pushBox(v, c.pos, c.tur, p, s, col, pitch, [1.45, -0.5], glow);
+    box([0, 0.78, 0.05], [1.7, 0.62, 3.2], green); box([0, 0.62, -1.7], [1.6, 0.3, 0.4], deep); box([0, 1.02, 1.3], [1.3, 0.16, 0.6], deep);
+    for (const s of [-1, 1]) {
+      box([s * 1.05, 0.46, 0], [0.48, 0.74, 3.3], dark); box([s * 1.05, 0.9, 0], [0.56, 0.1, 3.5], green); box([s * 0.6, 0.86, -1.57], [0.24, 0.2, 0.06], [1, 0.97, 0.7], true);
+      for (let i = 0; i < 8; i++) { const z = ((i / 8 + c.spin * 0.045) % 1 + 1) % 1; box([s * 1.05, 0.06, (z - 0.5) * 3.2], [0.52, 0.1, 0.16], [0.3, 0.31, 0.34]); box([s * 1.05, 0.46, (0.5 - z) * 3.1], [0.52, 0.2, 0.2], [0.45, 0.47, 0.5]); } // 무한궤도
+    }
+    const aim = mine ? clamp(P.pitch + 0.14, -0.12, 0.7) : 0, k = c.kick * 0.4;
+    top([0, 1.42, 0.15], [1.45, 0.58, 1.7], green); top([0, 1.76, 0.3], [0.7, 0.14, 0.7], deep); top([0, 1.42, -0.75], [0.6, 0.4, 0.2], deep); top([0.55, 2.1, 0.8], [0.04, 0.9, 0.04], dark);
+    top([0, 1.45, -1.75 + k], [0.2, 0.2, 2], deep, aim); top([0, 1.45, -2.75 + k], [0.3, 0.3, 0.3], dark, aim); if (c.kick > 0.75) top([0, 1.45, -3.1], [0.5, 0.5, 0.5], [1, 0.85, 0.35], aim, true);
+    for (const s of [-1, 1]) { top([s * 0.74, 1.45, 0.2], [0.03, 0.34, 0.12], [1, 0.85, 0.2]); top([s * 0.74, 1.45, 0.2], [0.03, 0.12, 0.34], [1, 0.85, 0.2]); }
+    if (mine) { const skin = [0.95, 0.77, 0.62]; top([0, 2.02, 0.3], [0.42, 0.42, 0.4], skin); top([0, 2.22, 0.3], [0.52, 0.18, 0.52], deep); for (const s of [-1, 1]) top([s * 0.1, 2.04, 0.09], [0.06, 0.08, 0.03], dark); } // 뚜껑 밖으로 내민 얼굴
+    return;
+  }
   if (c.id === 'car') {
     const red = [0.9, 0.24, 0.2];
     box([0, 0.55, 0], [1.5, 0.4, 2.9], red); box([0, 0.82, -1], [1.4, 0.2, 0.9], red); box([0, 0.84, 1.1], [1.4, 0.24, 0.6], red);
@@ -2091,7 +2173,7 @@ function biteAnimal(a, m) { // 괴물이 문다. 고기는 나오지 않는다
   if (a.kind === BOAR) { a.flash = 0.14; a.foe = m; a.look = 1; return; } // 문 괴물에게 바로 덤빈다
   a.hp -= 7; a.flash = 0.14; a.scare = 3; a.dir = Math.atan2(a.pos[2] - m.pos[2], a.pos[0] - m.pos[0]); burst(a.pos[0], a.pos[1] + 0.6, a.pos[2], [0.8, 0.15, 0.1], 5, 2.5);
   if (a.hp > 0) { if (a.tame) alarm(`🚨 괴물이 목장의 ${a.kind.name}${/[소지]$/.test(a.kind.name) ? '를' : '을'} 공격해요!`); return; }
-  burst(a.pos[0], a.pos[1] + 0.5, a.pos[2], [1, 1, 1], 16, 3); if (a.tame) toast(`😢 괴물이 목장의 ${a.kind.name}${/[소지]$/.test(a.kind.name) ? '를' : '을'} 쓰러뜨렸어요`);
+  burst(a.pos[0], a.pos[1] + 0.5, a.pos[2], [1, 1, 1], 16, 3); if (a.tame) warLost(`가축 (${a.kind.name})`); if (a.tame) toast(`😢 괴물이 목장의 ${a.kind.name}${/[소지]$/.test(a.kind.name) ? '를' : '을'} 쓰러뜨렸어요`);
 }
 let punchCd = 0;
 function punch() { // 라이플이 없어도 가까운 동물은 손으로 잡는다
@@ -2209,7 +2291,7 @@ function resetEntities() {
   P.drive = ''; document.body.classList.remove('crane'); vehicles = {}; restoreCrane(P.crane); P.crane = null; restoreJob(P.build); P.build = null; cap = null; missiles = []; rockets = []; lobs = []; stones = []; nuke = cloud = null; flashEl.style.opacity = 0; monsters = []; fuses = []; particles = []; tracers = []; ammoBoxes = []; mining = null; shake = 0;
   monsterT = rand(60, 100); ammoT = rand(12, 25);
   for (let i = 0; i < 5; i++) spawnAmmo();
-  resetWeather(); resetXmas(); resetFriend(); resetHelpers(); battle = false; bannerEl.style.opacity = 0; levelEl.classList.remove('show');
+  resetWeather(); resetXmas(); resetFriend(); resetHelpers(); battle = false; war = warShow = null; hideReport(); bannerEl.style.opacity = 0; levelEl.classList.remove('show');
   placeStall(); animals = []; animalT = rand(8, 16); for (let i = 0; i < 6; i++) spawnAnimal(6); spawnAnimal(8, BOAR); boarT = rand(15, 30);
   resetLand(); lair = null; rollZones(); gate = gateSpot(stall.pos[0], stall.pos[2], 5, 9); tripGate = null; gateOpen = false;
 }
@@ -2352,6 +2434,10 @@ function drawEntities(mvp, eye, proj, now) {
     part([0, -0.01, 0.06], [0.1, 0.1, 0.2], steel); part([0, -0.045, -0.3 + clamp(shotCd - 0.3, 0, 0.16)], [0.1, 0.06, 0.2], wood); // 쏜 뒤 손잡이를 철컥 당긴다
     part([0, -0.05, 0.26], [0.07, 0.11, 0.22], wood); part([0, -0.11, 0.06], [0.045, 0.12, 0.07], wood);
     if (recoil > 1.1) part([0, 0.015, -0.68], [0.2, 0.18, 0.14], [1, 0.85, 0.35], true);
+  } else if (tool === MG) {
+    const q = 0.68, j = recoil > 0.4 ? 0.012 : 0, part = (c, s, col, glow) => pushBox(g, o, 0, [c[0] * q, c[1] * q, c[2] * q - 0.06], s.map(k => k * q), col, up, [0, 0], glow); part([0, 0.01, -0.02 + j], [0.09, 0.1, 0.36], steel); part([0, 0.02, -0.42 + j], [0.05, 0.05, 0.5], [0.2, 0.21, 0.24]); for (const z of [-0.28, -0.38, -0.48]) part([0, 0.02, z + j], [0.07, 0.07, 0.03], dark);
+    part([0, 0.085, -0.02], [0.03, 0.04, 0.2], dark); part([-0.07, -0.07, -0.02], [0.1, 0.14, 0.16], [0.36, 0.44, 0.26]); part([-0.05, 0.03, -0.02], [0.05, 0.03, 0.1], [0.95, 0.75, 0.25]);
+    part([0, -0.03, 0.26], [0.06, 0.11, 0.22], dark); part([0, -0.1, 0.1], [0.045, 0.13, 0.06], dark); if (recoil > 0.45) part([0, 0.02, -0.74], [0.13, 0.13, 0.16], [1, 0.85, 0.35], true);
   } else if (tool === LAUNCHER) {
     const part = (c, s, col, glow) => pushBox(g, o, 0, c.map(q => q * 0.7), s.map(q => q * 0.7), col, up, [0, 0], glow);
     part([0, 0.02, -0.34], [0.11, 0.11, 0.34], steel); part([0, 0.02, -0.52], [0.13, 0.13, 0.04], dark); part([0, 0, -0.06], [0.2, 0.2, 0.2], [0.4, 0.48, 0.3]); part([0, 0, -0.06], [0.14, 0.24, 0.16], [0.34, 0.41, 0.25]);
@@ -2540,7 +2626,7 @@ const newMerc = (hp = 1) => walker(nearSpot(2, 6), { hp, walk: 0, flash: 0, calm
 const mercPuff = (h) => { for (const c of [[0.35, 0.45, 0.25], [1, 1, 1]]) burst(h.pos[0], h.pos[1] + 0.9, h.pos[2], c, 12, 3); };
 function hurtMerc(h, m) { // 내 레벨의 괴물에게 열 번 닿으면 쓰러진다
   h.hp -= 0.1 * monsterDmg(m.lv) / monsterDmg(levelInfo(P.xp).lv); h.flash = 0.2; h.calm = 0; burst(h.pos[0], h.pos[1] + 1, h.pos[2], [0.8, 0.15, 0.1], 5, 2.5);
-  if (h.hp < 0.01) { h.hp = 0; mercPuff(h); toast('💂 용병이 쓰러졌어요. 상점에서 다시 부를 수 있어요'); }
+  if (h.hp < 0.01) { h.hp = 0; warLost('용병'); mercPuff(h); toast('💂 용병이 쓰러졌어요. 상점에서 다시 부를 수 있어요'); }
 }
 function updateMercs(dt) {
   mercs = mercs.filter(h => h.hp > 0);
@@ -2660,7 +2746,7 @@ function endTrip() { P.trip = null; lair = null; rollZones(); }
 function jumpTo(pos) { // 탈것에서 내려 옮겨 간다. 용병과 친구도 따라온다
   if (P.drive) leaveVehicle(); setScope(false); mouseHeld = -1; mining = null;
   Object.assign(P, { pos: pos.slice(), vel: [0, 0, 0], fly: false, ride: false, peak: pos[1], invuln: 4 }); while (collidesAt(...P.pos)) P.pos[1] = Math.floor(P.pos[1]) + 1; P.peak = P.pos[1];
-  monsters = []; missiles = []; rockets = []; lobs = []; stones = []; tripGate = null; gateOpen = false;
+  endWar(); monsters = []; missiles = []; rockets = []; lobs = []; stones = []; tripGate = null; gateOpen = false;
   for (const h of mercs) { h.pos = nearSpot(2, 6); h.vel = [0, 0, 0]; h.foe = null; } if (friend) { friend.pos = nearSpot(3, 7); friend.vel = [0, 0, 0]; }
   flashEl.style.transition = 'none'; flashEl.style.opacity = 1; void flashEl.offsetWidth; flashEl.style.transition = 'opacity 1.6s'; flashEl.style.opacity = 0;
   for (const c of [[0.5, 0.4, 1], [0.4, 0.9, 1]]) burst(P.pos[0], P.pos[1] + 1, P.pos[2], c, 24, 5); chime([60, 67, 72, 79, 84]); worldDirty = true; updateHud();
@@ -2812,7 +2898,7 @@ function moveLand(job) { // 밭이나 목장을 바라보는 쪽 앞으로 옮�
 const folkPuff = (w) => { for (const c of [[0.95, 0.85, 0.5], [1, 1, 1]]) burst(w.pos[0], w.pos[1] + 0.9, w.pos[2], c, 12, 3); };
 function hurtFolk(w, m) { // 용병처럼 열 번쯤 닿으면 쓰러진다
   const q = JOBS[w.job]; w.hp -= 0.1 * monsterDmg(m.lv) / monsterDmg(levelInfo(P.xp).lv); w.flash = 0.2; w.calm = 0; burst(w.pos[0], w.pos[1] + 1, w.pos[2], [0.8, 0.15, 0.1], 5, 2.5);
-  if (w.hp < 0.01) { w.hp = 0; folkPuff(w); toast(`${q.ic} ${q.name}가 쓰러졌어요. 상점에서 다시 고용할 수 있어요`); } else alarm(`🚨 ${q.name}가 괴물에게 공격받고 있어요! 도와주세요!`);
+  if (w.hp < 0.01) { w.hp = 0; warLost(q.name); folkPuff(w); toast(`${q.ic} ${q.name}가 쓰러졌어요. 상점에서 다시 고용할 수 있어요`); } else alarm(`🚨 ${q.name}가 괴물에게 공격받고 있어요! 도와주세요!`);
 }
 // 사료통: 배가 고프면 모여든다. 가축은 울타리 안쪽, 야생 동물과 멧돼지는 바깥쪽에서 먹는다. 걷는 빠르기를 돌려주고, 볼일이 없으면 -1
 const FEED_SEE = 45, WILD_GUESTS = 6;
@@ -3089,6 +3175,7 @@ function rideHint() {
     const c = vehicles.crane; rideBtn.style.display = 'none'; rideEl.style.display = 'block';
     rideEl.textContent = c.stop > 0 ? `막혔어요! ${isTouch ? '⤒' : 'Shift+W'}로 올려요` : isTouch ? `⤒⤓: 위아래 · ⛏: ${c.load ? '내려놓기' : '집기'} · ＋－: 크기 · 🏗️: 내리기` : `W A S D: 움직이기 · Shift+W/S: 위아래 · 클릭: ${c.load ? '내려놓기' : '집기'}${c.load ? '' : ' · 휠: 집는 크기 · V: 크레인을 여기로'} · E: 내리기`; return;
   }
+  if (P.drive === 'tank') { rideBtn.style.display = 'none'; rideEl.style.display = 'block'; rideEl.textContent = `${isTouch ? '왼쪽 화면 밀기' : 'W A S D'}: 운전 · ${isTouch ? '⛏' : '클릭'}: ${vehicles.tank.gun > 0 ? '장전 중…' : '대포 발사!'} · ${isTouch ? '🎖️' : 'E'}: 내리기`; return; }
   if (P.drive) {
     const car = P.drive === 'car', jump = isTouch ? '⤒' : 'Space', off = isTouch ? RIDES[P.drive].ic : 'E';
     rideBtn.style.display = hasSanta() ? 'grid' : 'none'; rideEl.style.display = 'block';
@@ -3413,7 +3500,7 @@ function updateEngine() { // 빠를수록 높아지는 엔진 소리
   }
   const c = vehicles[P.drive], t = audio.currentTime;
   engine.g.gain.setTargetAtTime(c ? 0.09 : 0, t, 0.08);
-  if (c) engine.o.frequency.setTargetAtTime((c.id === 'car' ? 48 : c.id === 'ship' ? 110 : 75) + Math.abs(c.v) * (c.id === 'car' ? 5 : 3), t, 0.08);
+  if (c) engine.o.frequency.setTargetAtTime((c.id === 'tank' ? 34 : c.id === 'car' ? 48 : c.id === 'ship' ? 110 : 75) + Math.abs(c.v) * (c.id === 'car' ? 5 : 3), t, 0.08);
 }
 function weatherSound() { // 빗소리는 이어지는 잡음, 우박은 톡톡 튀는 소리
   if (!audio || audio.state !== 'running') return;
@@ -3448,9 +3535,30 @@ function siren() { // 애앵~ 하고 세 번 오르내린다
   o.start(t); o.stop(t + 3.05);
   if (!battle) { batI = 0; batT = t + 2.7; }
 }
-function updateBattle() {
+// 전투 결과: 괴물이 나타난 때부터 모두 사라질 때까지의 실적과 피해를 모아 두었다가 보여 준다
+let war = null, warShow = null, reportT = 0; // war: 지금 세는 것, warShow: 보여 줄 차례를 기다리는 것 (쓰러져 있으면 일어난 뒤에)
+const reportEl = document.getElementById('report'); reportEl.addEventListener('touchstart', (e) => { e.preventDefault(); hideReport(); }, { passive: false });
+function hideReport() { reportT = 0; reportEl.classList.remove('show'); }
+const WAR_BY = { me: '🙋 내가', car: '🚗 탈것으로', nuke: '☢️ 핵폭탄으로', tower: '🗼 방어 타워가', missile: '🚀 미사일이', merc: '💂 용병이', friend: '🧒 친구가', boar: '🐗 멧돼지가', truck: '🚒 소방차가', santa: '🎅 산타가' };
+const newWar = () => { const z = monsters.find(m => m.zone); return { name: z ? ZONES[z.zone - 1].name : `${P.wave}번째 습격`, t: 0, by: {}, kills: 0, xp: 0, cash: 0, hurt: 0, dead: 0, paid: 0, ammo: 0, fled: 0, lost: {} }; };
+function warLost(name) { if (war) war.lost[name] = (war.lost[name] || 0) + 1; }
+function showReport(w) {
+  const row = (a, b) => { const r = make('div', 'r'); r.append(make('span', '', a), make('b', '', b)); return r; }, lost = Object.entries(w.lost), star = w.dead ? 1 : lost.length || w.hurt >= 50 ? 2 : 3, s = make('div', 'st'); // 별 셋: 쓰러지거나 잃은 것 없이 체력을 50보다 적게 잃었을 때
+  for (let i = 0; i < 3; i++) s.append(make(i < star ? 'span' : 'i', '', '⭐'));
+  const good = [row('👾 물리친 괴물', `${w.kills}마리`), ...Object.entries(w.by).sort((a, b) => b[1] - a[1]).map(([k, n]) => row(`\u2003${WAR_BY[k] || k}`, `${n}마리`)), row('✨ 경험치', `+${w.xp}`), row('💰 캐쉬', `+${w.cash}`)];
+  const bad = [...(w.hurt >= 1 ? [row('❤ 내가 다친 양', `${Math.round(w.hurt)}`)] : []), ...(w.dead ? [row('💀 내가 쓰러짐', `${w.dead}번`)] : []), ...(w.paid ? [row('💸 잃은 캐쉬', `-${w.paid}`)] : []), ...lost.map(([k, n]) => row(`😢 잃은 ${k}`, `${n}`))];
+  const min = Math.floor(w.t / 60), list = [make('h4', '', `📋 ${w.name} 결과`), s, make('h5', '', '🏆 실적'), ...good, make('h5', bad.length ? 'bad' : '', '🩹 피해'), ...(bad.length ? bad : [make('div', '', '하나도 없어요! 완벽해요 🎉')]), make('h5', '', '🕒 그 밖에'), row('걸린 시간', `${min ? `${min}분 ` : ''}${Math.floor(w.t % 60)}초`), row('쓴 탄알', `${w.ammo}발`)];
+  if (w.fled) list.push(row('사라진 괴물', `${w.fled}마리`));
+  reportEl.replaceChildren(...list); reportEl.classList.add('show'); reportT = 15;
+}
+function endWar() { if (war && (war.kills || war.hurt >= 1 || war.dead || Object.keys(war.lost).length)) warShow = war; war = null; battle = false; }
+function updateBattle(dt) {
+  if (war) war.t += dt;
+  if (reportT > 0 && (reportT -= dt) <= 0) hideReport();
+  if (warShow && P.dead <= 0) { showReport(warShow); warShow = null; }
   if (battle === monsters.length > 0) return;
   battle = !battle;
+  if (battle) { war = newWar(); warShow = null; hideReport(); } else endWar();
   if (!battle && P.dead <= 0) chime([72, 76, 79]); // 다 물리치면 다시 평화롭게
 }
 const BAT_ROOT = [40, 40, 41, 39], BAT_RIFF = [0, 0, 12, 0, 1, 0, 12, 6]; // 반음과 감5도로 불안하게
@@ -3493,10 +3601,11 @@ function updateGame(dt) {
   } else {
     P.invuln -= dt; P.sinceHurt += dt;
     if (P.sinceHurt > 6 && P.hp < MAX_HP) { P.hp = Math.min(MAX_HP, P.hp + 3 * dt); updateHud(); } // 6초 동안 안 다치면 회복
-    if (mouseHeld === 0 && isTool(HOTBAR[selected])) TOOLS[HOTBAR[selected]].use(false);
-    if (mouseHeld === 2) { repeatT -= dt; if (repeatT <= 0) { repeatT = 0.22; placeBlock(false); } }
+    if (P.drive === 'tank') { if (mouseHeld === 0 || mouseHeld === 2) fireCannon(); } // 탱크에서는 무엇을 들고 있든 대포를 쏜다
+    else if (mouseHeld === 0 && isTool(HOTBAR[selected])) TOOLS[HOTBAR[selected]].use(false);
+    if (mouseHeld === 2 && P.drive !== 'tank') { repeatT -= dt; if (repeatT <= 0) { repeatT = 0.22; placeBlock(false); } }
   }
-  updateTrip(); updateTime(dt); updateWeather(dt); updateMining(dt); updatePour(dt); updateFuses(dt); updateAmmo(dt); updateMonsters(dt); updateStones(dt); updateBuild(dt); updateTowers(dt); updateMissiles(dt); updateRockets(dt); updateLobs(dt); updateNuke(dt); updateParked(dt); updateEngine(); updateBattle(); updateAnimals(dt); settle(stall.pos, dt); updateFriend(dt); updateMercs(dt); updateLand(dt); updateFolk(dt); updateTruck(dt); updateXmas(dt); updateParticles(dt); rideHint(); updateGates(dt);
+  updateTrip(); updateTime(dt); updateWeather(dt); updateMining(dt); updatePour(dt); updateFuses(dt); updateAmmo(dt); updateMonsters(dt); updateStones(dt); updateBuild(dt); updateTowers(dt); updateMissiles(dt); updateRockets(dt); updateLobs(dt); updateNuke(dt); updateParked(dt); updateEngine(); updateBattle(dt); updateAnimals(dt); settle(stall.pos, dt); updateFriend(dt); updateMercs(dt); updateLand(dt); updateFolk(dt); updateTruck(dt); updateXmas(dt); updateParticles(dt); rideHint(); updateGates(dt);
 }
 
 // ───────────────────────── 녹화 ─────────────────────────
@@ -3670,7 +3779,7 @@ function planPage() {
 }
 
 // ───────────────────────── 나침반 ─────────────────────────
-const compassEl = document.getElementById('compass'), dial = compassEl.querySelector('canvas'), waysEl = compassEl.querySelector('.ways'); let compassT = 0;
+const compassEl = document.getElementById('compass'), dial = compassEl.querySelector('canvas'), waysEl = compassEl.querySelector('.ways'), MOB_SEE = 40; let compassT = 0;
 function drawCompass(dt) {
   const turn = (x, z) => -angDiff(Math.atan2(-x, -z), P.yaw), near = gates().slice().sort((a, b) => Math.hypot(a[0] - P.pos[0], a[2] - P.pos[2]) - Math.hypot(b[0] - P.pos[0], b[2] - P.pos[2]))[0]; // turn: 위에서 시계 방향으로 잰 각
   const list = [['🌀', '텔레포트', near], ['🛒', '상점', stall.pos], ['🥕', '밭', farm && farm.pos], ['🐄', '목장', ranch && ranch.pos], ['🏗️', '크레인', P.drive !== 'crane' && vehicles.crane && vehicles.crane.pos]].filter(q => q[2]).map(([ic, name, p]) => { const x = p[0] - P.pos[0], z = p[2] - P.pos[2]; return { ic, name, a: turn(x, z), l: Math.hypot(x, z) }; });
@@ -3678,6 +3787,7 @@ function drawCompass(dt) {
   g.fillStyle = 'rgba(12,18,28,.62)'; g.beginPath(); g.arc(0, 0, 98, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 3; g.stroke();
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 24px sans-serif'; for (const [t, x, z] of [['북', 0, -1], ['동', 1, 0], ['남', 0, 1], ['서', -1, 0]]) { const a = turn(x, z); g.fillStyle = t === '북' ? '#ff6b5e' : '#fff'; g.fillText(t, Math.sin(a) * 80, -Math.cos(a) * 80); }
   g.font = '24px sans-serif'; g.fillStyle = '#fff'; const used = []; for (const q of list) { let r = 54; while (used.some(u => Math.hypot(Math.sin(q.a) * r - u[0], -Math.cos(q.a) * r - u[1]) < 25) && r > 30) r -= 26; const at = [Math.sin(q.a) * r, -Math.cos(q.a) * r]; used.push(at); g.fillText(q.ic, ...at); }
+  for (const m of monsters) if (m.hp > 0) { const x = m.pos[0] - P.pos[0], z = m.pos[2] - P.pos[2], l = Math.hypot(x, z), r = 12 + Math.min(1, l / MOB_SEE) * 78, a = turn(x, z); g.fillStyle = '#ff2a1f'; g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.arc(Math.sin(a) * r, -Math.cos(a) * r, l > MOB_SEE ? 4 : 6, 0, 7); g.fill(); g.stroke(); } // 빨간 점: 괴물. 가운데에 가까울수록 가까이 있다. 멀면 테두리에 작게
   g.fillStyle = '#ffd76a'; g.beginPath(); g.moveTo(0, -13); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.fill(); // 가운데 화살표가 나
   if ((compassT -= dt) > 0) return; compassT = 0.1;
   waysEl.replaceChildren(...list.map(q => { const row = make('div'), ar = make('i', '', '⬆\uFE0E'); ar.style.transform = `rotate(${q.a.toFixed(2)}rad)`; row.append(`${q.ic} ${q.name} `, make('b', '', `${Math.round(q.l)}칸`), ar); return row; }));
@@ -3801,12 +3911,12 @@ function switchUser(id) {
 
 // ───────────────────────── UI ─────────────────────────
 const hotbarEl = document.getElementById('hotbar'), nameEl = document.getElementById('blockname');
+hotbarEl.style.setProperty('--n', HOTBAR.length);
 HOTBAR.forEach((id, i) => {
   const el = document.createElement('div'); el.className = 'slot';
   const t = itemTile(id);
   el.style.backgroundImage = `url(${atlas.toDataURL()})`;
-  el.style.backgroundSize = '288px 288px';
-  el.style.backgroundPosition = `${-(t % 8) * 36}px ${-Math.floor(t / 8) * 36}px`;
+  el.style.backgroundPosition = `${t % 8 / 7 * 100}% ${Math.floor(t / 8) / 7 * 100}%`;
   el.title = itemName(id);
   const key = i < 10 ? (i + 1) % 10 : id === B.TNT ? 'T' : isTool(id) ? TOOLS[id].key : isTower(id) ? 'G' : '';
   el.innerHTML = `<span class="k">${key}</span>` + (stockOf(id) !== null ? '<span class="n"></span>' : '');
@@ -3815,9 +3925,9 @@ HOTBAR.forEach((id, i) => {
   hotbarEl.appendChild(el);
 });
 let prevSlot = 0;
-function toggleRifle() { // R: 라이플 → 산탄총 → 들고 있던 블록
-  const g = HOTBAR.indexOf(RIFLE), s = HOTBAR.indexOf(SHOTGUN);
-  if (selected === g) selectSlot(s); else if (selected === s) selectSlot(prevSlot); else { prevSlot = selected; selectSlot(g); }
+function toggleRifle() { // R: 라이플 → 산탄총 → 기관총 → 들고 있던 블록
+  const k = GUNS.indexOf(HOTBAR[selected]); if (k < 0) prevSlot = selected;
+  selectSlot(k === GUNS.length - 1 ? prevSlot : HOTBAR.indexOf(GUNS[k + 1]));
 }
 function selectSlot(i) {
   selected = (i + HOTBAR.length) % HOTBAR.length;
@@ -3831,7 +3941,7 @@ function selectSlot(i) {
 }
 
 // ── 고르기 바퀴: Tab을 누르고 있는 동안 열린다. 마우스 방향으로 칸을, 휠로 칸 안의 것을 고르고, 떼면 손에 든다. 그동안 세상은 느리게 흐른다
-const WHEEL = [['총', [RIFLE, SHOTGUN]], ['발사기', [RPG, LAUNCHER]], ['폭탄', [GRENADE, B.TNT, NUKE]], ['방어 무기', [B.MISSILE, B.TOWER]], ['땅', [B.GRASS, B.DIRT, B.STONE, B.COBBLE, B.SAND, B.SNOW]], ['집 짓기', [B.PLANKS, B.BRICK, B.LOG, B.GLASS, B.LAMP, B.LEAVES, MIXER, BLUE]], ['색깔', [B.RED, B.BLUE, B.YELLOW]], ['장식', [B.GIFT, B.CANDY, B.LIGHTS]]].map(([name, ids]) => ({ name, ids, at: 0 })); // at: 그 칸에서 마지막에 고른 것
+const WHEEL = [['총', GUNS], ['발사기', [RPG, LAUNCHER]], ['폭탄', [GRENADE, B.TNT, NUKE]], ['방어 무기', [B.MISSILE, B.TOWER]], ['땅', [B.GRASS, B.DIRT, B.STONE, B.COBBLE, B.SAND, B.SNOW]], ['집 짓기', [B.PLANKS, B.BRICK, B.LOG, B.GLASS, B.LAMP, B.LEAVES, MIXER, BLUE]], ['색깔', [B.RED, B.BLUE, B.YELLOW]], ['장식', [B.GIFT, B.CANDY, B.LIGHTS]]].map(([name, ids]) => ({ name, ids, at: 0 })); // at: 그 칸에서 마지막에 고른 것
 const WHEEL_SLOW = 0.15, wheelEl = document.getElementById('wheel'), ringEl = wheelEl.firstElementChild;
 let wheel = null; // 열려 있으면 { k: 고른 칸, x, y: 가운데에서 마우스가 간 만큼 }
 function wheelIcon(id, cls = '') {
@@ -3848,7 +3958,7 @@ function drawWheel() {
   });
   const w = WHEEL[wheel.k], id = w.ids[w.at], n = stockOf(id), mid = make('div', 'mid'), row = make('div', 'row');
   row.append(...w.ids.map((j, i) => wheelIcon(j, i === w.at ? 'on' : '')));
-  mid.append(make('b', '', itemName(id)), make('span', '', n === null ? '마음껏 쓸 수 있어요' : n ? `${n}개 남았어요`.replace('개', [RIFLE, SHOTGUN, RPG, LAUNCHER].includes(id) ? '발' : '개') : '지금은 없어요'), row, make('span', '', '휠: 바꾸기 · Tab을 떼면 골라요')); ringEl.append(mid);
+  mid.append(make('b', '', itemName(id)), make('span', '', n === null ? '마음껏 쓸 수 있어요' : n ? `${n}개 남았어요`.replace('개', [...GUNS, RPG, LAUNCHER].includes(id) ? '발' : '개') : '지금은 없어요'), row, make('span', '', '휠: 바꾸기 · Tab을 떼면 골라요')); ringEl.append(mid);
 }
 function openWheel() {
   if (wheel || P.dead > 0) return;
@@ -3860,7 +3970,7 @@ function closeWheel(take) {
   if (!wheel) return;
   const w = WHEEL[wheel.k], i = HOTBAR.indexOf(w.ids[w.at]); wheel = null; wheelEl.classList.remove('show');
   if (!take || i === selected) return;
-  if (![RIFLE, SHOTGUN].includes(HOTBAR[selected])) prevSlot = selected; // R로 돌아갈 블록
+  if (!GUNS.includes(HOTBAR[selected])) prevSlot = selected; // R로 돌아갈 블록
   selectSlot(i);
 }
 function wheelMove(dx, dy) { // 마우스가 간 쪽의 칸. 반대쪽으로도 금방 바뀌게 너무 멀리 가지는 않는다
@@ -3982,6 +4092,7 @@ const SHOP = [
   { id: 'armor', once: true, ic: '🛡️', name: '튼튼한 갑옷', lv: 4, price: 150, info: () => '다칠 때 체력이 40% 덜 줄어요' },
   { id: 'rifle', once: true, ic: '🔫', name: '강한 라이플', lv: 5, price: 200, info: () => '라이플이 1.5배 세져요' },
   { id: 'chute', once: true, ic: '🪂', name: '낙하산', lv: 2, price: 150, info: () => '한 번 사면 늘 메고 다녀요. 높은 곳에서 떨어지면 저절로 펴져서 다치지 않아요' },
+  { id: 'tank', once: true, ic: '🎖️', name: '탱크', lv: TANK.lv, price: TANK.price, info: () => `한 번 사면 ${isTouch ? '🎖️ 버튼' : 'Enter 키'}로 언제든 불러서 타요. 클릭하면 대포를 쏘고(탄알이 안 들어요), 타고 있으면 70% 덜 다쳐요` },
   { id: 'boots', once: true, ic: '👟', name: '빠른 신발', lv: 6, price: 200, info: () => '걷기와 날기가 35% 빨라져요' },
   { ic: '🎒', name: '탄알 200발', lv: 7, price: 60, info: () => `한꺼번에 사면 더 싸요. 지금 ${P.ammo}발`, full: () => P.ammo >= MAX_AMMO, buy() { P.ammo = Math.min(MAX_AMMO, P.ammo + 200); return '탄알을 많이 샀어요!'; } },
   { id: 'tower2', once: true, ic: '⚙️', name: '타워 강화', lv: 8, price: 400, info: () => '모든 방어 타워가 두 배로 세지고 사거리가 32칸이 돼요' },
@@ -4025,14 +4136,15 @@ function qtyForm(id, have, unit, lot, cash, sell) {
   f.append(pm('－', -lot), n, pm('＋', lot), ok); show(); return [f];
 }
 const shopMsg = document.getElementById('shop-msg');
-// 상점 안의 자리: '' 첫 화면, 'buy'·'sell' 종류 고르기, 'buy/arms'처럼 쓰면 그 종류의 물건
+// 상점 안의 자리: '' 첫 화면, 'buy'·'sell' 종류 고르기, 'hire' 고용할 사람들, 'buy/arms'처럼 쓰면 그 종류의 물건
 let shopAt = '';
 const BUY_CATS = [
   { id: 'arms', ic: '🔫', name: '무기와 탄알', has: ['탄알 50발', '탄알 200발', 'TNT 10개', '수류탄 5개', '유탄 5발', 'RPG 로켓 5발', '핵폭탄', '강한 라이플'] },
   { id: 'defend', ic: '🗼', name: '방어 무기', has: ['방어 타워', '미사일 발사대', '타워 강화'] },
   { id: 'body', ic: '❤️', name: '체력과 장비', has: ['체력 가득 채우기', '낙하산', '튼튼한 갑옷', '빠른 신발'] },
-  { id: 'crew', ic: '👷', name: '일꾼과 농장', has: ['농부', '목장가', '용병'] },
+  { id: 'ride', ic: '🎖️', name: '탈것', has: ['탱크'] },
 ];
+const CREW = ['농부', '목장가', '용병']; // 고용하는 사람들
 function openShelf(at) { shopAt = at; shopMsg.textContent = ''; qtyOf = ''; renderShop(); overlay.scrollTop = 0; }
 function renderShop() {
   document.getElementById('shop-cash').textContent = `💰 내 캐쉬 ${P.cash} · ⭐ 레벨 ${levelInfo(P.xp).lv}`;
@@ -4059,7 +4171,7 @@ function renderShop() {
   const goods = (names) => SHOP.filter(it => names.includes(it.name)).map(it => {
     const locked = lv < it.lv, own = it.once && has(it.id), row = make('div', 'item' + (locked ? ' locked' : '')), t = make('div', 't', it.name), full = it.full && it.full(), lack = it.price - P.cash;
     t.append(make('span', '', it.info()));
-    const b = make('button', 'mini', locked ? `🔒 레벨 ${it.lv}` : own ? '✔ 샀어요' : full ? '가득 찼어요' : lack > 0 ? `💰 ${lack} 더 필요해요` : `💰 ${it.price} 사기`);
+    const b = make('button', 'mini', locked ? `🔒 레벨 ${it.lv}` : own ? '✔ 샀어요' : full ? (CREW.includes(it.name) ? '다 모였어요' : '가득 찼어요') : lack > 0 ? `💰 ${lack} 더 필요해요` : `💰 ${it.price} ${CREW.includes(it.name) ? '고용' : '사기'}`);
     b.disabled = locked || own || full || lack > 0;
     b.onclick = () => buyItem(it);
     row.append(make('div', 'e', it.ic), t, b); return row;
@@ -4070,11 +4182,11 @@ function renderShop() {
   ];
   const [side, cat] = shopAt.split('/'), buy = BUY_CATS.find(q => q.id === cat), stand = stands.find(q => q.id === cat);
   const card = (ic, name, info, at) => { const b = make('button', 'cd'); b.type = 'button'; b.append(make('div', 'e', ic), name, make('span', '', info)); b.onclick = () => openShelf(at); return b; };
-  const cards = cat ? [] : side === 'buy' ? BUY_CATS.map(q => { const open = SHOP.filter(it => q.has.includes(it.name) && lv >= it.lv).length; return card(q.ic, q.name, open === q.has.length ? `${open}가지` : `${q.has.length}가지 중 ${open}가지 열림`, `buy/${q.id}`); })
-    : side === 'sell' ? stands.map(q => card(q.ic, q.name, `가진 것 ${q.n}`, `sell/${q.id}`)) : [card('🛍️', '사기', '무기 · 장비 · 일꾼', 'buy'), card('💰', '팔기', '고기 · 채소 · 탄알', 'sell')];
-  const box = document.getElementById('shop-cards'); box.classList.toggle('two', !cat && side !== 'sell'); box.replaceChildren(...cards);
-  document.getElementById('shop-list').replaceChildren(...(!cat ? [] : side === 'sell' ? stand.rows : [...goods(buy.has), ...(cat === 'crew' ? moves : [])]));
-  const q = side === 'buy' ? buy : stand; document.getElementById('shop-title').textContent = cat ? `${q.ic} ${q.name} ${side === 'buy' ? '사기' : '팔기'}` : side === 'buy' ? '🛍️ 사기' : side === 'sell' ? '💰 팔기' : '🛒 상점';
+  const cards = cat || side === 'hire' ? [] : side === 'buy' ? BUY_CATS.map(q => { const open = SHOP.filter(it => q.has.includes(it.name) && lv >= it.lv).length; return card(q.ic, q.name, open === q.has.length ? `${open}가지` : `${q.has.length}가지 중 ${open}가지 열림`, `buy/${q.id}`); })
+    : side === 'sell' ? stands.map(q => card(q.ic, q.name, `가진 것 ${q.n}`, `sell/${q.id}`)) : [card('🛍️', '사기', '무기 · 장비 · 탈것', 'buy'), card('💰', '팔기', '고기 · 채소 · 탄알', 'sell'), card('👷', '고용', '농부 · 목장가 · 용병', 'hire')];
+  const box = document.getElementById('shop-cards'); box.classList.toggle('two', !cat && side === 'buy'); box.replaceChildren(...cards);
+  document.getElementById('shop-list').replaceChildren(...(side === 'hire' ? [...goods(CREW), ...moves] : !cat ? [] : side === 'sell' ? stand.rows : goods(buy.has)));
+  const q = side === 'buy' ? buy : stand; document.getElementById('shop-title').textContent = cat ? `${q.ic} ${q.name} ${side === 'buy' ? '사기' : '팔기'}` : side === 'buy' ? '🛍️ 사기' : side === 'sell' ? '💰 팔기' : side === 'hire' ? '👷 고용' : '🛒 상점';
   document.getElementById('shop-back').textContent = cat ? (side === 'buy' ? '← 사기' : '← 팔기') : side ? '← 상점' : '← 메뉴';
   document.querySelector('#shop .sub').hidden = !!side;
 }
@@ -4213,6 +4325,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyC' && !e.repeat) callSanta();
   if (e.code === 'KeyZ' && !e.repeat) callVehicle('car');
   if (e.code === 'KeyX' && !e.repeat) callVehicle('plane');
+  if (e.code === 'Enter') { e.preventDefault(); if (!e.repeat) callVehicle('tank'); }
   if (e.code === 'KeyE' && !e.repeat) { if (P.drive) leaveVehicle(); else if (P.ride || canRide()) toggleRide(); else if (nearStall()) { openShop(); return; } else if (parkedNear()) callVehicle(parkedNear()); }
   if (e.code === 'KeyH' && !e.repeat) { const t = eatMeat(); if (t) toast(t); }
   if (e.code === 'KeyF' && !e.repeat && P.drive) leaveVehicle();
@@ -4235,7 +4348,7 @@ canvas.addEventListener('mousedown', (e) => {
   if (!playing || isTouch || P.dead > 0) return;
   if (wheel) { e.preventDefault(); if (e.button === 0) wheelTurn(1); else if (e.button === 2) wheelTurn(-1); return; } // 휠이 없으면 클릭으로도 바꾼다
   if (e.button === 0) { mouseHeld = 0; pressBreak(); }
-  else if (e.button === 2 && HOTBAR[selected] === RIFLE && P.drive !== 'crane') setScope(!scoped);
+  else if (e.button === 2 && HOTBAR[selected] === RIFLE && P.drive !== 'crane' && P.drive !== 'tank') setScope(!scoped);
   else if (e.button === 2) { mouseHeld = 2; repeatT = 0.3; placeBlock(true); }
   else if (e.button === 1) { e.preventDefault(); pickBlock(); }
 });
@@ -4296,12 +4409,12 @@ window.addEventListener('wheel', (e) => {
   hold('tb-jump', () => touchBtn.jump = true, () => touchBtn.jump = false);
   hold('tb-down', () => touchBtn.down = true, () => touchBtn.down = false);
   hold('tb-break', () => { if (P.dead > 0) return; mouseHeld = 0; pressBreak(); }, releaseHold);
-  hold('tb-place', () => { if (P.dead > 0) return; if (HOTBAR[selected] === RIFLE && P.drive !== 'crane') { setScope(!scoped); return; } mouseHeld = 2; repeatT = 0.35; placeBlock(true); }, releaseHold);
+  hold('tb-place', () => { if (P.dead > 0) return; if (HOTBAR[selected] === RIFLE && P.drive !== 'crane' && P.drive !== 'tank') { setScope(!scoped); return; } mouseHeld = 2; repeatT = 0.35; placeBlock(true); }, releaseHold);
   hold('tb-zin', () => P.drive === 'crane' ? craneSize(1) : zoomBy(1.25)); hold('tb-zout', () => P.drive === 'crane' ? craneSize(-1) : zoomBy(0.8));
   hold('tb-gun', toggleRifle);
   hold('tb-ride', () => { if (P.ride) toggleRide(); else callSanta(); });
   hold('tb-fly', () => { if (P.dead > 0) return; if (P.drive) { leaveVehicle(); return; } if (P.ride) { toggleRide(); return; } P.fly = !P.fly; P.vel[1] = 0; toast(P.fly ? '비행 모드 ✈' : '걷기 모드'); tutEvent('fly'); });
-  hold('tb-car', () => callVehicle('car')); hold('tb-plane', () => callVehicle('plane')); hold('tb-ship', () => callVehicle('ship')); hold('tb-crane', callCrane);
+  hold('tb-car', () => callVehicle('car')); hold('tb-plane', () => callVehicle('plane')); hold('tb-ship', () => callVehicle('ship')); hold('tb-crane', callCrane); hold('tb-tank', () => callVehicle('tank'));
   hold('tb-menu', () => pause()); hold('tb-shop', openShop); hold('tb-warp', openWarp); hold('tb-eat', () => { const t = eatMeat(); if (t) toast(t); });
 })();
 
@@ -4365,7 +4478,7 @@ function frame(now) {
   gl.bindVertexArray(null); drawCompass(dt); tickRec(now);
 
   infoEl.innerHTML = `${esc(me().avatar + ' ' + me().name)} · 물리친 괴물 ${P.kills}<br>위치 ${P.pos[0].toFixed(1)}, ${P.pos[1].toFixed(1)}, ${P.pos[2].toFixed(1)}<br>` +
-    `${P.drive ? `${RIDES[P.drive].ic} ${RIDES[P.drive].name} ${P.drive === 'crane' ? (vehicles.crane.load ? `블록 ${vehicles.crane.load.length}개 드는 중` : `집는 크기 ${vehicles.crane.size}칸`) : `시속 ${Math.round(Math.abs(vehicles[P.drive].v) * 3.6)}km`}` : P.ride ? '🛷 산타 객차' : P.fly ? '✈ 비행' : '🚶 걷기'} · ${itemName(HOTBAR[selected])}${HOTBAR[selected] === B.TNT ? ` ${TNT_MODES[tntMode].ic} ${TNT_MODES[tntMode].name}` : ''}${daysOn ? `<br>${isNight() ? '🌙 밤 · 아침' : '☀️ 낮 · 밤'}까지 ${dayLeft()}` : ''}${weather.kind !== 'clear' ? `<br>${WEATHER[weather.kind].ic} ${WEATHER[weather.kind].name}` : ''}<br>${fps} FPS${carolName() ? `<br>🎵 ${carolName()}` : ''}${hasSanta() && !P.ride ? `<br>🎅 ${isTouch ? '🛷 버튼' : 'C 키'}: 산타 부르기` : ''}${isTouch || P.drive ? '' : '<br>🚗 Z 키: 자동차 · 🛩️ X 키: 비행기 · 🛸 U 키: 우주선 · 🏗️ L 키: 크레인'}<br>🛒 ${isTouch ? '🛒 버튼' : 'B 키'}: 상점<br>🌀 ${isTouch ? '🌀 버튼' : 'J 키'}: 텔레포트${P.trip ? ` · ${ZONES[P.trip.k].ic} ${ZONES[P.trip.k].name}` : ''}${mercs.length ? `<br>💂 용병 ${mercs.length}명` : ''}${truck ? '<br>🚒 소방차 출동 중' : ''}${monsters.length ? `<br>🚨 남은 괴물 ${monsters.length}마리` : ''}`;
+    `${P.drive ? `${RIDES[P.drive].ic} ${RIDES[P.drive].name} ${P.drive === 'crane' ? (vehicles.crane.load ? `블록 ${vehicles.crane.load.length}개 드는 중` : `집는 크기 ${vehicles.crane.size}칸`) : `시속 ${Math.round(Math.abs(vehicles[P.drive].v) * 3.6)}km`}` : P.ride ? '🛷 산타 객차' : P.fly ? '✈ 비행' : '🚶 걷기'} · ${itemName(HOTBAR[selected])}${HOTBAR[selected] === B.TNT ? ` ${TNT_MODES[tntMode].ic} ${TNT_MODES[tntMode].name}` : ''}${daysOn ? `<br>${isNight() ? '🌙 밤 · 아침' : '☀️ 낮 · 밤'}까지 ${dayLeft()}` : ''}${weather.kind !== 'clear' ? `<br>${WEATHER[weather.kind].ic} ${WEATHER[weather.kind].name}` : ''}<br>${fps} FPS${carolName() ? `<br>🎵 ${carolName()}` : ''}${hasSanta() && !P.ride ? `<br>🎅 ${isTouch ? '🛷 버튼' : 'C 키'}: 산타 부르기` : ''}${isTouch || P.drive ? '' : '<br>🚗 Z 키: 자동차 · 🛩️ X 키: 비행기 · 🛸 U 키: 우주선 · 🏗️ L 키: 크레인' + (has('tank') ? ' · 🎖️ Enter 키: 탱크' : '')}<br>🛒 ${isTouch ? '🛒 버튼' : 'B 키'}: 상점<br>🌀 ${isTouch ? '🌀 버튼' : 'J 키'}: 텔레포트${P.trip ? ` · ${ZONES[P.trip.k].ic} ${ZONES[P.trip.k].name}` : ''}${mercs.length ? `<br>💂 용병 ${mercs.length}명` : ''}${truck ? '<br>🚒 소방차 출동 중' : ''}${monsters.length ? `<br>🚨 남은 괴물 ${monsters.length}마리` : ''}`;
 }
 
 // ───────────────────────── 시작 ─────────────────────────
